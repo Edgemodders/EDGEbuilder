@@ -938,7 +938,7 @@ import * as fs6 from "node:fs";
 import * as path6 from "node:path";
 
 // src/scenes.ts
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import * as fs5 from "node:fs";
 import * as os from "node:os";
 import * as path5 from "node:path";
@@ -976,6 +976,17 @@ function documentsFolder() {
   } catch {
     return fallback;
   }
+}
+function toRecycleBin(file) {
+  if (process.platform !== "win32") return Promise.reject(new Error("the Recycle Bin is Windows' only"));
+  const script = "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:EDGEBUILDER_RECYCLE, 'OnlyErrorDialogs', 'SendToRecycleBin')";
+  return new Promise((resolve6, reject) => {
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { env: { ...process.env, EDGEBUILDER_RECYCLE: file }, windowsHide: true, timeout: 2e4 }, (err, _out, stderr) => {
+      if (err) return reject(new Error(String(stderr).trim().split(/\r?\n/)[0] || err.message));
+      if (fs5.existsSync(file)) return reject(new Error("Windows left it where it was"));
+      resolve6();
+    });
+  });
 }
 function suggestedLibraryRoot() {
   return path5.join(documentsFolder(), "EDGE Library");
@@ -4451,6 +4462,27 @@ function renameScene(name) {
   scanLibrary();
   say(`Renamed the scene ${name}${sameName ? "" : ` (${path12.basename(file)})`}.`, "ok");
 }
+async function deleteScene(file) {
+  const known = state.library.shelves.flatMap((sh) => sh.scenes).find((sc) => sameFile(sc.file, file));
+  if (!known) return say("That scene is not in the Library, the project or This PC any more: Refresh and pick it again.", "warn");
+  const where = whereText(known.file);
+  const wasOn = [...onScenes.keys()].find((f) => sameFile(f, known.file));
+  if (wasOn) await sceneOff(wasOn);
+  const wasOpen = sameFile(known.file, scene.file);
+  if (wasOpen) {
+    await switchTo({ format: 1, name: "", groups: [], objects: [] }, "");
+    scene.onSave?.();
+  }
+  try {
+    await toRecycleBin(known.file);
+  } catch (err) {
+    scanLibrary();
+    return say(`${known.name} was not deleted: ${err.message}. Its file is still in ${where}.`, "error");
+  }
+  scanLibrary();
+  lookAtBakes();
+  say(`Deleted ${known.name} from ${where}: its file is in the Recycle Bin, where Windows can put it back. Bakes made from it stay.${wasOpen ? standInNote(switchStandIns) : ""}`, "ok");
+}
 function saveNow() {
   scene.save();
   scanLibrary();
@@ -4776,6 +4808,9 @@ channel.on((m) => {
         break;
       case "scene.close":
         await inTurn("Close scene", () => closeScene());
+        break;
+      case "scene.delete":
+        await inTurn("Delete scene", () => deleteScene(m.file));
         break;
       case "scene.saveAs":
         await inTurn("Save as", () => saveAs(m.name, m.place, m.folder));

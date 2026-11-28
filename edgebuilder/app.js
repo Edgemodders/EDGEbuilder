@@ -2442,6 +2442,14 @@ ${sc.file}`;
   $("pickedBake").hidden = !sc || !root;
   $("pickedBake").toggleAttribute("disabled", !sc || !!sc.error || !sc.objects && !open);
   renderLibraryBake(s, lb);
+  if (!sc) sceneDeleteAsking = false;
+  $("pickedDelete").hidden = !sc;
+  $("pickedDelete").toggleAttribute("disabled", !!s.busy);
+  $("sceneDeleteAsk").hidden = !sc || !sceneDeleteAsking;
+  if (sc && sceneDeleteAsking) {
+    const now = open ? " It is open: it closes first." : on ? " It is shown in the world: it is hidden first." : "";
+    $("sceneDeleteText").textContent = `Delete ${sc.name}? Its file goes to the Recycle Bin.${now} Bakes made from it stay.`;
+  }
   const t = target(s);
   $("newWhere").textContent = `In ${whereLabel(s, t.place, t.folder)}`;
   $("createScene").hidden = saveAsAsked;
@@ -2529,6 +2537,7 @@ $("libraryFold").addEventListener("click", () => {
 $("shelves").addEventListener("select", (e) => {
   const value = e.detail.value;
   lbakeAsking = false;
+  sceneDeleteAsking = false;
   if (libraryOut) mainTabs().select?.(TabLabels.library);
   if (value.startsWith("f:")) picked = { kind: "scene", file: value.slice(2) };
   else if (value.startsWith("b:")) picked = { kind: "bake", dir: value.slice(2) };
@@ -2565,6 +2574,20 @@ $("pickedOn").addEventListener("click", () => {
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
 $("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
+var sceneDeleteAsking = false;
+$("pickedDelete").addEventListener("click", () => {
+  sceneDeleteAsking = picked?.kind === "scene";
+  if (state) render(state);
+});
+$("sceneDeleteNo").addEventListener("click", () => {
+  sceneDeleteAsking = false;
+  if (state) render(state);
+});
+$("sceneDeleteYes").addEventListener("click", () => {
+  sceneDeleteAsking = false;
+  if (picked?.kind === "scene") post({ type: "scene.delete", file: picked.file });
+  if (state) render(state);
+});
 $("pickedBake").addEventListener("click", () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);
