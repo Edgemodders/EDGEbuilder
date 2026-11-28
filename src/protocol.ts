@@ -548,6 +548,8 @@ export type PageMessage =
   /** Show a scene that is not open in the world (`on`), or take it away. */
   | { type: "scene.on"; file: string; on: boolean }
   | { type: "scene.close" }
+  /** The Library tab's Delete, after its Yes: the scene's file to the Recycle Bin (closed or hidden first). */
+  | { type: "scene.delete"; file: string }
   | { type: "scene.peek"; file: string }
   | { type: "scene.goTo"; id: string }
   | { type: "scene.removeFrom"; file: string; id: string }

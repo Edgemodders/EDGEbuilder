@@ -388,7 +388,9 @@
             <rn-button id="pickedObjects" variant="ghost" title="The objects of the picked scene (or the open one), in a drawer beside this window">Objects</rn-button>
             <rn-button id="pickedBake" variant="ghost" hidden title="Bake this scene into a new bake in its Library folder, named by the Name field (empty: the scene's name). A bake in the Library can hold several scenes; Include in project puts it in a REDcode project">Bake into Library</rn-button>
             <rn-button id="libraryRefresh" variant="ghost" title="Look at the folders again">Refresh</rn-button>
+            <rn-button id="pickedDelete" variant="ghost" hidden title="Delete this scene: its file goes to the Recycle Bin, after a Yes. Bakes made from it stay">Delete</rn-button>
           </div>
+          <div id="sceneDeleteAsk" class="confirm" hidden><span id="sceneDeleteText"></span><button id="sceneDeleteYes">Yes</button><button id="sceneDeleteNo">No</button></div>
           <div class="row" id="lbakeRow" hidden>
             <rn-button id="lbakeInclude" title="Copy this bake into the REDcode project open in VS Code (or bring the project's copy up to date). Then Pack and Install there, and start the game again">Include in project</rn-button>
             <rn-button id="lbakeAdd" variant="ghost" title="Bake the open scene into this bake too, or again when it is in it already">Add open scene</rn-button>

@@ -49,7 +49,7 @@ import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
 import { isTextureLine, loadFab, type BridgeCall, type FabCore, type FabPrepared } from "./fab";
-import { cleanFolderName, fileNameOf, folderIn, readLibraryRoot, refOf, scanShelf, slugOf, suggestedLibraryRoot, whereIs, writeLibraryRoot } from "./scenes";
+import { cleanFolderName, fileNameOf, folderIn, readLibraryRoot, refOf, scanShelf, slugOf, suggestedLibraryRoot, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 import { copyOf, duplicate as copySelection, makeGroup, pasteOf, standPoint, ungroup as openGroups, upright, type Clip } from "./arrange";
 import { add, basisFromMatrix, lookOf, mul, qLook, sub, type GameMatrix, type V3 } from "./math";
 import { AnyLook, Features, type PreviewPart, type AssetEntry, type AssetFrom, type AssetInfo, type AssetKind, type BakeRecord, type LibraryBake, type PageMessage, type DropLike, type Place, type PlaceRoot, type SceneObject, type SceneTransform, type Snapshot, type DoorState, type SectorView, type WorldEdit, type WorldKind, type WorldNodeRef, type WorldPicked, type WorldThing } from "./protocol";
@@ -3134,6 +3134,32 @@ function renameScene(name: string): void {
   say(`Renamed the scene ${name}${sameName ? "" : ` (${path.basename(file)})`}.`, "ok");
 }
 
+/**
+ * Library tab's Delete: the scene's file to the Recycle Bin. Open, it is closed first; shown in the
+ * world, it is hidden first. Bakes made from it stay (a Library bake then says it is missing).
+ */
+async function deleteScene(file: string): Promise<void> {
+  const known = state.library.shelves.flatMap((sh) => sh.scenes).find((sc) => sameFile(sc.file, file));
+  if (!known) return say("That scene is not in the Library, the project or This PC any more: Refresh and pick it again.", "warn");
+  const where = whereText(known.file);
+  const wasOn = [...onScenes.keys()].find((f) => sameFile(f, known.file));
+  if (wasOn) await sceneOff(wasOn);
+  const wasOpen = sameFile(known.file, scene.file);
+  if (wasOpen) {
+    await switchTo({ format: 1, name: "", groups: [], objects: [] }, "");
+    scene.onSave?.();
+  }
+  try {
+    await toRecycleBin(known.file);
+  } catch (err) {
+    scanLibrary();
+    return say(`${known.name} was not deleted: ${(err as Error).message}. Its file is still in ${where}.`, "error");
+  }
+  scanLibrary();
+  lookAtBakes();
+  say(`Deleted ${known.name} from ${where}: its file is in the Recycle Bin, where Windows can put it back. Bakes made from it stay.${wasOpen ? standInNote(switchStandIns) : ""}`, "ok");
+}
+
 /** Ctrl+S. Every change is saved already; this writes the file once more and says where it is. */
 function saveNow(): void {
   scene.save();
@@ -3517,6 +3543,9 @@ channel.on<PageMessage>((m) => {
         break;
       case "scene.close":
         await inTurn("Close scene", () => closeScene());
+        break;
+      case "scene.delete":
+        await inTurn("Delete scene", () => deleteScene(m.file));
         break;
       case "scene.saveAs":
         await inTurn("Save as", () => saveAs(m.name, m.place, m.folder));

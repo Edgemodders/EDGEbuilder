@@ -426,6 +426,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   assert.deepEqual(whereIs(a.file, [{ place: "library", dir: lib, label: "Library" }]), { place: "library", folder: "Alleys/Kabuki" });
   assert.equal(whereIs(path.join(tmp, "x.scene.json"), [{ place: "library", dir: lib, label: "Library" }]), undefined);
   assert.equal(path.basename(freeFileName(path.join(lib, "Alleys", "Kabuki"), "Market")), "market_2.scene.json");
+  // Delete's Recycle Bin: a file that is not there is refused, never taken for done (a real file is not sent, to keep the bin clean).
+  if (process.platform === "win32") await assert.rejects(core.toRecycleBin(path.join(lib, "it's not here $x.scene.json")), "a missing file is refused");
   // take() and data(): another file becomes the scene; game is kept, previews are not saved.
   const data = readSceneFile(a.file);
   assert.equal(data.game, "2.5");

@@ -1306,6 +1306,20 @@ Asked by the owner on 2026-11-28: a prop imported from EDGEfab's Desk showed twi
 | 2 | Drop it | Drops as before; the message says "From the REDcode project EDGEbuilder_Images, packed and in the game." |
 | 3 | Assets, **Mods** | The project's packed files are not listed there (they are under **Project**) |
 
+### Delete a scene (0.14.1)
+
+Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scene panel, with a question first. The file goes to Windows' Recycle Bin (`toRecycleBin` in scenes.ts, Windows' own call through PowerShell; checked on this PC with a file named `it's a $test (1).scene.json`, about 1 s). The smoke test covers the refusal of a file that is not there.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Library tab: pick a folder, a bake, then a model | No Delete button for any of them |
+| 2 | Make a scene **Delete me** with one crate, close it, pick it, **Delete** | "Delete Delete me? Its file goes to the Recycle Bin. Bakes made from it stay." with Yes and No; nothing is deleted yet |
+| 3 | **No** | The question goes; the scene is still there |
+| 4 | **Delete**, then pick another row | The question goes with the pick |
+| 5 | Pick Delete me, **Delete**, **Yes** | The row leaves the tree; the message says it is in the Recycle Bin; the file is in Windows' Recycle Bin, and Restore there brings it back after Refresh |
+| 6 | Open Delete me, pick it, **Delete** | The question adds "It is open: it closes first."; Yes closes it (its crate leaves the world) and deletes it; the Scene tab says no scene is open |
+| 7 | Show another scene in the world, pick it, **Delete**, **Yes** | The question adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
+
 ### G0 Generated scenes: the look
 
 For [Generated scenes](generated-scenes.md), questions G-2 to G-6, and G1's end ("a scene baked by the command line loads in the game"). Not run yet. The scene is the team's sample of 2026-11-23, never in this repo. Both bakes were made on 2026-11-23 with the command line on the `cosmic` branch (`bake --out --pack`, REDbridge 0.17.0 from its checkout) and are in the EDGEdeck library:

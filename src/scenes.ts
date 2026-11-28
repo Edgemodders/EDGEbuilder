@@ -2,7 +2,7 @@
 // REDcode project's source/scenes, and This PC (scenes/ in EDGEbuilder's data folder). A scene is
 // any *.scene.json; folders are the modder's own (docs/library.md). REDnode-free, for the smoke test.
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -52,6 +52,23 @@ export function documentsFolder(): string {
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Moves a file to Windows' Recycle Bin, so a deleted scene can be put back from there. Windows' own
+ * Shell call through PowerShell, the path passed in the environment so no quoting can break it.
+ * Throws when it did not happen; the file is then left where it was (never deleted outright).
+ */
+export function toRecycleBin(file: string): Promise<void> {
+  if (process.platform !== "win32") return Promise.reject(new Error("the Recycle Bin is Windows' only"));
+  const script = "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:EDGEBUILDER_RECYCLE, 'OnlyErrorDialogs', 'SendToRecycleBin')";
+  return new Promise((resolve, reject) => {
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { env: { ...process.env, EDGEBUILDER_RECYCLE: file }, windowsHide: true, timeout: 20000 }, (err, _out, stderr) => {
+      if (err) return reject(new Error(String(stderr).trim().split(/\r?\n/)[0] || err.message));
+      if (fs.existsSync(file)) return reject(new Error("Windows left it where it was"));
+      resolve();
+    });
+  });
 }
 
 /** The Library folder offered the first time: `Documents\EDGE Library`. */
