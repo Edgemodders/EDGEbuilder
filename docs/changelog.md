@@ -13,7 +13,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 **New**
 
 - A scene file has its own id (`id`, https://edgemodders.github.io/EDGEbuilder/scene.html), made the first time EDGEbuilder saves it and kept through a rename or a move; Save as makes a new one. Other tools (EDGEdir's sets) find a scene by it, EDGEbuilder's service gives it (`scenes()`, `scene-changed`, and `refs()` takes it), and a Library bake finds a scene moved or renamed inside the Library. Older scene files stay valid and get their id at their next save.
-- **Delete** for a scene, beside Refresh in the Library tab's Selected Scene panel. It asks first, then sends the scene's file to Windows' Recycle Bin (where it can be put back). An open scene is closed first, one shown in the world hidden first; bakes made from it stay.
+- **Delete** for a scene, beside Refresh in the Library tab's Selected Scene panel. It asks first, in a dialog at the screen's centre that must be answered before anything else (Esc or a click beside it cancels), then sends the scene's file to Windows' Recycle Bin (where it can be put back). An open scene is closed first, one shown in the world hidden first; bakes made from it stay.
 
 **Changed**
 

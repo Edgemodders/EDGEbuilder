@@ -2442,14 +2442,8 @@ ${sc.file}`;
   $("pickedBake").hidden = !sc || !root;
   $("pickedBake").toggleAttribute("disabled", !sc || !!sc.error || !sc.objects && !open);
   renderLibraryBake(s, lb);
-  if (!sc) sceneDeleteAsking = false;
   $("pickedDelete").hidden = !sc;
   $("pickedDelete").toggleAttribute("disabled", !!s.busy);
-  $("sceneDeleteAsk").hidden = !sc || !sceneDeleteAsking;
-  if (sc && sceneDeleteAsking) {
-    const now = open ? " It is open: it closes first." : on ? " It is shown in the world: it is hidden first." : "";
-    $("sceneDeleteText").textContent = `Delete ${sc.name}? Its file goes to the Recycle Bin.${now} Bakes made from it stay.`;
-  }
   const t = target(s);
   $("newWhere").textContent = `In ${whereLabel(s, t.place, t.folder)}`;
   $("createScene").hidden = saveAsAsked;
@@ -2537,7 +2531,6 @@ $("libraryFold").addEventListener("click", () => {
 $("shelves").addEventListener("select", (e) => {
   const value = e.detail.value;
   lbakeAsking = false;
-  sceneDeleteAsking = false;
   if (libraryOut) mainTabs().select?.(TabLabels.library);
   if (value.startsWith("f:")) picked = { kind: "scene", file: value.slice(2) };
   else if (value.startsWith("b:")) picked = { kind: "bake", dir: value.slice(2) };
@@ -2574,20 +2567,55 @@ $("pickedOn").addEventListener("click", () => {
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
 $("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
-var sceneDeleteAsking = false;
-$("pickedDelete").addEventListener("click", () => {
-  sceneDeleteAsking = picked?.kind === "scene";
-  if (state) render(state);
+$("pickedDelete").addEventListener("click", async () => {
+  if (!state || picked?.kind !== "scene") return;
+  const sc = findScene(state, picked.file);
+  if (!sc) return;
+  const file = sc.file;
+  const open = sameFile(file, state.scene.file ?? "");
+  const on = state.library.on.some((f) => sameFile(f, file));
+  const first = open ? "It is open: it closes first, and its objects leave the world.\n" : on ? "It is shown in the world: it is hidden first.\n" : "";
+  const yes = await askModal({
+    title: `Delete ${sc.name}?`,
+    text: `In ${whereLabel(state, sc.place, sc.folder)}.
+
+${first}Its file goes to Windows' Recycle Bin, where it can be put back. Bakes made from it stay.`,
+    yes: "Delete"
+  });
+  if (yes) post({ type: "scene.delete", file });
 });
-$("sceneDeleteNo").addEventListener("click", () => {
-  sceneDeleteAsking = false;
-  if (state) render(state);
-});
-$("sceneDeleteYes").addEventListener("click", () => {
-  sceneDeleteAsking = false;
-  if (picked?.kind === "scene") post({ type: "scene.delete", file: picked.file });
-  if (state) render(state);
-});
+function askModal(q) {
+  const modal = $("modal");
+  $("modalTitle").textContent = q.title;
+  $("modalText").textContent = q.text;
+  $("modalYes").textContent = q.yes;
+  modal.hidden = false;
+  document.activeElement?.blur?.();
+  return new Promise((resolve) => {
+    const done = (answer) => {
+      modal.hidden = true;
+      $("modalYes").removeEventListener("click", onYes);
+      $("modalNo").removeEventListener("click", onNo);
+      modal.removeEventListener("pointerdown", onBeside);
+      window.removeEventListener("keydown", onKey, true);
+      resolve(answer);
+    };
+    const onYes = () => done(true);
+    const onNo = () => done(false);
+    const onBeside = (e) => {
+      if (e.target === modal) done(false);
+    };
+    const onKey = (e) => {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.key === "Escape") done(false);
+    };
+    $("modalYes").addEventListener("click", onYes);
+    $("modalNo").addEventListener("click", onNo);
+    modal.addEventListener("pointerdown", onBeside);
+    window.addEventListener("keydown", onKey, true);
+  });
+}
 $("pickedBake").addEventListener("click", () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);

@@ -146,6 +146,13 @@
   .icon:disabled { opacity: .35; cursor: default; border-color: transparent; }
   .icon:focus-visible { outline: 1px solid var(--rn-accent, #fcee0a); }
   .icon[disabled] { opacity: .35; cursor: default; }
+  /* A question that must be answered before anything else (askModal in main.ts): over the whole screen, the box at its centre. */
+  #modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
+  #modal[hidden] { display: none; }
+  #modal .box { width: 480px; box-sizing: border-box; padding: 16px 18px 14px; background: var(--rn-bg, #08090d); border: 1px solid var(--rn-line, #333); border-top: 2px solid var(--rn-danger, #ff5a5a); box-shadow: 0 12px 40px rgba(0, 0, 0, .7); }
+  #modalTitle { font-family: var(--rn-mono, monospace); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--rn-danger, #ff5a5a); margin: 0 0 10px; overflow-wrap: anywhere; }
+  #modalText { font-family: var(--rn-body, sans-serif); font-size: 13px; line-height: 1.5; color: var(--rn-fg, #eee); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 14px; }
+  #modal .row { justify-content: flex-end; }
   .headRow { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
   .headRow > .grow { flex: 1; min-width: 0; }
   .streamed { color: var(--rn-ok, #5eff8f); }
@@ -388,9 +395,8 @@
             <rn-button id="pickedObjects" variant="ghost" title="The objects of the picked scene (or the open one), in a drawer beside this window">Objects</rn-button>
             <rn-button id="pickedBake" variant="ghost" hidden title="Bake this scene into a new bake in its Library folder, named by the Name field (empty: the scene's name). A bake in the Library can hold several scenes; Include in project puts it in a REDcode project">Bake into Library</rn-button>
             <rn-button id="libraryRefresh" variant="ghost" title="Look at the folders again">Refresh</rn-button>
-            <rn-button id="pickedDelete" variant="ghost" hidden title="Delete this scene: its file goes to the Recycle Bin, after a Yes. Bakes made from it stay">Delete</rn-button>
+            <rn-button id="pickedDelete" variant="ghost" hidden title="Delete this scene: its file goes to the Recycle Bin, once you say so. Bakes made from it stay">Delete</rn-button>
           </div>
-          <div id="sceneDeleteAsk" class="confirm" hidden><span id="sceneDeleteText"></span><button id="sceneDeleteYes">Yes</button><button id="sceneDeleteNo">No</button></div>
           <div class="row" id="lbakeRow" hidden>
             <rn-button id="lbakeInclude" title="Copy this bake into the REDcode project open in VS Code (or bring the project's copy up to date). Then Pack and Install there, and start the game again">Include in project</rn-button>
             <rn-button id="lbakeAdd" variant="ghost" title="Bake the open scene into this bake too, or again when it is in it already">Add open scene</rn-button>
@@ -510,6 +516,7 @@
       </rn-tab>
     </rn-tabs>
   </rn-window>
+  <div id="modal" hidden><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText"><div id="modalTitle"></div><div id="modalText"></div><div class="row"><rn-button id="modalNo" variant="ghost">Cancel</rn-button><rn-button id="modalYes" variant="danger"></rn-button></div></div></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

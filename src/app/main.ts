@@ -995,15 +995,9 @@ function renderLibrary(s: Snapshot): void {
   $("pickedBake").hidden = !sc || !root;
   $("pickedBake").toggleAttribute("disabled", !sc || !!sc.error || !sc.objects && !open);
   renderLibraryBake(s, lb);
-  // Delete: a scene only, asked first (the owner, 2026-11-28).
-  if (!sc) sceneDeleteAsking = false;
+  // Delete: a scene only, asked in a dialog first (the owner, 2026-11-28).
   $("pickedDelete").hidden = !sc;
   $("pickedDelete").toggleAttribute("disabled", !!s.busy);
-  $("sceneDeleteAsk").hidden = !sc || !sceneDeleteAsking;
-  if (sc && sceneDeleteAsking) {
-    const now = open ? " It is open: it closes first." : on ? " It is shown in the world: it is hidden first." : "";
-    $("sceneDeleteText").textContent = `Delete ${sc.name}? Its file goes to the Recycle Bin.${now} Bakes made from it stay.`;
-  }
   const t = target(s);
   $("newWhere").textContent = `In ${whereLabel(s, t.place, t.folder)}`;
   $("createScene").hidden = saveAsAsked;
@@ -1111,7 +1105,6 @@ $("libraryFold").addEventListener("click", () => {
 $("shelves").addEventListener("select", (e) => {
   const value = (e as CustomEvent<{ value: string }>).detail.value;
   lbakeAsking = false;
-  sceneDeleteAsking = false;
   // In its drawer, a pick shows the Library tab, where the Selected Scene panel and its buttons are.
   if (libraryOut) mainTabs().select?.(TabLabels.library);
   if (value.startsWith("f:")) picked = { kind: "scene", file: value.slice(2) };
@@ -1153,20 +1146,63 @@ $("pickedOn").addEventListener("click", () => {
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
 $("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
-let sceneDeleteAsking = false;
-$("pickedDelete").addEventListener("click", () => {
-  sceneDeleteAsking = picked?.kind === "scene";
-  if (state) render(state);
+$("pickedDelete").addEventListener("click", async () => {
+  if (!state || picked?.kind !== "scene") return;
+  const sc = findScene(state, picked.file);
+  if (!sc) return;
+  // The scene asked about is the one deleted, whatever is picked by the time the answer comes.
+  const file = sc.file;
+  const open = sameFile(file, state.scene.file ?? "");
+  const on = state.library.on.some((f) => sameFile(f, file));
+  const first = open ? "It is open: it closes first, and its objects leave the world.\n" : on ? "It is shown in the world: it is hidden first.\n" : "";
+  const yes = await askModal({
+    title: `Delete ${sc.name}?`,
+    text: `In ${whereLabel(state, sc.place, sc.folder)}.\n\n${first}Its file goes to Windows' Recycle Bin, where it can be put back. Bakes made from it stay.`,
+    yes: "Delete",
+  });
+  if (yes) post({ type: "scene.delete", file });
 });
-$("sceneDeleteNo").addEventListener("click", () => {
-  sceneDeleteAsking = false;
-  if (state) render(state);
-});
-$("sceneDeleteYes").addEventListener("click", () => {
-  sceneDeleteAsking = false;
-  if (picked?.kind === "scene") post({ type: "scene.delete", file: picked.file });
-  if (state) render(state);
-});
+
+/**
+ * A question that must be answered before anything else: a dialog at the screen's centre over a dimmed
+ * page, which takes every click and key until it closes (the owner, 2026-11-28, for Delete). No key
+ * confirms; Esc, Cancel or a click beside the box cancels.
+ */
+function askModal(q: { title: string; text: string; yes: string }): Promise<boolean> {
+  const modal = $("modal");
+  $("modalTitle").textContent = q.title;
+  $("modalText").textContent = q.text;
+  $("modalYes").textContent = q.yes;
+  modal.hidden = false;
+  // Out of any field, so a key typed before the dialog came cannot land in it after.
+  (document.activeElement as HTMLElement | null)?.blur?.();
+  return new Promise((resolve) => {
+    const done = (answer: boolean) => {
+      modal.hidden = true;
+      $("modalYes").removeEventListener("click", onYes);
+      $("modalNo").removeEventListener("click", onNo);
+      modal.removeEventListener("pointerdown", onBeside);
+      window.removeEventListener("keydown", onKey, true);
+      resolve(answer);
+    };
+    const onYes = () => done(true);
+    const onNo = () => done(false);
+    const onBeside = (e: Event) => {
+      if (e.target === modal) done(false);
+    };
+    // Capture on window runs before every other key handler (the viewport's, the shortcuts', the fields'):
+    // no key reaches anything while it is open. Esc cancels; the answer itself is a click.
+    const onKey = (e: KeyboardEvent) => {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.key === "Escape") done(false);
+    };
+    $("modalYes").addEventListener("click", onYes);
+    $("modalNo").addEventListener("click", onNo);
+    modal.addEventListener("pointerdown", onBeside);
+    window.addEventListener("keydown", onKey, true);
+  });
+}
 $("pickedBake").addEventListener("click", () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);

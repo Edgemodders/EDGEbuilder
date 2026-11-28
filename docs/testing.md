@@ -1308,17 +1308,17 @@ Asked by the owner on 2026-11-28: a prop imported from EDGEfab's Desk showed twi
 
 ### Delete a scene (0.14.1)
 
-Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scene panel, with a question first. The file goes to Windows' Recycle Bin (`toRecycleBin` in scenes.ts, Windows' own call through PowerShell; checked on this PC with a file named `it's a $test (1).scene.json`, about 1 s). The smoke test covers the refusal of a file that is not there.
+Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scene panel. It asks in a modal dialog at the screen's centre (the owner's choice the same day, over a question inside the panel: a delete must be decided before anything else), `askModal` in main.ts: the page dimmed, every click and key taken until it closes, no key confirms, Esc, Cancel or a click beside the box cancels. The file goes to Windows' Recycle Bin (`toRecycleBin` in scenes.ts, Windows' own call through PowerShell; checked on this PC with a file named `it's a $test (1).scene.json`, about 1 s). The smoke test covers the refusal of a file that is not there. Checked in REDnode's host on 2026-11-28 with real clicks on a scratch This PC scene: the dialog centred, Esc and a click beside it cancel, Delete removes the row and the file.
 
 | # | Do | Expect |
 |---|---|---|
 | 1 | Library tab: pick a folder, a bake, then a model | No Delete button for any of them |
-| 2 | Make a scene **Delete me** with one crate, close it, pick it, **Delete** | "Delete Delete me? Its file goes to the Recycle Bin. Bakes made from it stay." with Yes and No; nothing is deleted yet |
-| 3 | **No** | The question goes; the scene is still there |
-| 4 | **Delete**, then pick another row | The question goes with the pick |
-| 5 | Pick Delete me, **Delete**, **Yes** | The row leaves the tree; the message says it is in the Recycle Bin; the file is in Windows' Recycle Bin, and Restore there brings it back after Refresh |
-| 6 | Open Delete me, pick it, **Delete** | The question adds "It is open: it closes first."; Yes closes it (its crate leaves the world) and deletes it; the Scene tab says no scene is open |
-| 7 | Show another scene in the world, pick it, **Delete**, **Yes** | The question adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
+| 2 | Make a scene **Delete me** with one crate, close it, pick it, **Delete** | A dialog at the screen's centre, the rest dimmed: "Delete Delete me?", where it is, "Its file goes to Windows' Recycle Bin ... Bakes made from it stay.", **Cancel** and **Delete**; nothing is deleted yet |
+| 3 | With the dialog open, click a tab, a button of the window and the world; press Ctrl+Z and Enter | Nothing happens but the dialog closing on the click beside it; open it again for each. No key confirms |
+| 4 | **Cancel**; then **Delete** and Esc | The dialog closes each time; the scene is still there |
+| 5 | **Delete**, then **Delete** in the dialog | The row leaves the tree; the message says it is in the Recycle Bin; the file is in Windows' Recycle Bin, and Restore there brings it back after Refresh |
+| 6 | Open Delete me, pick it, **Delete** | The dialog adds "It is open: it closes first, and its objects leave the world."; Delete closes it (its crate leaves the world) and deletes it; the Scene tab says no scene is open |
+| 7 | Show another scene in the world, pick it, **Delete**, **Delete** | The dialog adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
 
 ### G0 Generated scenes: the look
 
