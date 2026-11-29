@@ -2292,7 +2292,14 @@ function renderModel(s, file) {
   $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into (Refresh on the Bake tab asks again).";
   const name = $("importName");
   name.setAttribute("placeholder", propSlugOf(m?.name ?? file));
-  $("importGo").toggleAttribute("disabled", !s.bake.project || !!s.busy);
+  const go = $("importGo");
+  go.toggleAttribute("disabled", !s.bake.project || !!s.busy);
+  setTip(go, s.bake.project ? ImportTitle : "Open a REDcode Project to receive the import");
+}
+var ImportTitle = $("importGo").getAttribute("title") ?? "";
+function setTip(el, text2) {
+  if (el.hasAttribute("data-rn-title")) el.setAttribute("data-rn-title", text2);
+  else if (el.getAttribute("title") !== text2) el.setAttribute("title", text2);
 }
 function propSlugOf(name) {
   const base = name.replace(/^.*[\\/]/, "").toLowerCase().replace(/\.(glb|prop\.asset)$/, "");

@@ -816,7 +816,18 @@ function renderModel(s: Snapshot, file: string | undefined): void {
   $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into (Refresh on the Bake tab asks again).";
   const name = $<Field>("importName");
   name.setAttribute("placeholder", propSlugOf(m?.name ?? file));
-  $("importGo").toggleAttribute("disabled", !s.bake.project || !!s.busy);
+  const go = $("importGo");
+  go.toggleAttribute("disabled", !s.bake.project || !!s.busy);
+  setTip(go, s.bake.project ? ImportTitle : "Open a REDcode Project to receive the import");
+}
+
+/** Import's own tooltip, as index.html has it. */
+const ImportTitle = $("importGo").getAttribute("title") ?? "";
+
+/** Sets an element's tooltip text, also while REDnode's kit shows it (it then keeps the text in data-rn-title). */
+function setTip(el: HTMLElement, text: string): void {
+  if (el.hasAttribute("data-rn-title")) el.setAttribute("data-rn-title", text);
+  else if (el.getAttribute("title") !== text) el.setAttribute("title", text);
 }
 
 /** The name EDGEfab will give the prop, for the Name field's placeholder. */

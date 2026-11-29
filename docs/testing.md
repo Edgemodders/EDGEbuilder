@@ -1320,6 +1320,15 @@ Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scen
 | 6 | Open Delete me, pick it, **Delete** | The dialog adds "It is open: it closes first, and its objects leave the world."; Delete closes it (its crate leaves the world) and deletes it; the Scene tab says no scene is open |
 | 7 | Show another scene in the world, pick it, **Delete**, **Delete** | The dialog adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
 
+### Import's tooltip with no project (0.14.1)
+
+[Issue #12](https://github.com/Edgemodders/EDGEbuilder/issues/12), asked by EDGEfab at the owner's ask on 2026-11-28: while Import is disabled because no REDcode project is open, its tooltip says why. Checked in REDnode's host the same day with a model on a scratch EDGEfab Desk: REDnode's tooltip shows on a disabled button, so no wrapper was needed.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Close every REDcode project (or VS Code). Library tab: pick a model, rest the cursor on **Import** | It is greyed out; its tooltip says "Open a REDcode Project to receive the import" |
+| 2 | Open a REDcode project, **Refresh** on the Bake tab, rest the cursor on **Import** again | It can be pressed; its tooltip is the usual one ("Prepare it, put it into the open REDcode project, ...") |
+
 ### G0 Generated scenes: the look
 
 For [Generated scenes](generated-scenes.md), questions G-2 to G-6, and G1's end ("a scene baked by the command line loads in the game"). Not run yet. The scene is the team's sample of 2026-11-23, never in this repo. Both bakes were made on 2026-11-23 with the command line on the `cosmic` branch (`bake --out --pack`, REDbridge 0.17.0 from its checkout) and are in the EDGEdeck library:
