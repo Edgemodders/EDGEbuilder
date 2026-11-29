@@ -39,6 +39,11 @@ Last updated 2026-10-30.
 | [Previews, the Explorer, the Library drawer and Drop at click's outline](#previews-the-explorer-the-library-drawer-and-drop-at-clicks-outline-0140) | In the game | 0.14.0 | 2026-11-24, 2026-11-27 | Pass: steps 1 to 35 on 2026-11-24, 36 to 67 and six rechecks on 2026-11-27, on test 26 last (67 steps, P1 to P7); 0.14.0 released |
 | [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-11-24 | Not run (checked in REDnode's host; 10 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
+| [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | | Not run (checked in REDnode's host; 5 steps). Waits on REDcode 0.10.18 |
+| [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | | Not run (6 steps; the file part in the smoke test) |
+| [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
+| [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | | Not run (7 steps; checked in REDnode's host) |
+| [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | | Not run (2 steps; checked in REDnode's host) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
