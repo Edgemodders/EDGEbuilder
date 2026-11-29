@@ -3633,6 +3633,16 @@ channel.on<PageMessage>((m) => {
       case "builder.stop":
         await queued(() => builderStop());
         break;
+      case "window.close":
+        // The page goes, but this mod runs on (REDnode closes only the window): Edit and solo end here.
+        try {
+          await queued(async () => {
+            if (builderOn || soloOn || readBuilderRecord()) await builderStop();
+          });
+        } finally {
+          channel.post({ type: "closing" });
+        }
+        break;
       case "transform":
         await inTurn("Move", () => setTransforms(m.items, m.merge));
         break;
@@ -4359,7 +4369,12 @@ if (typeof world.onRespawn === "function") {
 if (typeof ui?.onSolo === "function") {
   ui.onSolo((on) => {
     soloOn = on;
-    if (!on && builderOn) console.log("Solo mode ended from the launcher; Edit stays on");
+    if (!on && builderOn) {
+      console.log("Solo mode ended from the launcher; Edit stays on");
+      // Their windows come back below EDGEbuilder's, and Edit's layer takes every click above them
+      // (only REDnode's tool layer stays above it): found by the owner with UI Workbench, 2026-11-29.
+      say("Other packages' windows are back, but Edit takes the mouse over them: turn Edit off to use them.", "info");
+    }
   });
 }
 

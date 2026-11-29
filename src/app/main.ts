@@ -3343,6 +3343,29 @@ for (const id of ["editorCamera", "hideHud"] as const) {
   $(id).addEventListener("change", (e) => post({ type: "settings", [id]: !!(e as CustomEvent<{ checked: boolean }>).detail.checked }));
 }
 $("edit").addEventListener("change", (e) => viewport.setEdit(!!(e as CustomEvent<{ checked: boolean }>).detail.checked));
+
+// The window's ✕ (the owner, 2026-11-29): Edit and solo mode end, then the window closes. REDnode
+// closes only the page and the mod runs on, so the mod ends them first and answers `closing`.
+let closeAsked: ((v?: unknown) => void) | undefined;
+$("main").addEventListener("close", (e) => {
+  if (e.target !== $("main")) return; // a drawer's own ✕
+  e.preventDefault();
+  if (closeAsked) return;
+  const edit = $("edit") as HTMLElement & { checked: boolean };
+  if (edit.checked) {
+    edit.checked = false;
+    viewport.setEdit(false);
+  }
+  const done = new Promise((resolve) => (closeAsked = resolve));
+  post({ type: "window.close" });
+  // The mod answers once Edit is off; a mod that does not answer still lets the window go.
+  void Promise.race([done, new Promise((r) => setTimeout(r, 4000))]).then(() => {
+    closeAsked = undefined;
+    const rn = (window as unknown as { rednode?: { close?: () => void } }).rednode;
+    if (rn?.close) rn.close();
+    else $("main").hidden = true;
+  });
+});
 $("solid").addEventListener("change", (e) => {
   if (!state) return;
   const ids = state.scene.objects.filter((o) => o.kind === "mesh" && state!.selected.includes(o.id)).map((o) => o.id);
@@ -3366,5 +3389,6 @@ channel.on<ModMessage>((m) => {
   else if (m?.type === "files") filesCame(m);
   else if (m?.type === "hover") viewport.setWorldTip(worldTip && m.thing ? tipFor(m.thing) : undefined);
   else if (m?.type === "probe") viewport.setProbe(m);
+  else if (m?.type === "closing") closeAsked?.();
 });
 post({ type: "hello" });

@@ -14,8 +14,11 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 - A scene file has its own id (`id`, https://edgemodders.github.io/EDGEbuilder/scene.html), made the first time EDGEbuilder saves it and kept through a rename or a move; Save as makes a new one. Other tools (EDGEdir's sets) find a scene by it, EDGEbuilder's service gives it (`scenes()`, `scene-changed`, and `refs()` takes it), and a Library bake finds a scene moved or renamed inside the Library. Older scene files stay valid and get their id at their next save.
 - **Delete** for a scene, beside Refresh in the Library tab's Selected Scene panel. It asks first, in a dialog at the screen's centre that must be answered before anything else (Esc or a click beside it cancels), then sends the scene's file to Windows' Recycle Bin (where it can be put back). An open scene is closed first, one shown in the world hidden first; bakes made from it stay.
+- A ✕ at the right of EDGEbuilder's title bar closes the window, and first turns Edit off: V's camera and HUD come back, and so do other packages' windows if solo mode hid them. Open it again from REDnode's launcher. The open scene stays in the world, as before when the launcher closed the window.
 
 **Changed**
+
+- When solo mode ends while Edit is on (from REDnode's launcher, or another package taking it), EDGEbuilder says that the other windows are back but Edit takes the mouse over them, so turn Edit off to use them. Their windows return below EDGEbuilder's, so a click on one went to the world.
 
 - A file from your REDcode project that its packed archive has put in the game (an Import, or REDcode's Pack and Play) is one row in Assets, "project <name> · in game", not two (the project's and the packed mod's). Its tooltip says whether it is packed yet.
 - A model picked on the Library tab no longer repeats its name, place, kind, file and what Import does above the Import box: the tree row already shows them (its tooltip the file). Only "Open a REDcode project" shows, when none is open.

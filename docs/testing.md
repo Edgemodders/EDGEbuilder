@@ -44,6 +44,7 @@ Last updated 2026-10-30.
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | | Not run (7 steps; checked in REDnode's host) |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | | Not run (2 steps; checked in REDnode's host) |
+| [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | | Not run (5 steps; checked in REDnode's host) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1333,6 +1334,18 @@ Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scen
 |---|---|---|
 | 1 | Close every REDcode project (or VS Code). Library tab: pick a model, rest the cursor on **Import** | It is greyed out; its tooltip says "Open a REDcode Project to receive the import" |
 | 2 | Open a REDcode project, **Refresh** on the Bake tab, rest the cursor on **Import** again | It can be pressed; its tooltip is the usual one ("Prepare it, put it into the open REDcode project, ...") |
+
+### Close, and solo mode ending under Edit (0.14.1)
+
+Found by the owner on 2026-11-29: with Edit and solo mode on, solo turned off in the launcher brought UI Workbench back, and a drag on its title bar picked a world object instead. Both are full-screen packages in the same layer. REDnode showed UI Workbench again below EDGEbuilder, and Edit's layer takes every click above it; only REDnode's tool layer (the Mod Manager, packages with `front` such as Screenshot Dossier) stays above. Asked of REDnode as [REDnode #65](https://github.com/Edgemodders/REDnode/issues/65). Meanwhile EDGEbuilder says so. The owner also asked for a ✕ that closes the window with Edit and solo mode off: REDnode closes only the page, and the mod runs on, so the mod ends them before the window goes (`window.close`, `closing`). Checked in REDnode's host on 2026-11-29 without the game: the ✕ shows, and a press with Edit on closes the window within 300 ms.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Open EDGEbuilder | A ✕ at the right end of the title bar |
+| 2 | Open UI Workbench, then EDGEbuilder's **Edit** with solo allowed | UI Workbench hides; EDGEbuilder's camera and no HUD |
+| 3 | In the launcher, end solo mode | UI Workbench shows again; EDGEbuilder's message: "Other packages' windows are back, but Edit takes the mouse over them: turn Edit off to use them." Edit stays on |
+| 4 | Turn Edit on again with solo (off, then on), then press the ✕ | The window closes; V's camera and the HUD are back; UI Workbench shows again and its title bar drags it; the launcher shows EDGEbuilder off |
+| 5 | Open EDGEbuilder from the launcher | It opens with Edit off; the open scene is still there |
 
 ### G0 Generated scenes: the look
 

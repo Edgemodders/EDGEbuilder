@@ -4898,6 +4898,15 @@ channel.on((m) => {
       case "builder.stop":
         await queued(() => builderStop());
         break;
+      case "window.close":
+        try {
+          await queued(async () => {
+            if (builderOn || soloOn || readBuilderRecord()) await builderStop();
+          });
+        } finally {
+          channel.post({ type: "closing" });
+        }
+        break;
       case "transform":
         await inTurn("Move", () => setTransforms(m.items, m.merge));
         break;
@@ -5498,7 +5507,10 @@ if (typeof world2.onRespawn === "function") {
 if (typeof ui?.onSolo === "function") {
   ui.onSolo((on) => {
     soloOn = on;
-    if (!on && builderOn) console.log("Solo mode ended from the launcher; Edit stays on");
+    if (!on && builderOn) {
+      console.log("Solo mode ended from the launcher; Edit stays on");
+      say("Other packages' windows are back, but Edit takes the mouse over them: turn Edit off to use them.", "info");
+    }
   });
 }
 console.log(`EDGEbuilder ${"0.14.0"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);

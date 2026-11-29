@@ -511,6 +511,8 @@ export type PageMessage =
   | { type: "builder.start"; pose: { position: [number, number, number]; rotation: [number, number, number, number]; fov: number } }
   /** Edit went off: back to V's camera and HUD. */
   | { type: "builder.stop" }
+  /** The window's ✕: end Edit and solo mode, then answer `closing`, and the page closes the window. */
+  | { type: "window.close" }
   /**
    * The page moved, turned or scaled objects; the mod saves them and places the previews. One undo
    * step; `merge` folds it into the step before (the move that places a duplicate).
@@ -725,4 +727,4 @@ export interface HoverReply {
   thing: WorldThing | null;
 }
 
-export type ModMessage = { type: "state"; state: Snapshot } | PreviewReply | ProbeReply | ExploreReply | FilesReply | HoverReply;
+export type ModMessage = { type: "state"; state: Snapshot } | { type: "closing" } | PreviewReply | ProbeReply | ExploreReply | FilesReply | HoverReply;

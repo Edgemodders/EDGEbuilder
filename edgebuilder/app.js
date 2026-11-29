@@ -4393,6 +4393,25 @@ for (const id of ["editorCamera", "hideHud"]) {
   $(id).addEventListener("change", (e) => post({ type: "settings", [id]: !!e.detail.checked }));
 }
 $("edit").addEventListener("change", (e) => viewport.setEdit(!!e.detail.checked));
+var closeAsked;
+$("main").addEventListener("close", (e) => {
+  if (e.target !== $("main")) return;
+  e.preventDefault();
+  if (closeAsked) return;
+  const edit = $("edit");
+  if (edit.checked) {
+    edit.checked = false;
+    viewport.setEdit(false);
+  }
+  const done = new Promise((resolve) => closeAsked = resolve);
+  post({ type: "window.close" });
+  void Promise.race([done, new Promise((r) => setTimeout(r, 4e3))]).then(() => {
+    closeAsked = void 0;
+    const rn = window.rednode;
+    if (rn?.close) rn.close();
+    else $("main").hidden = true;
+  });
+});
 $("solid").addEventListener("change", (e) => {
   if (!state) return;
   const ids = state.scene.objects.filter((o) => o.kind === "mesh" && state.selected.includes(o.id)).map((o) => o.id);
@@ -4414,5 +4433,6 @@ channel.on((m) => {
   else if (m?.type === "files") filesCame(m);
   else if (m?.type === "hover") viewport.setWorldTip(worldTip && m.thing ? tipFor(m.thing) : void 0);
   else if (m?.type === "probe") viewport.setProbe(m);
+  else if (m?.type === "closing") closeAsked?.();
 });
 post({ type: "hello" });
