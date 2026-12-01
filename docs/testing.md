@@ -1356,12 +1356,14 @@ For [Generated scenes](generated-scenes.md), questions G-2 to G-6, and G1's end 
 | G0 club map (baked by EDGEbuilder's command line) | 3,501 objects, one sector, 111 KB | On |
 | G0 all three maps (baked by EDGEbuilder's command line) | 4,965 objects, one sector, 156 KB. It holds the club map too, so only one of the two is on at a time | Off |
 
-The club map's objects lie between x 2586 and 2638, y −1070 and −1011, z 110 and 124. Only the objects on the game's own files draw (2,591 of the club map's 3,501): the rest need the team's archives. The two scene files are in the Library, in `G0 generated scenes`.
+The club map's objects lie between x 2586 and 2638, y −1070 and −1011, z 110 and 124. Without the team's archives only the objects on the game's own files draw (2,591 of the club map's 3,501). The two scene files are in the Library, in `G0 generated scenes`.
+
+**The team's archives came on 2026-12-01** (a current build of their maps, after their r62; 22 files, every file matched their SHA-256 list). They are in the EDGEdeck library as "G0 Rogue Arena archives (the team's, for testing only)", on, not deployed; theirs, never in this repo. `check` on the club map with each of the four archives that hold the team's files (`--archive`, REDbridge from its checkout) found every object's file in one of them or in the game's: none is missing. Besides the meshes they hold four `.xl`s that add the team's own sectors: navmesh, environment areas, interior probes and **their collision boxes** (`RA_OwnedCollision`). Those boxes are placed for their current build, not for the r27 scene, so they may not line up everywhere. For the steps below, deploy with both the club map and the archives on: all 3,501 objects should draw, and where the boxes line up V can stand.
 
 | # | Do | Expect | Answers |
 |---|---|---|---|
-| 1 | Game closed: deploy in EDGEdeck with the club map on. Start the game and load a save | The game starts as usual | G1's end, G-2 |
-| 2 | Go to x 2612, y −1041, z 118 (REDnode's teleport, or ask the session) | The club map is there: walls, props and lights from the game's files, with gaps where the team's meshes belong | G-2 |
+| 1 | Game closed: deploy in EDGEdeck with the club map and the team's archives on. Start the game and load a save | The game starts as usual | G1's end, G-2 |
+| 2 | Go to x 2612, y −1041, z 118 (REDnode's teleport, or ask the session) | The club map is there, whole: walls, props and lights, the team's screens, finishes and dancers too; no gaps. Note whether V can stand on the floor (the team's boxes) | G-2 |
 | 3 | Walk in and through it. Note a hitch as it comes in, and the frame rate inside against outside | No long hitch; a frame rate you would play at | G-2 |
 | 4 | Walk 200 m away and back; look along the hall from one end | Note what pops in and at what distance. Every mesh has 150 m | G-3 |
 | 5 | Walk into a wall | V walks through: the sample has no `solid`. A stretched wall draws at its stretched size | Stretched meshes |
@@ -1369,7 +1371,7 @@ The club map's objects lie between x 2586 and 2638, y −1070 and −1011, z 110
 | 7 | Close the scene. With the game running, the session bakes the scene with one object moved and swaps the archive in (`archives.reload`) | Note whether the moved object shows without a restart | G-5 |
 | 8 | Game closed: turn the club map off and all three maps on, deploy, start, and repeat steps 2 to 4 | As steps 2 to 4, with two more maps beside the club | G-2: one sector of 4,965 nodes with a streaming box of 454 × 361 × 352 m |
 
-Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the team; the team's own meshes wait on their archives.
+Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the team.
 
 **Results so far (2026-11-23, partly run; EDGEbuilder 0.14.0, REDnode 0.69.0):**
 

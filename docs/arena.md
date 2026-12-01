@@ -6,16 +6,16 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-11-27, after EDGEbuilder 0.14.0's release.
+Last updated 2026-12-01, after your archives came.
 
 ## At a glance
 
 | | |
 |---|---|
 | **Released in 0.14.0** (2026-11-27) | The command line (`check`, `bake`, `--pack`, `--dry-run`, `--json`), a JSON Schema for each scene format, the rule for how the format may change, and `generator` and `meta` fields. [Its test](testing.md#g1-the-command-line-and-the-scene-contract-0140) passed, all 11 steps: it checks and bakes with the game closed, a command-line bake loads in the game, and the editor keeps `generator` and `meta` and leaves them out of the bake. Get it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36627) or the [releases page](https://github.com/Edgemodders/EDGEbuilder/releases/tag/v0.14.0) |
-| **Running now** | The in-game look at your club map, baked by the command line. It loads and draws. Not all of it has been checked yet |
+| **Running now** | The in-game look at your club map, baked by the command line. It loads and draws. Not all of it has been checked yet. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object in the club map finds its file in them or in the game's. The rest of the look runs with them |
 | **Next** | Finish the in-game look, then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes) |
-| **Needed from you** | Your archives (asked on 2026-11-27). Later: a check under Mod Organizer 2. See [What we need from you](#what-we-need-from-you) |
+| **Needed from you** | Later: a check under Mod Organizer 2. See [What we need from you](#what-we-need-from-you) |
 
 ## Your requests
 
@@ -49,11 +49,13 @@ All with your second sample: 4,965 objects, with `bounds` on the 1,191 objects t
 
 The command line's `check` on the club map gave two warnings: 910 objects use 311 files that are not on our PC (yours, expected), and **two pairs of objects sit in nearly the same box**, one of them a door lintel placed twice. That may be worth a look in your generator.
 
+**With your archives** (2026-12-01): `check` with `--archive` on each of the four that hold your meshes (it reads one at a time) finds every object's file: none is missing. Each run takes about 6 to 8 s. The `.xl`s add your collision, navmesh, environment-area and probe sectors too; your boxes are placed for your current build, not for the r27 scene we have, so the look notes where they do not line up.
+
 **In the game, so far (2026-11-23, partly run):**
 
 | Question | Answer so far |
 |---|---|
-| Does a sector baked by the command line load? | **Yes.** The club map draws: floor, walls, trusses, chains, sofas, crates, lights and clutter, with shadows. Only objects on the game's own files draw (2,591 of 3,501): the rest need your archives |
+| Does a sector baked by the command line load? | **Yes.** The club map draws: floor, walls, trusses, chains, sofas, crates, lights and clutter, with shadows. Without your archives only objects on the game's own files drew (2,591 of 3,501); the look with your archives is still to run |
 | G-2: does one sector of this size load, and what does it cost? | It loads. The hitch as it comes in and the frame rate inside are still to measure. All three maps in one sector are still to try |
 | G-3: does the far side pop in? | The hall still draws from a few hundred metres away. Pop-in distances are still to measure |
 | G-4: can the editor open the scene, one preview per object? | Still to run |
@@ -112,7 +114,7 @@ In order:
 
 | What | Why | State |
 |---|---|---|
-| **Your archives** for the meshes your scene uses | So the in-game look draws all 3,501 objects of the club map, not 2,591, and `check` can read your files | Asked on 2026-11-27 |
+| **Your archives** for the meshes your scene uses | So the in-game look draws all 3,501 objects of the club map, not 2,591, and `check` can read your files | **Received** on 2026-12-01, checked; used for testing only, as you asked |
 | **A check under Mod Organizer 2** (G-6), with 0.14.0 | We have no MO2 setup. The question: inside a game run by MO2, does EDGEbuilder see your mods (Assets tab, Mods), and does the Bake tab see a bake installed through MO2 as in the game? | 0.14.0 is out; the steps for this check will be posted here |
 | Your view on decals before world objects | Decals (B5-2) moving ahead of world objects is still open. You said decals decide whether you can leave your current tool | Welcome any time |
 | Notes on the command line once you try it | Missing report fields, unclear codes, options you need | Welcome any time |
