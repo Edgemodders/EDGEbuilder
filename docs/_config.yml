@@ -37,6 +37,8 @@ nav:
     url: /generated-scenes.html
   - title: Arena maps
     url: /arena.html
+  - title: Arena generator
+    url: /arena-generator.html
   - title: Detail
     url: /detail.html
   - title: Tools

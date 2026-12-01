@@ -6,7 +6,7 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-12-01, after your archives came.
+Last updated 2026-12-01, after your archives came, with [Arena generator](arena-generator.md): our research on generating new arenas from your pieces in the running game, a first draft for discussion.
 
 ## At a glance
 

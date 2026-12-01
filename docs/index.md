@@ -11,6 +11,7 @@ EDGEbuilder is a world builder for Cyberpunk 2077 that runs inside the game on R
 | [Requests](requests.md) | Feature requests from modders and where each lands in the roadmap; 2026-11-22: a team building generated arena maps |
 | [Generated scenes](generated-scenes.md) | Agreed 2026-11-22: a scene a program wrote, checked and baked from a command line with the game closed, opened in the editor, and hand edits taken back as a diff (G0 to G3) |
 | [Arena maps](arena.md) | For the team building generated arena maps: each of their requests' status, what their scene showed in tests, what comes next, and what is needed from them |
+| [Arena generator](arena-generator.md) | Research, draft 1, 2026-12-01: a REDnode app or EDGEbuilder tool that makes a new random arena from the team's pieces and lets V walk it; what works today, two ways to build it, the checks first (R1 to R6) |
 | [Detail settings](detail.md) | Agreed 2026-11-22: how far and how finely a baked object is drawn; Seen from today, a level-of-detail setting after a probe (B4-4) |
 | [Tools](tools.md) | Agreed 2026-11-24: a Tools tab with plugins, REDnode packages that open in an EDGEbuilder drawer and work on the scene through an API EDGEbuilder offers (T0 to T3) |
 | [Scene format](scene.md) | The scene file, format 1: the contract between the runtime builder, the project builder and REDbridge's bake |
