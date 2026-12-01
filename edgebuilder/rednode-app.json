@@ -24,7 +24,7 @@
   ],
   "requires": {
     "codeware": ">=1.14",
-    "rednode": ">=0.58.0"
+    "rednode": ">=0.81.0"
   },
   "open": false
 }

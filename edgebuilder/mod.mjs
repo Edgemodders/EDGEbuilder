@@ -5509,7 +5509,6 @@ if (typeof ui?.onSolo === "function") {
     soloOn = on;
     if (!on && builderOn) {
       console.log("Solo mode ended from the launcher; Edit stays on");
-      say("Solo mode ended; Edit is still on. If another window does not take your clicks, turn Edit off, or update REDnode to 0.81.0.", "info");
     }
   });
 }

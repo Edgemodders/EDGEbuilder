@@ -35,7 +35,7 @@ The pictures are the owner's wiki screenshots: full size in `Documents\EDGE Scre
 | Author | Edgemodders |
 | Language | English |
 | Primary image | `docs/assets/brand/nexus.png` (1280 x 640, `tools/brand/render.ps1`): the social layout with room at the top for the EDGEmodders header the owner adds by hand, as REDnode's and REDsave's. The banner (`docs/assets/brand/banner.png`) is already at the top of the description |
-| Requirements | REDnode (its Nexus page; note: "0.58.0 or later"), Codeware (note: "1.14 or later"), EDGEdeck (note: "For REDbridge 0.12.1 or later: open EDGEdeck once and press Get REDbridge."). Optional, noted as such: REDcode (note: "To bake: a project to bake into, 0.10.5 or later."), ArchiveXL (note: "In the game, for what you bake.") |
+| Requirements | REDnode (its Nexus page; note: "0.81.0 or later", from 0.14.1), Codeware (note: "1.14 or later"), EDGEdeck (note: "For REDbridge 0.12.1 or later: open EDGEdeck once and press Get REDbridge."). Optional, noted as such: REDcode (note: "To bake: a project to bake into, 0.10.5 or later."), ArchiveXL (note: "In the game, for what you bake.") |
 | Permissions | MIT: open source, free to modify and redistribute with the license notice |
 | Tags | Modders resource, utility, world editing |
 
@@ -57,7 +57,7 @@ red4ext/plugins/REDnode/apps/edgebuilder/
 
 The release workflow sets it from `upload.description` in `nexus.json` ({version} is replaced):
 
-> EDGEbuilder {version} for game 2.5, a world builder inside the game. Needs REDnode 0.58.0 or later and Codeware; REDbridge 0.12.1 or later (Get REDbridge in EDGEdeck) for the asset list and baking. Install with Vortex or EDGEdeck, or extract into the game folder.
+> EDGEbuilder {version} for game 2.5, a world builder inside the game. Needs REDnode 0.81.0 or later and Codeware; REDbridge 0.12.1 or later (Get REDbridge in EDGEdeck) for the asset list and baking. Install with Vortex or EDGEdeck, or extract into the game folder.
 
 ## Updating the page
 
