@@ -4371,9 +4371,10 @@ if (typeof ui?.onSolo === "function") {
     soloOn = on;
     if (!on && builderOn) {
       console.log("Solo mode ended from the launcher; Edit stays on");
-      // Their windows come back below EDGEbuilder's, and Edit's layer takes every click above them
-      // (only REDnode's tool layer stays above it): found by the owner with UI Workbench, 2026-11-29.
-      say("Other packages' windows are back, but Edit takes the mouse over them: turn Edit off to use them.", "info");
+      // Before REDnode 0.81.0 their windows come back below EDGEbuilder's, and Edit's layer takes every
+      // click above them (found by the owner with UI Workbench, 2026-11-29; REDnode #65 fixed it in 0.81.0).
+      // The mod cannot read REDnode's version, so the message holds for both.
+      say("Solo mode ended; Edit is still on. If another window does not take your clicks, turn Edit off, or update REDnode to 0.81.0.", "info");
     }
   });
 }

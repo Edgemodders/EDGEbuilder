@@ -18,7 +18,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Changed**
 
-- When solo mode ends while Edit is on (from REDnode's launcher, or another package taking it), EDGEbuilder says that the other windows are back but Edit takes the mouse over them, so turn Edit off to use them. Their windows return below EDGEbuilder's, so a click on one went to the world.
+- When solo mode ends while Edit is on (from REDnode's launcher, or another package taking it), EDGEbuilder says that Edit is still on, and that if another window does not take your clicks, turn Edit off or update REDnode. Before REDnode 0.81.0 their windows return below EDGEbuilder's, so a click on one went to the world; REDnode 0.81.0 brings them back above it (https://github.com/Edgemodders/REDnode/issues/65).
 
 - A file from your REDcode project that its packed archive has put in the game (an Import, or REDcode's Pack and Play) is one row in Assets, "project <name> · in game", not two (the project's and the packed mod's). Its tooltip says whether it is packed yet.
 - A model picked on the Library tab no longer repeats its name, place, kind, file and what Import does above the Import box: the tree row already shows them (its tooltip the file). Only "Open a REDcode project" shows, when none is open.
