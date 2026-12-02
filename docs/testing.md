@@ -1380,7 +1380,7 @@ The club map's objects lie between x 2586 and 2638, y −1070 and −1011, z 110
 | 4 | Walk 200 m away and back; look along the hall from one end | Note what pops in and at what distance. Every mesh has 150 m | G-3 |
 | 5 | Walk into a wall | V walks through: the sample has no `solid`. A stretched wall draws at its stretched size | Stretched meshes |
 | 6 | In EDGEbuilder, Library tab, open `ra_hook_hall_r27` from `G0 generated scenes`. Time it; watch the frame rate and the busy bar. Stop is there if it does not end | Note the time, the frame rate, and whether the Objects drawer and the Scene tab still work. The previews stand on top of the baked objects, which is fine for this | G-4 |
-| 7 | Close the scene. With the game running, the session bakes the scene with one object moved and swaps the archive in (`archives.reload`) | Note whether the moved object shows without a restart | G-5 |
+| 7 | Close the scene. With the game running, the session bakes the scene with one object moved and swaps the archive in (`archives.reload`). If the object has not moved, teleport V about 1 km away and back, and look again | Note whether the moved object shows without a restart: at once, after the trip, or not at all. This is also the arena generator's R1 ([Arena generator](arena-generator.md)) | G-5, R1 |
 | 8 | Game closed: turn the club map off and all three maps on, deploy, start, and repeat steps 2 to 4 | As steps 2 to 4, with two more maps beside the club | G-2: one sector of 4,965 nodes with a streaming box of 454 × 361 × 352 m |
 
 Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the team.

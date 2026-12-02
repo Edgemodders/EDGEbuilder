@@ -6,7 +6,7 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-12-01, after your archives came, with [Arena generator](arena-generator.md): our research on generating new arenas from your pieces in the running game, a first draft for discussion.
+Last updated 2026-12-02: [Arena generator](arena-generator.md), on generating new arenas from your pieces in the running game, is agreed on our side. We build the app's frame, and your generator plugs in. Its first check rides on the club map's look, and the rest follows B5-4 Colliders. We will need your answers on the generator (its section "What we would need from you") before the app itself.
 
 ## At a glance
 
@@ -14,8 +14,8 @@ Last updated 2026-12-01, after your archives came, with [Arena generator](arena-
 |---|---|
 | **Released in 0.14.0** (2026-11-27) | The command line (`check`, `bake`, `--pack`, `--dry-run`, `--json`), a JSON Schema for each scene format, the rule for how the format may change, and `generator` and `meta` fields. [Its test](testing.md#g1-the-command-line-and-the-scene-contract-0140) passed, all 11 steps: it checks and bakes with the game closed, a command-line bake loads in the game, and the editor keeps `generator` and `meta` and leaves them out of the bake. Get it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36627) or the [releases page](https://github.com/Edgemodders/EDGEbuilder/releases/tag/v0.14.0) |
 | **Running now** | The in-game look at your club map, baked by the command line. It loads and draws. Not all of it has been checked yet. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object in the club map finds its file in them or in the game's. The rest of the look runs with them |
-| **Next** | Finish the in-game look, then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes) |
-| **Needed from you** | Later: a check under Mod Organizer 2. See [What we need from you](#what-we-need-from-you) |
+| **Next** | Finish the in-game look, which now also checks whether a re-baked map swapped into the running game is used (the arena generator's R1). Then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
+| **Needed from you** | Later: a check under Mod Organizer 2. For the arena generator: how your generator is written and started, how rooms join, how you make the collision and navmesh, two layouts with their collision files, and the settings you want ([its list](arena-generator.md#what-we-would-need-from-you)). See [What we need from you](#what-we-need-from-you) |
 
 ## Your requests
 

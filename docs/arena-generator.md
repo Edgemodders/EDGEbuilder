@@ -4,7 +4,7 @@ title: Arena generator
 
 # <span class="y">Arena generator</span>: research
 
-Draft 1, 2026-12-01. For the team building generated arena maps. The idea: a REDnode app, or a tool inside EDGEbuilder, that makes a new random arena from your existing map pieces, with a few settings, while the game runs, and lets you walk it right away. This page is about how to get there from what exists today: what already works, what is missing, the two ways to build it, and what we would need to learn first. Nothing here is built or agreed yet.
+Draft 2, 2026-12-02. For the team building generated arena maps. The idea: a REDnode app, or a tool inside EDGEbuilder, that makes a new random arena from your existing map pieces, with a few settings, while the game runs, and lets you walk it right away. This page is about how to get there from what exists today: what already works, what is missing, the two ways to build it, and what we would need to learn first. **The approach is agreed on our side (2026-12-02, see [Decided](#decided)); nothing is built yet.**
 
 Where your current requests stand is on [Arena maps](arena.md).
 
@@ -111,7 +111,7 @@ Either way, the seed and the settings go into the scene's `generator` field, so 
 | Gets for free | Nothing of EDGEbuilder's | EDGEbuilder's camera, viewport drawing, undo, opening the result as a scene to touch up by hand |
 | Who could write it | You, with REDnode's documentation, or us | You or us, against a published API |
 
-Our suggestion: **start as a small app**, since it can start now, and **move it into EDGEbuilder as a tool** when the Tools API is out. Whether you write it or we do is open; see the questions below.
+Agreed: **start as a small app**, since it can start now, and **move it into EDGEbuilder as a tool** when the Tools API is out. We build the app's frame and you plug in your generator; see [Decided](#decided).
 
 ## What the app would do
 
@@ -162,10 +162,20 @@ Each is a short test, and none needs a big build.
 | Hand edits kept when a map is rebuilt | G3 |
 | Running under Mod Organizer 2 | Your check (G-6). An app that swaps archives must write where the game reads them, which under MO2 is not the game folder |
 
-## Questions for the owner
+## Decided
 
-| Question | Our recommendation |
+Agreed on our side on 2026-12-02:
+
+| Question | Decision |
 |---|---|
-| A REDnode app first, or wait for EDGEbuilder's Tools? | An app first; a tool later |
-| Who writes the generator app: the team, or us? | Open: the team knows the rules, we know the plumbing. One way: we build the app's frame (settings, Build, swap, Go) and the team plugs in its generator |
-| Where does it go in our order? | R1 rides on G0's in-game look, which is next anyway. The rest after B5-4, since walking needs colliders |
+| A REDnode app first, or wait for EDGEbuilder's Tools? | **An app first**, moved into EDGEbuilder as a tool once Tools T1 and T2 are built |
+| Who writes it? | **We build the app's frame**: the settings panel, Preview, Build (bake, pack, swap), Go, Save, Open in EDGEbuilder. **You plug in your generator**, run as a program with the settings and a seed, writing a scene file and a collision file as it does today. The rules stay yours |
+| When? | **R1 rides on our in-game look at your club map**, which is next anyway. The rest (R2 to R5, then the frame) comes **after B5-4 Colliders**, since walking a map needs collision |
+
+In our roadmap the work is three steps:
+
+| Step | What | When |
+|---|---|---|
+| A0 Checks | R1 to R5 above | R1 in the club map's look; R2 to R5 after B5-4 |
+| A1 The app | The frame, with your generator plugged in | After A0, once we know how a map is walked (swap or restart) and have your answers on the generator |
+| A2 The tool | The app moved into EDGEbuilder's Tools drawer | After Tools T1 and T2 |
