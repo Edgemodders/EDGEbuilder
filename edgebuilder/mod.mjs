@@ -4035,9 +4035,19 @@ async function serviceFocus(where) {
   if (state.world !== "ready") return { focused: false, why: "No save is loaded in the game." };
   const r = await serviceSelect(where);
   if (!r.selected) return { focused: false, why: r.why };
+  if (state.settings.editorCamera === false) {
+    const note = "Picked, but the camera stays with V: EDGEbuilder's Editor camera setting is off.";
+    say(note);
+    return { focused: true, streamed: r.streamed, note };
+  }
   const item = sectorItems.find((i) => i.index === where.entry);
   if (item) state.sectors.fly = { seq: ++flySeq, position: [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0] };
   publish();
+  if (overlayMode && overlayMode !== "interactive") {
+    const note = "The camera is there. Press F10 in the game to look around and fly (right button held, W A S D).";
+    say(note);
+    return { focused: true, streamed: r.streamed, note };
+  }
   return { focused: true, streamed: r.streamed };
 }
 function replacedSectors(project2, edits) {
