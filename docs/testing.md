@@ -45,6 +45,7 @@ Last updated 2026-10-30.
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | | Not run (7 steps; checked in REDnode's host) |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | | Not run (2 steps; checked in REDnode's host) |
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | | Not run (5 steps; checked in REDnode's host) |
+| [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | | Not run (4 steps) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1346,6 +1347,17 @@ Found by the owner on 2026-11-29: with Edit and solo mode on, solo turned off in
 | 3 | In the launcher, end solo mode | UI Workbench shows again, above EDGEbuilder; no message; Edit stays on. A drag on UI Workbench's title bar moves it, not a world object (REDnode's own test passed this on 2026-11-30) |
 | 4 | Turn Edit on again with solo (off, then on), then press the ✕ | The window closes; V's camera and the HUD are back; UI Workbench shows again and its title bar drags it; the launcher shows EDGEbuilder off |
 | 5 | Open EDGEbuilder from the launcher | It opens with Edit off; the open scene is still there |
+
+### Show in Game with the overlay passive (0.14.1)
+
+From REDcode's hand test of Sector Tools L1 on 2026-12-01 ([#9](https://github.com/Edgemodders/EDGEbuilder/issues/9)): after **Show in Game**, the camera sat at the node and could not be moved. The likely cause is the overlay's mode, not `focus` itself. A click in VS Code leaves the game's overlay passive, so Edit turns on and the camera flies there, but EDGEbuilder hears no mouse or keys until F10 makes the overlay interactive. `focus` now says so in a message and in its answer's `note`. Built, not run. Needs the game, REDcode with its sector view, and a save loaded. Start with Edit off and the overlay passive.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | In REDcode's sector view, **Show in Game** on a node near V | The answer has `focused: true` and a `note` about F10. In the game, Edit is on, the camera is at the node, and EDGEbuilder's message says to press F10 |
+| 2 | Switch to the game and press **F10** | The mouse is EDGEbuilder's. Hold the right button and use W A S D: the camera looks around and flies from the node |
+| 3 | With the overlay interactive (step 2), **Show in Game** on another node | The camera flies there; no `note`, no message about F10 |
+| 4 | Turn Edit off, then in Settings switch **Editor camera** off. **Show in Game** again | The entry is picked; the camera stays with V; the `note` and the message say the Editor camera setting is off. Switch it back on |
 
 ### G0 Generated scenes: the look
 

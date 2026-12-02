@@ -2599,13 +2599,25 @@ export async function serviceSelect(where: { sector: string; entry: number }): P
 }
 
 /** The service's focus: as select, then the camera flies there with Edit on. */
-export async function serviceFocus(where: { sector: string; entry: number }): Promise<{ focused: boolean; streamed?: boolean; why?: string }> {
+export async function serviceFocus(where: { sector: string; entry: number }): Promise<{ focused: boolean; streamed?: boolean; why?: string; note?: string }> {
   if (state.world !== "ready") return { focused: false, why: "No save is loaded in the game." };
   const r = await serviceSelect(where);
   if (!r.selected) return { focused: false, why: r.why };
+  if (state.settings.editorCamera === false) {
+    const note = "Picked, but the camera stays with V: EDGEbuilder's Editor camera setting is off.";
+    say(note);
+    return { focused: true, streamed: r.streamed, note };
+  }
   const item = sectorItems.find((i) => i.index === where.entry);
   if (item) state.sectors.fly = { seq: ++flySeq, position: [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0] };
   publish();
+  // REDcode calls this from VS Code, usually with the overlay passive: the editor camera flies there, but
+  // the page hears no mouse or keys to move it until the overlay is interactive (REDcode's hand test, 2026-12-01).
+  if (overlayMode && overlayMode !== "interactive") {
+    const note = "The camera is there. Press F10 in the game to look around and fly (right button held, W A S D).";
+    say(note);
+    return { focused: true, streamed: r.streamed, note };
+  }
   return { focused: true, streamed: r.streamed };
 }
 

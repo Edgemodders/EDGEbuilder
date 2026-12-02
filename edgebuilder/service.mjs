@@ -48,7 +48,7 @@ export function select(sector, entry) {
  * @tool
  * @param {string | { sector: string, entry: number }} sector The sector's depot path, or { sector, entry }.
  * @param {number} [entry] The node data entry's index, when sector is the path.
- * @returns {{ focused: boolean, streamed?: boolean, why?: string }} Whether the camera went there; when not, why (no save loaded, no such entry).
+ * @returns {{ focused: boolean, streamed?: boolean, why?: string, note?: string }} Whether the camera went there; when not, why (no save loaded, no such entry). A note when the player must do something to look around: press F10 when the overlay is not taking the mouse, or the Editor camera setting is off.
  */
 export function focus(sector, entry) {
   return serviceFocus(typeof sector === 'object' && sector ? sector : { sector, entry });

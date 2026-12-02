@@ -24,6 +24,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - With no REDcode project open, the Library tab's Import button says why it cannot be pressed in its tooltip: "Open a REDcode Project to receive the import" (https://github.com/Edgemodders/EDGEbuilder/issues/12).
 - The message above the tabs has a small ✕ at its top right that closes it until the next message.
 - The window no longer keeps an empty line above the tabs before the first message, so the tabs sit right under the status pills at start.
+- REDcode's Show in Game, when the game's overlay is not taking the mouse: the camera still goes there, and EDGEbuilder now says to press F10 to look around and fly. REDcode shows the same note, from the answer's new `note` field. With the Editor camera setting off, the note says the camera stays with V (https://github.com/Edgemodders/EDGEbuilder/issues/9).
 
 Built, switched off until their tests pass (`Features` in `src/protocol.ts`):
 
