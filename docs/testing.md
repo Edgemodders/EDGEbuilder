@@ -38,17 +38,17 @@ Last updated 2026-10-30.
 | [Project picker](#project-picker-0130) | In the game | Project picker | 2026-11-23 (0.13.1) | Pass; 0.13.2 released |
 | [Previews, the Explorer, the Library drawer and Drop at click's outline](#previews-the-explorer-the-library-drawer-and-drop-at-clicks-outline-0140) | In the game | 0.14.0 | 2026-11-24, 2026-11-27 | Pass: steps 1 to 35 on 2026-11-24, 36 to 67 and six rechecks on 2026-11-27, on test 26 last (67 steps, P1 to P7); 0.14.0 released |
 | [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-12-03 (test 32) | Pass (10 steps; checked in REDnode's host on 2026-11-24) |
-| [Drops with no scene open](#drops-with-no-scene-open-0141) | In the game | 0.14.1 | | Not run (4 steps) |
+| [Drops with no scene open](#drops-with-no-scene-open-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
 | [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (test 32) | Partly run: steps 1 to 4 passed; 5 and R1 to run |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
 | [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (3 steps); Selected Model renamed Selected Asset after |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (3 steps) |
-| [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
+| [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 passed on test 33 |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
-| [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | | Not run (4 steps) |
+| [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1259,6 +1259,8 @@ Asked by the owner on 2026-12-03, from the T0 test: with no scene open, every Dr
 | 3 | Previews (the eye beside the result count), with Settings' **A picture's details before Drop** off, click a picture | Drop at click does not start; the message says to open a scene first |
 | 4 | Open a scene, then repeat step 1 | Both buttons can be pressed; Drop at click drops the crate where you click |
 
+**Passed in game on 2026-12-03 on test 33, all four steps** (the owner).
+
 ### G1 The command line and the scene contract (0.14.0)
 
 For [Generated scenes](generated-scenes.md#the-command-line-g1), G1's first slice, merged into `main` on 2026-11-27. **A release gate for 0.14.0** (the owner, 2026-11-27): 0.14.0 is released only once this test has passed, as for everything that ships. The smoke test already covers the schemas, `check` and `bake` against REDbridge; this is the same by hand from a built package, and the editor half in the game. Steps 1 to 8 need no running game (REDbridge and the game's files on disk), so they can run by script.
@@ -1347,6 +1349,8 @@ Found by the owner on 2026-12-03 in the Show in Game test: the key given to EDGE
 | 3 | Open the Explorer with a pick (its preview beside it), press the key twice | Both hide, then come back |
 | 4 | Press the key, then F10 | The window and the drawers come back with the overlay |
 
+**Passed in game on 2026-12-03 on test 33, all four steps** (the owner).
+
 ### One row for a packed project file (0.14.1)
 
 Asked by the owner on 2026-11-28: a prop imported from EDGEfab's Desk showed twice in Assets, once from the project's loose files and once from the project's packed archive in the game's mods. Now one row, the project's, marked "· in game". The smoke test covers the merge.
@@ -1374,7 +1378,7 @@ Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scen
 | 7 | Show another scene in the world, pick it, **Delete**, **Delete** | The dialog adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
 | R1 | (after the fix below) **Delete**, then Esc | The dialog closes and the overlay stays interactive; the scene is still there |
 
-**Passed in game on 2026-12-03 on test 32, all seven steps** (the owner). Step 1: a stale bake showed a Delete, the bake's own (deleting the bake, since B4-3), not the scene's; the step now says so. Step 4: Esc did not reach the dialog: the overlay took it and went passive, and with the overlay back the dialog was still waiting (Cancel closed it). Fixed after this test: the dialog holds Esc while it is open (the web's Keyboard Lock, as Drop at click does, REDnode #34), so Esc cancels it and the overlay stays; R1 checks it on the next build.
+**Passed in game on 2026-12-03 on test 32, all seven steps** (the owner). Step 1: a stale bake showed a Delete, the bake's own (deleting the bake, since B4-3), not the scene's; the step now says so. Step 4: Esc did not reach the dialog: the overlay took it and went passive, and with the overlay back the dialog was still waiting (Cancel closed it). Fixed after this test: the dialog holds Esc while it is open (the web's Keyboard Lock, as Drop at click does, REDnode #34), so Esc cancels it and the overlay stays; **R1 passed on test 33 the same day**.
 
 ### Import's tooltip with no project (0.14.1)
 
