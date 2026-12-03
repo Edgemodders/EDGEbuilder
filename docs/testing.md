@@ -40,7 +40,7 @@ Last updated 2026-10-30.
 | [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-12-03 (test 32) | Pass (10 steps; checked in REDnode's host on 2026-11-24) |
 | [Drops with no scene open](#drops-with-no-scene-open-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
-| [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (test 32) | Partly run: steps 1 to 4 passed; 5 and R1 to run |
+| [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (tests 32, 33) | Pass: steps 1 to 4 on test 32, 5 and R1 on test 33 |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
 | [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (3 steps); Selected Model renamed Selected Asset after |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (3 steps) |
@@ -1223,7 +1223,7 @@ Open in REDcode and the T0 Tools probe were built for 0.14.0 but have not passed
 | 5 | Close VS Code, press it again | After about 4 s: "REDcode did not open ...: No REDcode window answered" |
 | R1 | (next build) Before allowing it, press the arrow twice | The second press says "Still waiting for your OK (pressed 2 times): ..." |
 
-**Steps 1 to 4 passed in game on 2026-12-03 on test 32** (the owner, with REDcode 0.10.18; entry #2 of `exterior_-31_-44_1_0`, not V's door). Step 2: the owner pressed the arrow several times before allowing the call, and each press gave the same words, so it looked as if nothing happened; after the OK in the Mod Manager it all worked. Fixed after: a second press says it is still waiting and counts the presses (R1). Step 5 to run.
+**Steps 1 to 4 passed in game on 2026-12-03 on test 32** (the owner, with REDcode 0.10.18; entry #2 of `exterior_-31_-44_1_0`, not V's door). Step 2: the owner pressed the arrow several times before allowing the call, and each press gave the same words, so it looked as if nothing happened; after the OK in the Mod Manager it all worked. Fixed after: a second press says it is still waiting and counts the presses (R1). **Step 5 and R1 passed on test 33 the same day** (the owner: with the call's Allowed switch off, both messages showed): all steps passed.
 
 ### T0 Tools probe
 
