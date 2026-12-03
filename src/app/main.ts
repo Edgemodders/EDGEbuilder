@@ -1,5 +1,5 @@
 // The editor page: shows the mod's state and sends requests. No truth lives here.
-import { channel } from "rednode";
+import { channel, ui } from "rednode";
 import { applyChange, boxOf, centreOf, collisionKey, membersOf, seenFromBySize, SeenFromRange, pickMany, pickSelection, selectionUnits } from "../arrange";
 import { AXES, add, qAxisAngle, qMul, qNorm, qYaw, sub, type Q, type V3 } from "../math";
 import type { AssetEntry, AssetFrom, AssetKind, DropLike, ImportCollision, LibraryBake, ModelEntry, ExploreReply, ExploreRoot, FilesReply, ModMessage, PageMessage, Place, PreviewReply, SceneEntry, SceneObject, SceneTransform, Snapshot, WorldKind, WorldThing } from "../protocol";
@@ -1161,6 +1161,11 @@ $("pickedOn").addEventListener("click", () => {
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
 $("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
+// The app's key: the page fills the screen, so REDnode's kit hides only the rn-window; the drawers
+// at its left and the dialog are the page's own and go with it (the owner, 2026-12-03).
+ui.onAppKey((shown, panels) => {
+  if (panels) document.body.classList.toggle("panelsHidden", !shown);
+});
 $("pickedDelete").addEventListener("click", async () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);

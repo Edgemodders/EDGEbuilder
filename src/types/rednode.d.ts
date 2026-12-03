@@ -202,6 +202,8 @@ declare module "rednode" {
   export const ui: {
     solo(on: boolean): Promise<void>;
     onSolo(handler: (on: boolean) => void): () => void;
+    /** The app's key (REDnode 0.67.1): for a page that fills the screen, `panels` is true and only its panels hide. */
+    onAppKey(handler: (shown: boolean, panels: boolean) => void): () => void;
   };
 
   export type ServiceHandle<T = Record<string, (...args: any[]) => any>> = {

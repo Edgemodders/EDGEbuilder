@@ -46,7 +46,8 @@ Last updated 2026-10-30.
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
-| [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | | Not run (4 steps) |
+| [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
+| [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | | Not run (4 steps) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1316,6 +1317,17 @@ Asked by the owner on 2026-12-03, from the Scene id test: the Library tab's pane
 | 2 | Pick a Library bake (a row tagged BAKE) | The title is **Selected Bake**; above the list of its scenes a heading **Scenes in this bake**, with a note that the trash can takes one out |
 | 3 | Pick nothing (start of the session, or after the picked scene is deleted) | The title is **Selected Scene**, with "Pick a scene to open or show it, …" |
 
+### The app key and the drawers (0.14.1)
+
+Found by the owner on 2026-12-03 in the Show in Game test: the key given to EDGEbuilder in REDnode (Key binding, in the title bar's ⋯ menu or the Mod Manager) hid the window but left the drawers beside it on screen. EDGEbuilder's page fills the screen, so REDnode's kit hides only the page's `rn-window` and tells the page `panels` (REDnode 0.67.1); the page now hides its drawers and its dialog with it.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Give EDGEbuilder a key if it has none (⋯, **Key binding…**). Open World > Sectors and a sector's drawer, press the key | The window and the Sector drawer hide together; the viewport keeps the mouse (with Edit on, the right button still looks around) |
+| 2 | Press the key again | Both come back, the drawer as it was |
+| 3 | Open the Explorer with a pick (its preview beside it), press the key twice | Both hide, then come back |
+| 4 | Press the key, then F10 | The window and the drawers come back with the overlay |
+
 ### One row for a packed project file (0.14.1)
 
 Asked by the owner on 2026-11-28: a prop imported from EDGEfab's Desk showed twice in Assets, once from the project's loose files and once from the project's packed archive in the game's mods. Now one row, the project's, marked "· in game". The smoke test covers the merge.
@@ -1380,6 +1392,8 @@ From REDcode's hand test of Sector Tools L1 on 2026-12-01 ([#9](https://github.c
 | 2 | Switch to the game and press **F10** | The mouse is EDGEbuilder's. Hold the right button and use W A S D: the camera looks around and flies from the node |
 | 3 | With the overlay interactive (step 2), **Show in Game** on another node | The camera flies there; no `note`, no message about F10 |
 | 4 | Turn Edit off, then in Settings switch **Editor camera** off. **Show in Game** again | The entry is picked; the camera stays with V; the `note` and the message say the Editor camera setting is off. Switch it back on |
+
+**Passed in game on 2026-12-03 on test 32, all four steps** (the owner, with REDcode 0.10.18; the sector opened in REDcode from EDGEbuilder's Sector drawer). Found on the way: EDGEbuilder's app key (REDnode's Key binding) hid the window but not the drawers beside it, such as the Sector drawer; fixed after, see "The app key and the drawers".
 
 ### G0 Generated scenes: the look
 

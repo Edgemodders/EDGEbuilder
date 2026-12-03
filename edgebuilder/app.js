@@ -1,7 +1,7 @@
 // Built from src/app/ by build.mjs; edit the TypeScript, not this file.
 
 // src/app/main.ts
-import { channel } from "rednode";
+import { channel, ui } from "rednode";
 
 // src/math.ts
 var add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -2587,6 +2587,9 @@ $("pickedOn").addEventListener("click", () => {
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
 $("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
+ui.onAppKey((shown, panels) => {
+  if (panels) document.body.classList.toggle("panelsHidden", !shown);
+});
 $("pickedDelete").addEventListener("click", async () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);
