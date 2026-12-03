@@ -45,7 +45,7 @@ Last updated 2026-10-30.
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
-| [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | | Not run (5 steps; checked in REDnode's host) |
+| [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | | Not run (4 steps) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1365,6 +1365,8 @@ Found by the owner on 2026-11-29: with Edit and solo mode on, solo turned off in
 | 3 | In the launcher, end solo mode | UI Workbench shows again, above EDGEbuilder; no message; Edit stays on. A drag on UI Workbench's title bar moves it, not a world object (REDnode's own test passed this on 2026-11-30) |
 | 4 | Turn Edit on again with solo (off, then on), then press the ✕ | The window closes; V's camera and the HUD are back; UI Workbench shows again and its title bar drags it; the launcher shows EDGEbuilder off |
 | 5 | Open EDGEbuilder from the launcher | It opens with Edit off; the open scene is still there |
+
+**Passed in game on 2026-12-03 on test 32, all five steps** (the owner), with REDnode 0.81.0 or later.
 
 ### Show in Game with the overlay passive (0.14.1)
 
