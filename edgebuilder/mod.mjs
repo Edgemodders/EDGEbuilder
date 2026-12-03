@@ -1995,7 +1995,7 @@ function isTextureLine(line) {
 }
 
 // src/protocol.ts
-var Features = { openInRedcode: false, tools: false };
+var Features = { openInRedcode: true, tools: true };
 var AnyLook = "Any: the game picks";
 
 // src/mod.ts
@@ -5366,7 +5366,7 @@ async function importModel(m) {
     return say(`Import is not available: ${err.message}`, "error");
   }
   const target = project;
-  const version = `EDGEbuilder ${"0.14.0"}`;
+  const version = `EDGEbuilder ${"0.14.1"}`;
   const call = (method, params) => stopAsked ? Promise.reject(new Error(ImportStopped)) : b.call(method, params);
   const began = Date.now();
   const step2 = (text2) => {
@@ -5528,7 +5528,7 @@ if (typeof ui?.onSolo === "function") {
     }
   });
 }
-console.log(`EDGEbuilder ${"0.14.0"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
+console.log(`EDGEbuilder ${"0.14.1"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
 if (!fs10.existsSync(scene.file) && !scene.loadError) scene.save();
 scanLibrary();
 if (lastGone) {
