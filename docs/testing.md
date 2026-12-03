@@ -42,7 +42,7 @@ Last updated 2026-10-30.
 | [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | | Not run (checked in REDnode's host; 5 steps). Waits on REDcode 0.10.18 |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
 | [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | | Not run (3 steps) |
-| [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
+| [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (3 steps) |
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
@@ -1325,6 +1325,8 @@ Asked by the owner on 2026-11-28: a prop imported from EDGEfab's Desk showed twi
 | 1 | Assets, search for a prop imported before (`vending_small`) | One `vending_small.ent` row, "project EDGEbuilder_Images · in game entity", and one `.mesh` row the same; hovering the row says "Packed" |
 | 2 | Drop it | Drops as before; the message says "From the REDcode project EDGEbuilder_Images, packed and in the game." |
 | 3 | Assets, **Mods** | The project's packed files are not listed there (they are under **Project**) |
+
+**Passed in game on 2026-12-03 on test 32, all three steps** (the owner).
 
 ### Delete a scene (0.14.1)
 
