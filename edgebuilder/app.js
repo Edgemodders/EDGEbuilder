@@ -269,6 +269,20 @@ function held(e) {
   };
 }
 
+// src/app/escape.ts
+var holders = /* @__PURE__ */ new Set();
+function holdEscape(who, on) {
+  const was = holders.size > 0;
+  if (on) holders.add(who);
+  else holders.delete(who);
+  const now = holders.size > 0;
+  if (was === now) return;
+  const keyboard = navigator.keyboard;
+  if (!keyboard) return;
+  if (now) keyboard.lock(["Escape"]).catch(() => void 0);
+  else keyboard.unlock();
+}
+
 // src/app/viewport.ts
 import { api, game as game2, world as world2 } from "rednode";
 
@@ -673,10 +687,7 @@ var Viewport = class {
   wantEscape(on) {
     if (on === this.escapeHeld) return;
     this.escapeHeld = on;
-    const keyboard = navigator.keyboard;
-    if (!keyboard) return;
-    if (on) keyboard.lock(["Escape"]).catch(() => void 0);
-    else keyboard.unlock();
+    holdEscape("viewport", on);
   }
   clear() {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -2289,7 +2300,7 @@ function renderModel(s, file) {
   $("importBox").hidden = !file;
   if (!file) return;
   const m = findModel(s, file);
-  $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into (Refresh on the Bake tab asks again).";
+  $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into, then press Refresh below: it asks REDcode again.";
   const name = $("importName");
   name.setAttribute("placeholder", propSlugOf(m?.name ?? file));
   const go = $("importGo");
@@ -2599,10 +2610,12 @@ function askModal(q) {
   $("modalText").textContent = q.text;
   $("modalYes").textContent = q.yes;
   modal.hidden = false;
+  holdEscape("modal", true);
   document.activeElement?.blur?.();
   return new Promise((resolve) => {
     const done = (answer) => {
       modal.hidden = true;
+      holdEscape("modal", false);
       $("modalYes").removeEventListener("click", onYes);
       $("modalNo").removeEventListener("click", onNo);
       modal.removeEventListener("pointerdown", onBeside);

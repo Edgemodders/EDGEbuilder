@@ -6,6 +6,7 @@ import type { AssetEntry, AssetFrom, AssetKind, DropLike, ImportCollision, Libra
 import { Features } from "../protocol";
 import type { Part, Previews } from "./previews";
 import { held } from "./held";
+import { holdEscape } from "./escape";
 import { Viewport, busyText, fieldFocused, type WorldTip } from "./viewport";
 import { ToolDrawer } from "./tools";
 import { doorStateText } from "../worldedits";
@@ -813,7 +814,7 @@ function renderModel(s: Snapshot, file: string | undefined): void {
   if (!file) return;
   const m = findModel(s, file);
   // The tree row already says the model's name, place, kind and size, and its tooltip the file: only what to do is said here.
-  $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into (Refresh on the Bake tab asks again).";
+  $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into, then press Refresh below: it asks REDcode again.";
   const name = $<Field>("importName");
   name.setAttribute("placeholder", propSlugOf(m?.name ?? file));
   const go = $("importGo");
@@ -1188,11 +1189,15 @@ function askModal(q: { title: string; text: string; yes: string }): Promise<bool
   $("modalText").textContent = q.text;
   $("modalYes").textContent = q.yes;
   modal.hidden = false;
+  // Esc to the page while the dialog is open: without it the game's overlay takes Esc and goes passive,
+  // with the dialog still waiting (Delete a scene test, 2026-12-03).
+  holdEscape("modal", true);
   // Out of any field, so a key typed before the dialog came cannot land in it after.
   (document.activeElement as HTMLElement | null)?.blur?.();
   return new Promise((resolve) => {
     const done = (answer: boolean) => {
       modal.hidden = true;
+      holdEscape("modal", false);
       $("modalYes").removeEventListener("click", onYes);
       $("modalNo").removeEventListener("click", onNo);
       modal.removeEventListener("pointerdown", onBeside);

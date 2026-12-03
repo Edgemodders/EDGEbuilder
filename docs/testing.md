@@ -43,8 +43,8 @@ Last updated 2026-10-30.
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
 | [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | | Not run (3 steps) |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
-| [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | | Not run (7 steps; checked in REDnode's host) |
-| [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | | Not run (2 steps; checked in REDnode's host) |
+| [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
+| [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | | Not run (5 steps; checked in REDnode's host) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | | Not run (4 steps) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
@@ -1332,13 +1332,16 @@ Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scen
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Library tab: pick a folder, a bake, then a model | No Delete button for any of them |
+| 1 | Library tab: pick a folder, a bake, then a model | No scene Delete for any of them. A bake shows its own **Delete** in the row with Bake again: that one deletes the bake, and asks in the panel |
 | 2 | Make a scene **Delete me** with one crate, close it, pick it, **Delete** | A dialog at the screen's centre, the rest dimmed: "Delete Delete me?", where it is, "Its file goes to Windows' Recycle Bin ... Bakes made from it stay.", **Cancel** and **Delete**; nothing is deleted yet |
 | 3 | With the dialog open, click a tab, a button of the window and the world; press Ctrl+Z and Enter | Nothing happens but the dialog closing on the click beside it; open it again for each. No key confirms |
 | 4 | **Cancel**; then **Delete** and Esc | The dialog closes each time; the scene is still there |
 | 5 | **Delete**, then **Delete** in the dialog | The row leaves the tree; the message says it is in the Recycle Bin; the file is in Windows' Recycle Bin, and Restore there brings it back after Refresh |
 | 6 | Open Delete me, pick it, **Delete** | The dialog adds "It is open: it closes first, and its objects leave the world."; Delete closes it (its crate leaves the world) and deletes it; the Scene tab says no scene is open |
 | 7 | Show another scene in the world, pick it, **Delete**, **Delete** | The dialog adds "It is shown in the world: it is hidden first."; its objects leave the world before it goes |
+| R1 | (after the fix below) **Delete**, then Esc | The dialog closes and the overlay stays interactive; the scene is still there |
+
+**Passed in game on 2026-12-03 on test 32, all seven steps** (the owner). Step 1: a stale bake showed a Delete, the bake's own (deleting the bake, since B4-3), not the scene's; the step now says so. Step 4: Esc did not reach the dialog: the overlay took it and went passive, and with the overlay back the dialog was still waiting (Cancel closed it). Fixed after this test: the dialog holds Esc while it is open (the web's Keyboard Lock, as Drop at click does, REDnode #34), so Esc cancels it and the overlay stays; R1 checks it on the next build.
 
 ### Import's tooltip with no project (0.14.1)
 
@@ -1347,7 +1350,9 @@ Asked by the owner on 2026-11-28: **Delete** beside Refresh in the Selected Scen
 | # | Do | Expect |
 |---|---|---|
 | 1 | Close every REDcode project (or VS Code). Library tab: pick a model, rest the cursor on **Import** | It is greyed out; its tooltip says "Open a REDcode Project to receive the import" |
-| 2 | Open a REDcode project, **Refresh** on the Bake tab, rest the cursor on **Import** again | It can be pressed; its tooltip is the usual one ("Prepare it, put it into the open REDcode project, ...") |
+| 2 | Open a REDcode project, **Refresh** in the same panel (it asks REDcode again, as the Bake tab's does), rest the cursor on **Import** again | It can be pressed; its tooltip is the usual one ("Prepare it, put it into the open REDcode project, ...") |
+
+**Passed in game on 2026-12-03 on test 32, both steps** (the owner, with step 2's Refresh on the Bake tab, as it then said). The owner found it confusing to go to the Bake tab for a Refresh when the Library tab has one; the Library tab's Refresh always asked REDcode again too, but the panel's line and this step named the Bake tab. Both now name the Refresh beside Import, and its tooltip says it asks REDcode (0.14.1, after this test).
 
 ### Close, and solo mode ending under Edit (0.14.1)
 

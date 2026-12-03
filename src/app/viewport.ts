@@ -6,6 +6,7 @@
 import { api, game, world, type GameRef } from "rednode";
 import { applyChange, boxOf, centreOf, type Change } from "../arrange";
 import { held } from "./held";
+import { holdEscape } from "./escape";
 import { movePreview } from "../move";
 import {
   AXES,
@@ -576,10 +577,7 @@ export class Viewport {
   private wantEscape(on: boolean): void {
     if (on === this.escapeHeld) return;
     this.escapeHeld = on;
-    const keyboard = (navigator as Navigator & { keyboard?: { lock(keys?: string[]): Promise<void>; unlock(): void } }).keyboard;
-    if (!keyboard) return;
-    if (on) keyboard.lock(["Escape"]).catch(() => undefined);
-    else keyboard.unlock();
+    holdEscape("viewport", on);
   }
 
   private clear(): void {
