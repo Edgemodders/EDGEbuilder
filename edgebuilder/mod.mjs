@@ -2369,6 +2369,7 @@ async function readRedcodeProjects() {
   redcodeProjects = Array.isArray(list2) ? list2 : focusedProject ? [focusedProject] : [];
   applyProjects();
 }
+var openNotAllowed = 0;
 async function openInRedcode(sector, entry) {
   if (!Features.openInRedcode) return;
   if (!sector) return say("This node's sector is not known yet: REDbridge names it once it has read the sector.", "warn");
@@ -2378,12 +2379,17 @@ async function openInRedcode(sector, entry) {
   const where = entry === void 0 ? name : `${name}, entry #${entry}`;
   try {
     const answer = await redcode.$call("openSector", { sector, entry });
+    openNotAllowed = 0;
     if (answer?.opened) say(`Opened in REDcode: ${where}. VS Code does not come to the front by itself.`, "ok");
     else say(`REDcode did not open ${where}: ${(answer?.why ?? "no answer").replace(/\.$/, "")}.`, "warn");
   } catch (err) {
     const text2 = err.message ?? String(err);
     if (/has no function "openSector"/.test(text2)) say("This REDcode cannot open a sector from the game yet: Open in REDcode needs REDcode 0.10.18 or later.", "warn");
-    else if (/not allowed/i.test(text2)) say("Open in REDcode needs your OK once: in REDnode's Mod Manager, EDGEbuilder, Calls, allow redcode.openSector.", "warn");
+    else if (/not allowed/i.test(text2))
+      say(
+        ++openNotAllowed === 1 ? "Open in REDcode needs your OK once: in REDnode's Mod Manager, EDGEbuilder, Calls, allow redcode.openSector." : `Still waiting for your OK (pressed ${openNotAllowed} times): in REDnode's Mod Manager, pick EDGEbuilder, then under Calls allow redcode.openSector.`,
+        "warn"
+      );
     else if (/switched off/i.test(text2)) say("REDcode's openSector is switched off for mods: switch it on in REDnode's Tools Manager.", "warn");
     else say(`REDcode did not open ${where}: ${text2}`, "warn");
   }

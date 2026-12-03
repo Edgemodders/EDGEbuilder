@@ -39,7 +39,7 @@ Last updated 2026-10-30.
 | [Previews, the Explorer, the Library drawer and Drop at click's outline](#previews-the-explorer-the-library-drawer-and-drop-at-clicks-outline-0140) | In the game | 0.14.0 | 2026-11-24, 2026-11-27 | Pass: steps 1 to 35 on 2026-11-24, 36 to 67 and six rechecks on 2026-11-27, on test 26 last (67 steps, P1 to P7); 0.14.0 released |
 | [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-11-24 | Not run (checked in REDnode's host; 10 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
-| [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | | Not run (checked in REDnode's host; 5 steps). Waits on REDcode 0.10.18 |
+| [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (test 32) | Partly run: steps 1 to 4 passed; 5 and R1 to run |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
 | [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | | Not run (3 steps) |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (3 steps) |
@@ -1220,6 +1220,9 @@ Open in REDcode and the T0 Tools probe were built for 0.14.0 but have not passed
 | 3 | Allow it in the Mod Manager, press the arrow again | "Opened in REDcode: exterior_-22_19_1_0, entry #288"; VS Code (not brought to the front) shows the sector's 3D view with that entry picked |
 | 4 | Selected Node, **Open in REDcode** | The same, from the panel |
 | 5 | Close VS Code, press it again | After about 4 s: "REDcode did not open ...: No REDcode window answered" |
+| R1 | (next build) Before allowing it, press the arrow twice | The second press says "Still waiting for your OK (pressed 2 times): ..." |
+
+**Steps 1 to 4 passed in game on 2026-12-03 on test 32** (the owner, with REDcode 0.10.18; entry #2 of `exterior_-31_-44_1_0`, not V's door). Step 2: the owner pressed the arrow several times before allowing the call, and each press gave the same words, so it looked as if nothing happened; after the OK in the Mod Manager it all worked. Fixed after: a second press says it is still waiting and counts the presses (R1). Step 5 to run.
 
 ### T0 Tools probe
 
