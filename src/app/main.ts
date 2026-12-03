@@ -929,7 +929,7 @@ function bakeText(s: Snapshot, b: LibraryBake): string {
 
 function renderLibraryBake(s: Snapshot, b: LibraryBake | undefined): void {
   $("lbakeRow").hidden = !b;
-  $("lbakeScenes").hidden = !b || !b.scenes.length;
+  $("lbakeScenes").hidden = $("lbakeScenesHead").hidden = !b || !b.scenes.length;
   $("lbakeAsk").hidden = !b || !lbakeAsking;
   if (!b) {
     lbakeAsking = false;
@@ -989,6 +989,9 @@ function renderLibrary(s: Snapshot): void {
   const lb = picked?.kind === "bake" ? findBake(s, picked.dir) : undefined;
   const open = !!sc && sameFile(sc.file, s.scene.file ?? "");
   const on = !!sc && s.library.on.some((f) => sameFile(f, sc.file));
+  // The panel's title says what is picked (the owner, 2026-12-03): "Selected Scene" read as a scene for a bake too.
+  const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Model" : "Selected Scene";
+  if ($("libraryPanel").getAttribute("title") !== panelTitle) $("libraryPanel").setAttribute("title", panelTitle);
   if (sc)
     $("pickedText").textContent = `${sc.name}${open ? " (open)" : on ? " (shown in the world)" : ""}\n${whereLabel(s, sc.place, sc.folder)}\n${sc.error ? `Cannot be read: ${sc.error}` : `${open ? holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors) : holds(sc.objects, sc.removals, false, sc.doors)}, changed ${when(sc.changed)}`}\n${sc.file}`;
   else if (picked?.kind === "folder") $("pickedText").textContent = `Folder: ${whereLabel(s, picked.place, picked.folder)}`;

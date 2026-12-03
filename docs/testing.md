@@ -40,7 +40,8 @@ Last updated 2026-10-30.
 | [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-11-24 | Not run (checked in REDnode's host; 10 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
 | [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | | Not run (checked in REDnode's host; 5 steps). Waits on REDcode 0.10.18 |
-| [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | | Not run (6 steps; the file part in the smoke test) |
+| [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
+| [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | | Not run (3 steps) |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | | Not run (3 steps; the merge in the smoke test) |
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | | Not run (7 steps; checked in REDnode's host) |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | | Not run (2 steps; checked in REDnode's host) |
@@ -1297,11 +1298,23 @@ C1 is answered yes.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Library tab: make a new scene **Id test** in a Library folder, drop one crate. Open `Id test.scene.json` in a text editor | An `"id"` of 16 hex digits after `"name"` |
-| 2 | Rename it on the Library tab to **Id test 2**. Look at the new file | The same `id` |
+| 2 | Rename it to **Id test 2**: on the Scene tab, type the name in **Open scene's name**, press Enter, then **Rename**. Look at the new file | The same `id` |
 | 3 | **Save as** **Id test 3** | Its file has a different `id`; Id test 2's file keeps its own |
 | 4 | Ask the session to call `edgebuilder__scenes` and `edgebuilder__refs` with Id test 2's id | `scenes()` lists each scene with its `id` (older scenes not saved since have none); `refs(id)` gives Id test 2's crate |
-| 5 | Library tab: make a Library bake of **Id test 2** (REDbridge ready). Then, in Windows' Explorer, move `Id test 2.scene.json` into another folder of the Library, and on the Library tab press **Bake again** on the bake | The bake's row does not say the scene is missing; Bake again bakes it from its new place; `bake.json` has the new `path` and the same `id` |
-| 6 | Rename Id test 2 to **Id test 4** (open it first), then **Bake again** on the bake | The bake lists **Id test 4**; its folder has `edgebuilder\id_test_4\` and no longer `edgebuilder\id_test_2\` |
+| 5 | Library tab: pick **Id test 2** and press **Bake into Library** (REDbridge ready; not the Bake tab, which bakes into the project). **Close** the scene, so nothing saves it while it moves. Then, in Windows' Explorer, move `Id test 2.scene.json` into another folder of the Library, and on the Library tab press **Bake again** on the bake | The bake's row does not say the scene is missing; Bake again bakes it from its new place; `bake.json` has the new `path` and the same `id` |
+| 6 | Rename Id test 2 to **Id test 4** (open it first), then pick the bake and press **Bake again** | The bake's list of scenes (under its buttons) says **Id test 4**; the bake keeps its own name; its folder has `edgebuilder\id_test_4\` and no longer `edgebuilder\id_test_2\` |
+
+**Passed in game on 2026-12-03 on test 32, all six steps** (the owner, with Claude reading the files). The scenes were named Id test, Id test2, Id test3 and Id test4. Step 3: Id test3's id `3a60f738fae6a71c`, Id test2's `6d3f23e5804266a2`. Step 4: `scenes()` gave the four scenes saved since the id came with their ids and the 17 older ones without; `refs("6d3f23e5804266a2")` gave Id test2's `cargo_crate_a`. Step 5: the bake was made at 2:49 with the scene in `Alleys`, the file moved to the Library's top level, and Bake again (version 2) baked it from there; `bake.json` had `"path": "id_test2.scene.json"` and the same id. The first try baked on the Bake tab instead, into the project, so step 5 now names **Bake into Library** and says to close the scene first. Step 6: after Bake again (version 3) `bake.json` listed the scene as Id test4 (`id_test4.scene.json`, same id), the bake still named Id test2, and its folder held `id_test4` files and no `id_test2` ones. Found on the way: the Library tab's panel said **Selected Scene** for a picked bake, and the bake's list of scenes had no heading, so it was not clear what the list was. Changed after this test, below.
+
+### The Library panel's title (0.14.1)
+
+Asked by the owner on 2026-12-03, from the Scene id test: the Library tab's panel is titled by what is picked, and a bake's list of scenes has a heading.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Library tab: pick a scene, then a folder, then a `.prop.asset` or `.glb` model if one is listed | The panel's title is **Selected Scene**, **Selected Folder**, **Selected Model** in turn, each with that thing's own lines |
+| 2 | Pick a Library bake (a row tagged BAKE) | The title is **Selected Bake**; above the list of its scenes a heading **Scenes in this bake**, with a note that the trash can takes one out |
+| 3 | Pick nothing (start of the session, or after the picked scene is deleted) | The title is **Selected Scene**, with "Pick a scene to open or show it, …" |
 
 ### One row for a packed project file (0.14.1)
 

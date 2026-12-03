@@ -2383,7 +2383,7 @@ ${b.dir}`;
 }
 function renderLibraryBake(s, b) {
   $("lbakeRow").hidden = !b;
-  $("lbakeScenes").hidden = !b || !b.scenes.length;
+  $("lbakeScenes").hidden = $("lbakeScenesHead").hidden = !b || !b.scenes.length;
   $("lbakeAsk").hidden = !b || !lbakeAsking;
   if (!b) {
     lbakeAsking = false;
@@ -2431,6 +2431,8 @@ function renderLibrary(s) {
   const lb = picked?.kind === "bake" ? findBake(s, picked.dir) : void 0;
   const open = !!sc && sameFile(sc.file, s.scene.file ?? "");
   const on = !!sc && s.library.on.some((f) => sameFile(f, sc.file));
+  const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Model" : "Selected Scene";
+  if ($("libraryPanel").getAttribute("title") !== panelTitle) $("libraryPanel").setAttribute("title", panelTitle);
   if (sc)
     $("pickedText").textContent = `${sc.name}${open ? " (open)" : on ? " (shown in the world)" : ""}
 ${whereLabel(s, sc.place, sc.folder)}
