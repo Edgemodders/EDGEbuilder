@@ -18,6 +18,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Changed**
 
+- With no scene open, the Drop buttons (Drop where I look, Drop at click, the preview's Drop and Drop a copy) are greyed out, and their tooltip says to open a scene first: a drop goes into the open scene. Before, Drop at click showed the outline but a click dropped nothing.
 - The key you give EDGEbuilder in REDnode (Key binding, in its title bar's menu or the Mod Manager) hides and shows the drawers beside the window too (Objects, Sector, Library, Explorer, Previews, the file picker, a tool's drawer and the preview), not only the window.
 - Needs REDnode 0.81.0 or later (was 0.58.0). With it, when solo mode ends while Edit is on, the windows solo mode hid come back above EDGEbuilder and take your clicks; before, a click on one went to the world (https://github.com/Edgemodders/REDnode/issues/65).
 - A file from your REDcode project that its packed archive has put in the game (an Import, or REDcode's Pack and Play) is one row in Assets, "project <name> · in game", not two (the project's and the packed mod's). Its tooltip says whether it is packed yet.

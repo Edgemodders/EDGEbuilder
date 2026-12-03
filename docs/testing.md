@@ -37,7 +37,8 @@ Last updated 2026-10-30.
 | [S1 Sectors](#s1-sectors-0130) | In the game | S1 | 2026-11-23 (0.13.0 to 0.13.2) | Pass |
 | [Project picker](#project-picker-0130) | In the game | Project picker | 2026-11-23 (0.13.1) | Pass; 0.13.2 released |
 | [Previews, the Explorer, the Library drawer and Drop at click's outline](#previews-the-explorer-the-library-drawer-and-drop-at-clicks-outline-0140) | In the game | 0.14.0 | 2026-11-24, 2026-11-27 | Pass: steps 1 to 35 on 2026-11-24, 36 to 67 and six rechecks on 2026-11-27, on test 26 last (67 steps, P1 to P7); 0.14.0 released |
-| [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-11-24 | Not run (checked in REDnode's host; 10 steps) |
+| [T0 Tools probe](#t0-tools-probe) | In the game | T0 | 2026-12-03 (test 32) | Pass (10 steps; checked in REDnode's host on 2026-11-24) |
+| [Drops with no scene open](#drops-with-no-scene-open-0141) | In the game | 0.14.1 | | Not run (4 steps) |
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
 | [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (test 32) | Partly run: steps 1 to 4 passed; 5 and R1 to run |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
@@ -1244,6 +1245,19 @@ Before: the game closed, EDGEbuilder's newest build and the probe deployed with 
 | 10 | **Close** (in the tool) | The drawer closes; Settings says **Open** again |
 
 Not in the game check: hot reload (a change to `tool.js` remounts the tool) and the failing mounts, which were checked in REDnode's host and need a file edited while the game runs.
+
+**Passed in game on 2026-12-03 on test 32, all ten steps** (the owner). Found on the way, not the probe's: with no scene open, **Drop at click** on a picked crate showed its outline, but a click dropped nothing and the owner saw no reason. A drop goes into the open scene; the mod refused it with a message the owner did not notice. Fixed after: see "Drops with no scene open".
+
+### Drops with no scene open (0.14.1)
+
+Asked by the owner on 2026-12-03, from the T0 test: with no scene open, every Drop button is greyed out and its tooltip says to open a scene first; Drop at click does not start.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Close the open scene (Library tab, **Close**). Assets: pick a crate | **Drop where I look** and **Drop at click** are greyed out; resting the cursor on either says "Open a scene first: drops go into the open scene. On the Library tab, open one, or make one with New scene here." |
+| 2 | Open the Explorer, pick a mesh | Its preview's **Drop** is greyed out with the same tooltip |
+| 3 | Previews (the eye beside the result count), with Settings' **A picture's details before Drop** off, click a picture | Drop at click does not start; the message says to open a scene first |
+| 4 | Open a scene, then repeat step 1 | Both buttons can be pressed; Drop at click drops the crate where you click |
 
 ### G1 The command line and the scene contract (0.14.0)
 

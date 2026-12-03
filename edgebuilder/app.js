@@ -1747,8 +1747,11 @@ ${looked.path}`;
       appearance = apps[0];
       appList.hidden = true;
     }
-    $("drop").removeAttribute("disabled");
-    $("dropClick").removeAttribute("disabled");
+    const noScene = !s.scene.file;
+    $("drop").toggleAttribute("disabled", noScene);
+    $("dropClick").toggleAttribute("disabled", noScene);
+    setTip($("drop"), noScene ? NoSceneTip : "");
+    setTip($("dropClick"), noScene ? NoSceneTip : "");
   } else if (!lookedAt) {
     $("lookedPath").textContent = "Pick an asset";
     $("lookedSize").textContent = "";
@@ -2018,6 +2021,11 @@ $("dropClick").addEventListener("click", () => {
   if (lookedAt) startDropAtClick(lookedAt, appearance);
 });
 function startDropAtClick(path, looks, label, like) {
+  if (!state?.scene.file) {
+    $("message").textContent = NoSceneTip;
+    $("message").className = "message warn";
+    return;
+  }
   const edit = $("edit");
   if (!edit.checked) {
     edit.checked = true;
@@ -2307,6 +2315,7 @@ function renderModel(s, file) {
   go.toggleAttribute("disabled", !s.bake.project || !!s.busy);
   setTip(go, s.bake.project ? ImportTitle : "Open a REDcode Project to receive the import");
 }
+var NoSceneTip = "Open a scene first: drops go into the open scene. On the Library tab, open one, or make one with New scene here.";
 var ImportTitle = $("importGo").getAttribute("title") ?? "";
 function setTip(el, text2) {
   if (el.hasAttribute("data-rn-title")) el.setAttribute("data-rn-title", text2);
@@ -3948,8 +3957,9 @@ function renderWorldPreview(s) {
   $("exAppearances").hidden = true;
   $("exAppLabel").hidden = true;
   $("exDrop").textContent = "Drop a copy";
-  $("exDrop").toggleAttribute("disabled", !res);
-  $("exDrop").title = res ? "A copy of it in the open scene: Drop at click starts with its outline under the cursor" : "Its file is not known";
+  const noScene = !state?.scene.file;
+  $("exDrop").toggleAttribute("disabled", !res || noScene);
+  setTip($("exDrop"), !res ? "Its file is not known" : noScene ? NoSceneTip : "A copy of it in the open scene: Drop at click starts with its outline under the cursor");
 }
 try {
   previewPick = localStorage.getItem("edgebuilder.previewPick") === "1";
@@ -4202,8 +4212,11 @@ function renderExPreview(s) {
   if (previewWorld) return renderWorldPreview(s);
   const copying = objectPreview && !explorerOpen;
   $("exDrop").textContent = copying ? "Drop a copy" : "Drop";
-  $("exDrop").removeAttribute("disabled");
-  $("exDrop").title = copying ? "A copy of this object, with its look, scale, Solid and Seen from: the drawers close and Drop at click starts with its outline" : "Closes the drawers and starts Drop at click: the object's outline follows the cursor, a click puts it there, Esc cancels";
+  $("exDrop").toggleAttribute("disabled", !s.scene.file);
+  setTip(
+    $("exDrop"),
+    !s.scene.file ? NoSceneTip : copying ? "A copy of this object, with its look, scale, Solid and Seen from: the drawers close and Drop at click starts with its outline" : "Closes the drawers and starts Drop at click: the object's outline follows the cursor, a click puts it there, Esc cancels"
+  );
   const e = exPicked;
   if (!e || !explorerOpen && !previewAlone && !(tileDetail && previewsOpen) && !copying) {
     stopExView();
