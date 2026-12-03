@@ -42,7 +42,7 @@ Last updated 2026-10-30.
 | [G1 The command line and the scene contract](#g1-the-command-line-and-the-scene-contract-0140) | By hand, steps 1 to 8 without the game; 9 to 11 in the game | G1 | 2026-11-27 | Pass: steps 1 to 8 by script (no game), 9 to 11 in game on test 22. A release gate for 0.14.0 |
 | [Open in REDcode](#open-in-redcode-0140) | In the game, with REDcode in VS Code | #11 part 1 | 2026-12-03 (test 32) | Partly run: steps 1 to 4 passed; 5 and R1 to run |
 | [Scene id](#scene-id-0141) | In the game (steps 1 to 4 need only a loaded save) | #6 ask 2 | 2026-12-03 (test 32) | Pass (6 steps) |
-| [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | | Not run (3 steps) |
+| [The Library panel's title](#the-library-panels-title-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (3 steps); Selected Model renamed Selected Asset after |
 | [One row for a packed project file](#one-row-for-a-packed-project-file-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (3 steps) |
 | [Delete a scene](#delete-a-scene-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (7 steps); Esc fixed after, R1 to run on the next build |
 | [Import's tooltip with no project](#imports-tooltip-with-no-project-0141) | In the game | #12 | 2026-12-03 (test 32) | Pass (2 steps); Refresh's wording changed after |
@@ -1330,9 +1330,11 @@ Asked by the owner on 2026-12-03, from the Scene id test: the Library tab's pane
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Library tab: pick a scene, then a folder, then a `.prop.asset` or `.glb` model if one is listed | The panel's title is **Selected Scene**, **Selected Folder**, **Selected Model** in turn, each with that thing's own lines |
+| 1 | Library tab: pick a scene, then a folder, then a `.prop.asset` or `.glb` model if one is listed | The panel's title is **Selected Scene**, **Selected Folder**, **Selected Asset** in turn, each with that thing's own lines |
 | 2 | Pick a Library bake (a row tagged BAKE) | The title is **Selected Bake**; above the list of its scenes a heading **Scenes in this bake**, with a note that the trash can takes one out |
 | 3 | Pick nothing (start of the session, or after the picked scene is deleted) | The title is **Selected Scene**, with "Pick a scene to open or show it, …" |
+
+**Passed in game on 2026-12-03 on test 33, all three steps** (the owner). At the owner's ask the same day, a picked model is titled **Selected Asset**, not Selected Model: a model is one kind of asset, and the Library holds others. Step 1 says so now; seen in the next build.
 
 ### The app key and the drawers (0.14.1)
 

@@ -2451,7 +2451,7 @@ function renderLibrary(s) {
   const lb = picked?.kind === "bake" ? findBake(s, picked.dir) : void 0;
   const open = !!sc && sameFile(sc.file, s.scene.file ?? "");
   const on = !!sc && s.library.on.some((f) => sameFile(f, sc.file));
-  const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Model" : "Selected Scene";
+  const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Asset" : "Selected Scene";
   if ($("libraryPanel").getAttribute("title") !== panelTitle) $("libraryPanel").setAttribute("title", panelTitle);
   if (sc)
     $("pickedText").textContent = `${sc.name}${open ? " (open)" : on ? " (shown in the world)" : ""}

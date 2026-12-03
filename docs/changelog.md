@@ -26,7 +26,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - With no REDcode project open, the Library tab's Import button says why it cannot be pressed in its tooltip: "Open a REDcode Project to receive the import" (https://github.com/Edgemodders/EDGEbuilder/issues/12). The line above it says to press the Refresh beside it once a project is open (it asks REDcode again, as the Bake tab's Refresh does), not the Bake tab's.
 - The message above the tabs has a small ✕ at its top right that closes it until the next message.
 - The window no longer keeps an empty line above the tabs before the first message, so the tabs sit right under the status pills at start.
-- The Library tab's panel for what is picked is titled by what it is: **Selected Scene**, **Selected Bake**, **Selected Folder** or **Selected Model** (it said Selected Scene for all). A bake's list of scenes has a heading, **Scenes in this bake**.
+- The Library tab's panel for what is picked is titled by what it is: **Selected Scene**, **Selected Bake**, **Selected Folder** or **Selected Asset** (a model or prop to import; it said Selected Scene for all). A bake's list of scenes has a heading, **Scenes in this bake**.
 - REDcode's Show in Game, when the game's overlay is not taking the mouse: the camera still goes there, and EDGEbuilder now says to press F10 to look around and fly. REDcode shows the same note, from the answer's new `note` field. With the Editor camera setting off, the note says the camera stays with V (https://github.com/Edgemodders/EDGEbuilder/issues/9).
 
 Built, switched off until their tests pass (`Features` in `src/protocol.ts`):
