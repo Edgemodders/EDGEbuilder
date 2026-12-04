@@ -49,7 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
-| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Partly run: steps 1, 2, 3, 4 and 7 passed (a command-line bake loads and draws; G1's end is met; a re-baked sector swapped in is used once it streams out and in again); 5 solid; 6 took over 5 minutes; step 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
+| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
 
@@ -1465,4 +1465,6 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
   - So a re-baked sector swapped into the running game **is used once the sector streams out and in again**, not while it is streamed in. A restart is not needed.
 - Note: the swapped archive is a different file than EDGEdeck deployed. The next deploy puts EDGEdeck's back.
 - **Step 4 passed:** the owner flew about 200 m away with the editor camera and back. Nothing looked wrong; no pop-in was seen.
-- Step 8 is still to run. The session switched the club map off and all three maps on in EDGEdeck, for a deploy with the game closed.
+- **Step 8 passed:** the session switched the club map off and all three maps on in EDGEdeck. The owner deployed with the game closed and ran steps 3 and 4 again: the other two maps drew beside the club, and nothing was unusual. One sector of 4,965 nodes, with a streaming box of 454 × 361 × 352 m, loads with no hitch or frame rate trouble, and nothing pops in 200 m out and back (G-2, G-3).
+
+**G0's look is done** (2026-12-04): every step ran. G-6, Mod Organizer 2, goes to the team.
