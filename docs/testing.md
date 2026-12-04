@@ -49,7 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
-| [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | | Not run (4 steps), test 34. A release gate for 0.14.1 |
+| [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1346,9 +1346,11 @@ Asked by the owner on 2026-12-04: on the Library tab, a picked scene's name stan
 | # | Do | Expect |
 |---|---|---|
 | 1 | HUD theme. Library tab: pick a scene that is not open | Under **Selected Scene**, the scene's name in larger bright red letters; under it, in the small dimmed lines, where it is, what it holds and its file |
-| 2 | Open it, then pick another scene and show it in the world | The open one's lines start with **Open**; the shown one's with **Shown in the world**. The name stays alone on its line |
+| 2 | Open it, then pick another scene and show it in the world | The open one's lines start with **Opened**; the shown one's with **Shown in the world**. The name stays alone on its line |
 | 3 | Pick a folder, a bake and a model | No large name: the folder's and the bake's lines as before; the model's panel is titled **Selected Asset** |
 | 4 | Switch REDnode's theme to REDnode or EDGE (Settings in REDnode), pick a scene again | The name in yellow, larger than the lines under it |
+
+**Passed in game on 2026-12-04 on test 34, all four steps** (the owner). At the owner's ask the same day, the open scene's state line says **Opened**, not Open, so it reads as a state and not as the Open button. Step 2 says so now; the word alone changed, so it is checked at the release check.
 
 ### The app key and the drawers (0.14.1)
 

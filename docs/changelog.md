@@ -45,7 +45,7 @@ Needs: REDnode 0.81.0 or later
 - The message above the tabs has a small ✕ at its top right that closes it until the next message.
 - The window no longer keeps an empty line above the tabs before the first message, so the tabs sit right under the status pills at start.
 - The Library tab's panel for what is picked is titled by what it is: **Selected Scene**, **Selected Bake**, **Selected Folder** or **Selected Asset** (a model or prop to import; it said Selected Scene for all). A bake's list of scenes has a heading, **Scenes in this bake**.
-- In Selected Scene, the scene's name stands out above its details: larger, in the theme's emphasis colour (bright red in the HUD theme, yellow in the others). Whether it is open or shown in the world is the line under it.
+- In Selected Scene, the scene's name stands out above its details: larger, in the theme's emphasis colour (bright red in the HUD theme, yellow in the others). The line under it says **Opened** or **Shown in the world** when it is.
 - REDcode's Show in Game, when the game's overlay is not taking the mouse: the camera still goes there, and EDGEbuilder now says to press F10 to look around and fly. REDcode shows the same note, from the answer's new `note` field. With the Editor camera setting off, the note says the camera stays with V (https://github.com/Edgemodders/EDGEbuilder/issues/9).
 
 ## 0.14.0 (2026-11-27)

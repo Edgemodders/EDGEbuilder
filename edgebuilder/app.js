@@ -2456,7 +2456,7 @@ function renderLibrary(s) {
   $("pickedName").hidden = !sc;
   if (sc) $("pickedName").textContent = sc.name;
   if (sc)
-    $("pickedText").textContent = `${open ? "Open\n" : on ? "Shown in the world\n" : ""}${whereLabel(s, sc.place, sc.folder)}
+    $("pickedText").textContent = `${open ? "Opened\n" : on ? "Shown in the world\n" : ""}${whereLabel(s, sc.place, sc.folder)}
 ${sc.error ? `Cannot be read: ${sc.error}` : `${open ? holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors) : holds(sc.objects, sc.removals, false, sc.doors)}, changed ${when(sc.changed)}`}
 ${sc.file}`;
   else if (picked?.kind === "folder") $("pickedText").textContent = `Folder: ${whereLabel(s, picked.place, picked.folder)}`;
