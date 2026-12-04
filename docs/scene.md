@@ -41,7 +41,7 @@ A scene is the contract between EDGEbuilder's two halves and the input to REDbri
 |---|---|
 | `format` | Always 1 for this page |
 | `name` | The scene's name. The bake lowercases it and keeps letters, digits and `_` for file names |
-| `id` | Optional: the scene's own id, so other tools (EDGEdir's sets, a Library bake) find it after a rename or a move. EDGEbuilder makes it (16 hex digits) the first time it saves a scene without one, keeps it through every later save, a rename and a move, and makes a new one for **Save as**, which is a new scene. A program writing scenes may set its own; EDGEbuilder keeps it. A copy made outside EDGEbuilder keeps the id too, so a tool that finds two files with one id should prefer the path it knew |
+| `id` | Optional: the scene's own id, so other tools (EDGEdirector's sets, a Library bake) find it after a rename or a move. EDGEbuilder makes it (16 hex digits) the first time it saves a scene without one, keeps it through every later save, a rename and a move, and makes a new one for **Save as**, which is a new scene. A program writing scenes may set its own; EDGEbuilder keeps it. A copy made outside EDGEbuilder keeps the id too, so a tool that finds two files with one id should prefer the path it knew |
 | `game` | The game version the scene was made against, for information |
 | `groups` | The scene tree: id, name and parent id. Groups organise the editor; the bake flattens them into one sector |
 | `objects[].id` | Unique in the scene. Letters, digits, `_` and `-` |

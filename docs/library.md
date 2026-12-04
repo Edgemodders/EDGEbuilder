@@ -191,7 +191,7 @@ Recommended: **described first**, with the gizmo offered by the view itself. Pag
 |---|---|
 | Undo | The view's undo belongs to the sector document. A scene is another file, with EDGEbuilder's own history. One Ctrl+Z for both, or one each? |
 | What is being saved | A sector open from the game is read-only; the scene on top is not. The view must say which is unsaved |
-| Who else | EDGEquest's places, EDGEmat's materials and EDGEdir's sets could be plugins too. Their needs should shape the contract before it is fixed. The owner, 2026-11-22: the other tools are asked for their input when the time is right; not yet |
+| Who else | EDGEquest's places, EDGEmat's materials and EDGEdirector's sets could be plugins too. Their needs should shape the contract before it is fixed. The owner, 2026-11-22: the other tools are asked for their input when the time is right; not yet |
 | In the game | The drawing package's page half also runs in EDGEbuilder's Sector drawer (S2). Whether plugins mean anything there is not asked yet |
 
 ## What it needs from the other repos
