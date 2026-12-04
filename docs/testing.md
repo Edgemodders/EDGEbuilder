@@ -49,7 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
-| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Partly run: steps 1, 2, 3 and 7 passed (a command-line bake loads and draws; G1's end is met; a re-baked sector swapped in is used once it streams out and in again); 5 solid; 6 took over 5 minutes; step 4's 200 m and step 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
+| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Partly run: steps 1, 2, 3, 4 and 7 passed (a command-line bake loads and draws; G1's end is met; a re-baked sector swapped in is used once it streams out and in again); 5 solid; 6 took over 5 minutes; step 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
 
@@ -1464,4 +1464,5 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
   - V then went to Judy's apartment, about 5 km away, for 15 s and came back. **The crate now floats 3 m above its pallet.**
   - So a re-baked sector swapped into the running game **is used once the sector streams out and in again**, not while it is streamed in. A restart is not needed.
 - Note: the swapped archive is a different file than EDGEdeck deployed. The next deploy puts EDGEdeck's back.
-- Step 4's 200 m and step 8 are still to run.
+- **Step 4 passed:** the owner flew about 200 m away with the editor camera and back. Nothing looked wrong; no pop-in was seen.
+- Step 8 is still to run. The session switched the club map off and all three maps on in EDGEdeck, for a deploy with the game closed.
