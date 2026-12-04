@@ -49,7 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
-| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23 | Partly run: steps 1 and 2 passed (a command-line bake loads and draws; G1's end is met); step 7 in part; 3, 4, 6 and 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
+| [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Partly run: steps 1, 2, 3 and 7 passed (a command-line bake loads and draws; G1's end is met; a re-baked sector swapped in is used once it streams out and in again); 5 solid; 6 took over 5 minutes; step 4's 200 m and step 8 to run. Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
 
@@ -1452,3 +1452,16 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
 - A copy with `solid` on every mesh was baked (15.8 s): of 3,286 meshes, 1,476 game meshes carry collision data and can be solid, 907 game meshes carry none, 903 are the team's own. Three of the four floor pieces and many wall pieces carry none, so the map cannot be walked without the team's collision boxes (B5-4).
 - Step 7 in part: that copy was swapped in with `archives.reload` while the hall was streamed in (89 ms, no crash). Whether the game then uses the new sector is not known: the owner's drops on the floor and on a bench went through, and both are mostly pieces with no collision data (six of the seven benches). A check on a piece that is solid in the new copy (a `diner_sofa_01_e`, a cargo crate) is still to do; the owner asked the session on `main` for a tool that says whether what is under the crosshair is solid.
 - Steps 3 and 4 from the camera (hitch, frame rate, pop-in), step 6 and step 8 are still to run.
+
+**Results on 2026-12-04 (test 33, REDnode 0.86.0; the club map deployed was the copy with `solid` on every mesh that carries collision data, with the team's archives and their collision boxes):**
+
+- **Step 3 passed:** V walks through the map on foot. There was no hitch as it came in, and no frame rate trouble.
+- **Step 4 in part:** looking back from the end of the hall, nothing popped in. The hall is only about 50 to 60 m long, so the 200 m walk away and back is still to do.
+- **Step 5:** the walls are solid. This was with the solid copy and the team's boxes together, so it does not say which of the two stopped V.
+- **Step 6 (G-4):** opening `ra_hook_hall_r27` (3,501 previews) took over 5 minutes, and it finished. One `world.spawn` per object is too slow for a scene this size, which is a finding for G2.
+- **Step 7 passed (G-5, the arena generator's R1):** the session took the solid copy, raised the stock room's crate on a pallet (`kit_stock_room_crate_on_pallet_kit_mesh`) by 3 m, baked it with the command line (16 s) and swapped it in with `archives.reload` while V stood about 5 m from the crate.
+  - The crate stayed on its pallet after the swap, with the scene closed in EDGEbuilder.
+  - V then went to Judy's apartment, about 5 km away, for 15 s and came back. **The crate now floats 3 m above its pallet.**
+  - So a re-baked sector swapped into the running game **is used once the sector streams out and in again**, not while it is streamed in. A restart is not needed.
+- Note: the swapped archive is a different file than EDGEdeck deployed. The next deploy puts EDGEdeck's back.
+- Step 4's 200 m and step 8 are still to run.

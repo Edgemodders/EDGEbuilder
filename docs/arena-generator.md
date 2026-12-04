@@ -19,7 +19,7 @@ It can be done, and most of the pieces exist. One question decides the shape: **
 | Your meshes and collision in the game | **Works today**, from your own archives and your own collision sector |
 | A REDnode app with a settings panel that runs a program and swaps archives in | **Works today**: the parts are all in REDnode |
 | A tool drawer inside EDGEbuilder | **Designed, probe built**, not yet a feature (Tools, phases T1 to T3) |
-| A re-baked sector replacing the old one while the game runs | **Not known yet**: an archive swap takes 89 ms, but whether the game then uses the new sector is our next in-game check (G-5) |
+| A re-baked sector replacing the old one while the game runs | **Works, checked in the game on 2026-12-04** (R1): the game uses the new sector once it streams out and in again, for example after V goes far away and back. Not while V stands in it |
 | Thousands of objects spawned live | **Not measured at that size**: about 46 ms an object, so roughly 2½ minutes for a club-sized map, and a frame-rate cost |
 | Collision on objects spawned live | **Not tried**: most of your walls and floors have no collision of their own |
 | A navmesh for a new layout | **Open**: needed only if NPCs fight in the arena |
@@ -69,7 +69,7 @@ The app spawns every piece as a live object, as EDGEbuilder's previews do.
 
 | For | Against |
 |---|---|
-| No restart, no archives, nothing written to the game folder | Slow at your size: about 2½ minutes for 3,500 objects, one at a time. Faster if spawns can overlap: not measured |
+| No restart, no archives, nothing written to the game folder | Slow at your size: opening your club map in EDGEbuilder (3,501 objects, one at a time) took over 5 minutes on 2026-12-04. Faster if spawns can overlap: not measured |
 | Easy to change one room and see it | Costs frame rate: 200 live objects took a scene from 76 to 70 fps; thousands are untried (our G-4 check) |
 | | **No collision on most pieces.** In the club map, 907 placements of game meshes have no collision data, including three of the four floor pieces, and your own meshes' collision is unchecked. Live collision would need box colliders added to spawned objects, which nobody has tried yet in our setup. You told us your earlier runtime-collider attempt did not work |
 | | Decals and particles cannot be placed this way yet |
@@ -80,7 +80,7 @@ The app writes a scene, bakes it, packs it, and swaps it into the running game.
 
 | For | Against |
 |---|---|
-| Fast to build: seconds, not minutes | **Depends on an unknown**: whether the game uses a re-baked sector after the swap. If it does not, a new layout needs a restart |
+| Fast to build: seconds, not minutes | The game uses a re-baked sector only after it streams out and in (R1, checked 2026-12-04). So Build swaps the map in while V is away from the slot, or sends V away and back before **Go**. No restart is needed |
 | Plays like your shipped maps: native streaming, no frame-rate cost (200 baked solid crates cost nothing measurable) | ArchiveXL reads `.xl` files at game start. So the generated map needs **fixed slots**: sector names and a place in the world registered once, whose contents change |
 | **Collision works**: your own baked boxes already do. Your generator can write the collision sector for the new layout the way it does today, and EDGEbuilder's own box colliders (B5-4) are coming | |
 
@@ -89,7 +89,7 @@ The app writes a scene, bakes it, packs it, and swaps it into the running game.
 1. **Preview** the layout live and cheaply: room outlines drawn over the game (lines and boxes, no spawning), or the rooms as plain blocks. Change the settings and the seed until it looks right.
 2. **Build**: bake the map and its collision into the fixed slots, swap them in, and put V at the start point to walk it.
 
-This rests on one check (below). If the swap does not work, step 2 becomes "Build, then restart", which still beats hand building, and live spawning stays for small maps.
+This rested on one check, R1 below, which passed in the game on 2026-12-04: the swap works once the map streams out and in, so step 2 needs no restart.
 
 ## Where the generator lives
 
@@ -135,9 +135,9 @@ Each is a short test, and none needs a big build.
 
 | # | Question | How | Who |
 |---|---|---|---|
-| R1 | **Does a re-baked sector replace the old one in a running game?** | Our G-5 check, extended: one slot registered at start, re-baked with a room moved, swapped in; V away and back, or a teleport | Us, in the game. This decides A or B |
+| R1 | **Does a re-baked sector replace the old one in a running game?** | Our G-5 check, extended: one slot registered at start, re-baked with a room moved, swapped in; V away and back, or a teleport | Us, in the game. This decides A or B. **Answered on 2026-12-04: yes, once the sector streams out and in.** In your club map, one crate was raised 3 m, re-baked (16 s) and swapped in with V beside it. It stayed put until V went about 5 km away and came back, then it floated. So B works without a restart |
 | R2 | Does the same work for your collision sector? | As R1, with your collision written for a changed layout | Us, with your collision file for two layouts |
-| R3 | How fast can thousands of objects be spawned, and what do they cost? | Our G-4 check: your club map opened as live objects | Us, in the game |
+| R3 | How fast can thousands of objects be spawned, and what do they cost? | Our G-4 check: your club map opened as live objects. On 2026-12-04 that took over 5 minutes for 3,501 objects, one at a time; the frame rate with all of them in was not measured | Us, in the game |
 | R4 | Can a spawned object carry a box collider V can stand on? | Part of B5-4's probe, the live half | Us, in the game |
 | R5 | Can a slot's place and size be fixed once, big enough for any map you would generate? | A streaming box large enough for the biggest map, at a fixed place | Us, offline, then in the game |
 | R6 | Does a generated map need a new navmesh? | Your answer: do NPCs fight in these arenas? | You |
@@ -176,6 +176,6 @@ In our roadmap the work is three steps:
 
 | Step | What | When |
 |---|---|---|
-| A0 Checks | R1 to R5 above | R1 in the club map's look; R2 to R5 after B5-4 |
+| A0 Checks | R1 to R5 above | R1 passed on 2026-12-04, in the club map's look; R2 to R5 after B5-4 |
 | A1 The app | The frame, with your generator plugged in | After A0, once we know how a map is walked (swap or restart) and have your answers on the generator |
 | A2 The tool | The app moved into EDGEbuilder's Tools drawer | After Tools T1 and T2 |

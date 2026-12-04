@@ -6,15 +6,17 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-12-02: [Arena generator](arena-generator.md), on generating new arenas from your pieces in the running game, is agreed on our side. We build the app's frame, and your generator plugs in. Its first check rides on the club map's look, and the rest follows B5-4 Colliders. We will need your answers on the generator (its section "What we would need from you") before the app itself.
+Last updated 2026-12-04: the in-game look ran with your archives. V walks the club map on foot, with no hitch and no frame rate trouble, and the walls stop V. **A re-baked map swapped into the running game is used once it streams out and in again: no restart needed.** That answers the [arena generator](arena-generator.md)'s first check, R1. Opening the whole map in the editor took over 5 minutes, which is too slow. The rest of the look follows: the 200 m pop-in walk and all three maps in one sector.
+
+Earlier, 2026-12-02: [Arena generator](arena-generator.md), on generating new arenas from your pieces in the running game, is agreed on our side. We build the app's frame, and your generator plugs in. Its first check rides on the club map's look, and the rest follows B5-4 Colliders. We will need your answers on the generator (its section "What we would need from you") before the app itself.
 
 ## At a glance
 
 | | |
 |---|---|
 | **Released in 0.14.0** (2026-11-27) | The command line (`check`, `bake`, `--pack`, `--dry-run`, `--json`), a JSON Schema for each scene format, the rule for how the format may change, and `generator` and `meta` fields. [Its test](testing.md#g1-the-command-line-and-the-scene-contract-0140) passed, all 11 steps: it checks and bakes with the game closed, a command-line bake loads in the game, and the editor keeps `generator` and `meta` and leaves them out of the bake. Get it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36627) or the [releases page](https://github.com/Edgemodders/EDGEbuilder/releases/tag/v0.14.0) |
-| **Running now** | The in-game look at your club map, baked by the command line. It loads and draws. Not all of it has been checked yet. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object in the club map finds its file in them or in the game's. The rest of the look runs with them |
-| **Next** | Finish the in-game look, which now also checks whether a re-baked map swapped into the running game is used (the arena generator's R1). Then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
+| **Running now** | The in-game look at your club map, baked by the command line. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object in the club map finds its file in them or in the game's. With them, on 2026-12-04, V walks the map, and a re-baked map swapped in is used after it streams out and in (R1). The 200 m pop-in walk and all three maps in one sector are left |
+| **Next** | Finish the in-game look. Then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
 | **Needed from you** | Later: a check under Mod Organizer 2. For the arena generator: how your generator is written and started, how rooms join, how you make the collision and navmesh, two layouts with their collision files, and the settings you want ([its list](arena-generator.md#what-we-would-need-from-you)). See [What we need from you](#what-we-need-from-you) |
 
 ## Your requests
@@ -51,15 +53,15 @@ The command line's `check` on the club map gave two warnings: 910 objects use 31
 
 **With your archives** (2026-12-01): `check` with `--archive` on each of the four that hold your meshes (it reads one at a time) finds every object's file: none is missing. Each run takes about 6 to 8 s. The `.xl`s add your collision, navmesh, environment-area and probe sectors too; your boxes are placed for your current build, not for the r27 scene we have, so the look notes where they do not line up.
 
-**In the game, so far (2026-11-23, partly run):**
+**In the game, so far (2026-11-23 and 2026-12-04, partly run):**
 
 | Question | Answer so far |
 |---|---|
-| Does a sector baked by the command line load? | **Yes.** The club map draws: floor, walls, trusses, chains, sofas, crates, lights and clutter, with shadows. Without your archives only objects on the game's own files drew (2,591 of 3,501); the look with your archives is still to run |
-| G-2: does one sector of this size load, and what does it cost? | It loads. The hitch as it comes in and the frame rate inside are still to measure. All three maps in one sector are still to try |
-| G-3: does the far side pop in? | The hall still draws from a few hundred metres away. Pop-in distances are still to measure |
-| G-4: can the editor open the scene, one preview per object? | Still to run |
-| G-5: does a new bake come into the running game without a restart? | An archive swap with the hall in view took 89 ms with no crash. Whether the game then uses the new sector is still to check |
+| Does a sector baked by the command line load? | **Yes.** The club map draws: floor, walls, trusses, chains, sofas, crates, lights and clutter, with shadows. With your archives (2026-12-04) it draws whole |
+| G-2: does one sector of this size load, and what does it cost? | **The club map: yes, at no visible cost.** V walked in and through it with no hitch and no frame rate trouble. All three maps in one sector are still to try |
+| G-3: does the far side pop in? | Looking back along the hall from its end, nothing popped in. The hall still draws from a few hundred metres away. A walk 200 m out and back is still to do |
+| G-4: can the editor open the scene, one preview per object? | **It can, but slowly:** 3,501 previews took over 5 minutes. This shapes G2: a big scene will not be opened as one preview per object |
+| G-5: does a new bake come into the running game without a restart? | **Yes, once the map streams out and in again.** We raised one crate 3 m, baked (16 s) and swapped the archive in with V beside it. The crate stayed put until V went about 5 km away and came back; then it floated. A restart is not needed. This is also the arena generator's R1 |
 | G-6: Mod Organizer 2 | Needs your setup (below) |
 
 **Collision.** The map stands about 50 m above the desert below it (ground at z 62.4, objects at z 110 to 124). Nothing in the sample is solid, so V falls through, and the look is done with EDGEbuilder's free camera. We baked a copy with `solid` on every mesh to see how far the meshes' own collision gets you:
@@ -71,6 +73,8 @@ The command line's `check` on the club map gave two warnings: 910 objects use 31
 | Your own meshes (not checked: not on our PC) | 903 |
 
 Three of the four floor pieces and many wall pieces have no collision data. **The map cannot be walked without your collision boxes**, which is why B5-4 moved up.
+
+On 2026-12-04 we deployed that solid copy together with your archives, which add your own collision sector. V could walk the map, and the walls stopped V. Your boxes are placed for your current build rather than the r27 layout, but they lined up well enough here. This test does not show how much of it was your boxes and how much the meshes' own collision.
 
 ## The command line
 
@@ -103,7 +107,7 @@ In order:
 | # | Step | What it gives you |
 |---|---|---|
 | ✓ | **0.14.0 released** on 2026-11-27 | The command line and the schemas |
-| 1 | Finish the in-game look (G-2 to G-5): the hitch and frame rate, pop-in distances, opening the scene in the editor, all three maps in one sector, and whether a swapped-in bake is used | Whether a big scene must be baked as several sectors, and whether big scenes are edited in the game or in REDcode's sector view (G2) |
+| 1 | Finish the in-game look: pop-in distances on a 200 m walk, and all three maps in one sector (the hitch, frame rate, opening in the editor and the swap are answered) | Whether a big scene must be baked as several sectors, and whether big scenes are edited in the game or in REDcode's sector view (G2) |
 | 2 | **B4-4 Detail**: a probe of what a baked mesh node can hold (it has no forced LOD field, and `lodLevelScales` is untried), then a Detail setting per object | Props that keep their finest shape at a distance (E4) |
 | 3 | **B5-4 Colliders**: a probe of the nine fields where your `worldCollisionNode` differs from ours, then a `collider` kind in the scene and the bake | Your boxes baked by EDGEbuilder (E5), so the maps can be walked |
 | 4 | Sector Tools (the 3D view and previews), world objects, editing the world, quest places | EDGEbuilder's other planned work |
