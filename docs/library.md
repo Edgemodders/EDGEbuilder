@@ -160,7 +160,16 @@ In it the modder can:
 
 ### EDGEbuilder as a plugin of REDcode's sector view
 
-Proposed 2026-11-22, from the owner's idea; **not agreed, and REDcode's to design.** Asked of REDcode the same day as [REDcode #35](https://github.com/Edgemodders/REDcode/issues/35). REDcode's sector view becomes the one place a modder looks at a sector outside the game, and other tools add their own features to it as plugins. EDGEbuilder is the first: its scenes drawn over the sector, edited there, and baked. REDcode is already opening the view up from its own side (its sector scripts draft, and MCP tools for sector editing), so a plugin contract fits what it is building.
+Proposed 2026-11-22, from the owner's idea, and asked of REDcode the same day as [REDcode #35](https://github.com/Edgemodders/REDcode/issues/35). **Designed by REDcode and agreed by the owner on 2026-12-04; not built yet** ([Other tools in the sector view](https://edgemodders.github.io/REDcode/design/sector-plugins.html)):
+
+- Described only: data goes through `REDcodeApi.sectorView`, with no EDGEbuilder code in REDcode's page.
+- Each change is one undo step.
+- REDcode builds P1 first: points, boxes, volumes, frustums, picks and the camera.
+- P2 follows for EDGEbuilder: instanced mesh items, a ghost, hide and highlight on the game's nodes, and several sectors at once.
+- It comes after REDcode's world index, unless EDGEbuilder for VS Code (E1 to E4) is scheduled sooner. In that case P2 moves up.
+- The overlay kinds go into `@edgemodders/world-view`, so the Sector drawer in the game can draw the same items.
+
+The rest of this section is the proposal as it was sent. REDcode's sector view becomes the one place a modder looks at a sector outside the game, and other tools add their own features to it as plugins. EDGEbuilder is the first: its scenes drawn over the sector, edited there, and baked. REDcode is already opening the view up from its own side (its sector scripts draft, and MCP tools for sector editing), so a plugin contract fits what it is building.
 
 **One limit shapes it.** A VS Code webview runs only the scripts its own extension lets in. So EDGEbuilder cannot reach into REDcode's view: REDcode must offer the way in. Two depths:
 
