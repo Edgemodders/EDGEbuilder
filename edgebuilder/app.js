@@ -2453,9 +2453,10 @@ function renderLibrary(s) {
   const on = !!sc && s.library.on.some((f) => sameFile(f, sc.file));
   const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Asset" : "Selected Scene";
   if ($("libraryPanel").getAttribute("title") !== panelTitle) $("libraryPanel").setAttribute("title", panelTitle);
+  $("pickedName").hidden = !sc;
+  if (sc) $("pickedName").textContent = sc.name;
   if (sc)
-    $("pickedText").textContent = `${sc.name}${open ? " (open)" : on ? " (shown in the world)" : ""}
-${whereLabel(s, sc.place, sc.folder)}
+    $("pickedText").textContent = `${open ? "Open\n" : on ? "Shown in the world\n" : ""}${whereLabel(s, sc.place, sc.folder)}
 ${sc.error ? `Cannot be read: ${sc.error}` : `${open ? holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors) : holds(sc.objects, sc.removals, false, sc.doors)}, changed ${when(sc.changed)}`}
 ${sc.file}`;
   else if (picked?.kind === "folder") $("pickedText").textContent = `Folder: ${whereLabel(s, picked.place, picked.folder)}`;
