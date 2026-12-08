@@ -59,7 +59,14 @@
   #exList rn-item.here { color: var(--rn-accent, #fcee0a); }
   #exCanvas { width: 378px; height: 400px; display: block; cursor: grab; background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, .06), transparent 70%); border: 1px solid var(--rn-line, #333); }
   #exCanvas:active { cursor: grabbing; }
-  #exNote { min-height: 1.4em; margin: 4px 0; }
+  /* Over the empty canvas: why there is no model, or a spinner and what is being done while it comes (the owner, 2026-12-08). */
+  #exStage { position: relative; margin-bottom: 6px; }
+  #exOverlay:not([hidden]) { position: absolute; inset: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 28px; text-align: center; pointer-events: none; }
+  #exNote { font-size: 14px; line-height: 1.4; color: var(--rn-text, #ddd); }
+  #exOverlay .spin { display: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--rn-line, #333); border-top-color: var(--rn-accent, #fcee0a); animation: exSpin .9s linear infinite; }
+  #exOverlay.busy .spin { display: block; }
+  #exOverlay.busy #exNote { color: var(--rn-dim, #8a93a8); }
+  @keyframes exSpin { to { transform: rotate(360deg); } }
   /* Each section takes the room it needs, Appearances right under Properties; Drop stays at the bottom. */
   #exProps { flex: none; padding: 0 2px; }
   #exPreview > .row:last-child { margin-top: auto; }
@@ -285,8 +292,10 @@
   </div>
   <div id="exPreview">
     <div class="drawerHead"><span id="exTitle" class="section">Preview</span><button id="exPreviewClose" class="act" title="Close the preview"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
-    <canvas id="exCanvas" width="378" height="400" title="Drag to turn it; the wheel brings it nearer"></canvas>
-    <div id="exNote" class="count"></div>
+    <div id="exStage">
+      <canvas id="exCanvas" width="378" height="400" title="Drag to turn it; the wheel brings it nearer"></canvas>
+      <div id="exOverlay" hidden><div class="spin"></div><div id="exNote"></div></div>
+    </div>
     <div class="secHead">Properties</div>
     <div id="exProps"></div>
     <div id="exAppLabel" class="secHead" hidden>Appearances<span class="hint">Drop uses the one picked</span></div>

@@ -49,6 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
+| [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In the game | Unreleased | | Not run (4 steps) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1338,6 +1339,17 @@ Asked by the owner on 2026-12-03, from the Scene id test: the Library tab's pane
 | 3 | Pick nothing (start of the session, or after the picked scene is deleted) | The title is **Selected Scene**, with "Pick a scene to open or show it, …" |
 
 **Passed in game on 2026-12-03 on test 33, all three steps** (the owner). At the owner's ask the same day, a picked model is titled **Selected Asset**, not Selected Model: a model is one kind of asset, and the Library holds others. Step 1 says so now; seen in the next build.
+
+### The Preview drawer's empty picture (Unreleased)
+
+Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawer's 3D picture stayed empty, and it was not clear whether a model was still loading or there was none. People have no 3D preview yet, and the small line under the picture that said so was easy to miss. Now the reason is written in the middle of the empty picture, and while a model loads a spinner turns there with what is being done: loading the 3D viewer, reading the model from its file, drawing.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Assets tab, People: search `judy`, switch on the Preview switch, click a result | Look: in the middle of the empty picture, does it say "People have no 3D preview yet. Drop places one in the world, where you can see them." with no spinner? |
+| 2 | Search `crate` and click a result you have not previewed this session | Look: before the crate shows, does a spinner turn in the middle of the picture with a line such as "Reading the model from its file..."? (It may last only a moment.) Then the crate turns, with nothing written over it |
+| 3 | Click the person again, then the crate again | The words come back for the person and go for the crate; no spinner is left turning over the crate |
+| 4 | With Pick under the cursor on (World tab), pick something whose file is not a mesh or an entity, or a node with no file | The reason ("No 3D preview for this kind of file." or "Its file is not known...") is in the middle of the picture |
 
 ### The scene's name in Selected Scene (0.14.1)
 
