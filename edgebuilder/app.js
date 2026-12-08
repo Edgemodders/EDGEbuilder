@@ -3928,7 +3928,7 @@ function renderWorldPreview(s) {
   } else {
     stopExView();
     $("exCanvas").getContext("2d")?.clearRect(0, 0, 378, 400);
-    $("exNote").textContent = p.resource ? "No 3D preview for this kind of file." : "Its file is not known, so there is no 3D preview.";
+    exSay(p.resource ? "No 3D preview for this kind of file." : "Its file is not known, so there is no 3D preview.");
   }
   const info = res && s.looked?.path === res ? s.looked.info : void 0;
   const b = info?.bounds;
@@ -4166,32 +4166,43 @@ function stopExView() {
   exView?.stop?.();
   exView = void 0;
 }
+function exSay(text2, busy = false) {
+  const o = $("exOverlay");
+  $("exNote").textContent = text2;
+  o.hidden = !text2;
+  o.classList.toggle("busy", busy && !!text2);
+}
 async function showExView(path) {
   if (exView?.path === path) return;
   stopExView();
   const view = { path };
   exView = view;
-  const note = $("exNote");
   const canvas = $("exCanvas");
   canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   if (!kindOfPath(path)) {
-    note.textContent = "People have no 3D preview yet.";
+    exSay("People have no 3D preview yet. Drop places one in the world, where you can see them.");
     return;
   }
+  if (!previews) exSay("Loading the 3D viewer...", true);
   await loadPreviews();
   if (exView !== view) return;
   if (!previews) {
-    note.textContent = previewsWhy;
+    exSay(previewsWhy);
     return;
   }
   const why = exErrors.get(path);
   if (why) {
-    note.textContent = `No 3D preview: ${why}`;
+    exSay(`No 3D preview: ${why}`);
     return;
   }
   const parts = models.get(path);
   if (!parts) {
-    note.textContent = "drawing...";
+    if (state && state.bridge.status !== "ready") {
+      exSay("No 3D preview until REDbridge is ready.");
+      exView = void 0;
+      return;
+    }
+    exSay("Reading the model from its file...", true);
     if (exGlbAsked !== path) {
       exGlbAsked = path;
       post({ type: "preview.ask", paths: [path], glb: true });
@@ -4199,13 +4210,14 @@ async function showExView(path) {
     exView = void 0;
     return;
   }
-  note.textContent = "";
+  exSay("Drawing...", true);
   try {
     const v2 = await previews.view(parts, canvas);
     if (exView !== view) return v2.stop();
     view.stop = () => v2.stop();
+    exSay("");
   } catch (err) {
-    note.textContent = `No 3D preview: ${err.message}`;
+    exSay(`No 3D preview: ${err.message}`);
   }
 }
 var kindOfPath = (p) => /\.(mesh|ent)$/i.test(p);
