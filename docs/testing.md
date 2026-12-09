@@ -49,7 +49,7 @@ Last updated 2026-10-30.
 | [Close, and solo mode ending under Edit](#close-and-solo-mode-ending-under-edit-0141) | In the game | 0.14.1 | 2026-12-03 (test 32) | Pass (5 steps) |
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
-| [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In the game | Unreleased | | Not run (4 steps) |
+| [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks with the owner; step 4 in game waits (EB5) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1346,10 +1346,13 @@ Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawe
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Assets tab, People: search `judy`, switch on the Preview switch, click a result | Look: in the middle of the empty picture, does it say "People have no 3D preview yet. Drop places one in the world, where you can see them." with no spinner? |
-| 2 | Search `crate` and click a result you have not previewed this session | Look: before the crate shows, does a spinner turn in the middle of the picture with a line such as "Reading the model from its file..."? (It may last only a moment.) Then the crate turns, with nothing written over it |
+| 1 | Assets tab, NPCs: search `judy`, switch on the Preview switch, click a result | Look: in the middle of the empty picture, does it say "People have no 3D preview yet. Drop places one in the world, where you can see them." with no spinner? |
+| 2a | Search `crate` and click a result you have not previewed this session | Look: before the crate shows, does a spinner turn in the middle of the picture with a line such as "Reading the model from its file..."? (Under half a second on a fast PC: by eye, a flash) |
+| 2b | Wait a second | Look: does the crate turn with nothing written over it? |
 | 3 | Click the person again, then the crate again | The words come back for the person and go for the crate; no spinner is left turning over the crate |
 | 4 | With Pick under the cursor on (World tab), pick something whose file is not a mesh or an entity, or a node with no file | The reason ("No 3D preview for this kind of file." or "Its file is not known...") is in the middle of the picture |
+
+**Steps 1 to 3 ran by script on 2026-12-08 (EDGEweb's session, main 77a20e3), all as expected**, in REDnode's host with REDbridge 0.23.0 and the game's files, the game not running. Step 1: the words centred over the empty picture, no spinner, unchanged 2.5 s later. Step 2: "Loading the 3D viewer..." with the spinner for 0.10 s (the first model of a session), "Reading the model from its file..." for 0.34 s, "Drawing..." for 0.02 s, then the crate turning with nothing over it. Step 3: the words came back for the person, the crate drew again with nothing left over it. Pictures were taken for the Look steps, which the owner answers on EDGEweb's results page. After the run, step 2 was split into 2a and 2b, so each Look asks one question, and step 1 says NPCs, the tab's name. **Step 4, in game, waits for the owner (EB5).**
 
 ### The scene's name in Selected Scene (0.14.1)
 
