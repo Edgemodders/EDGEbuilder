@@ -137,7 +137,7 @@ The four choices: the World tab looks around the camera through REDnode's regist
 
 ## Remove anything (R0, R1)
 
-Draft 5, 2026-12-13. Status: **a proposal, not yet agreed with the owner.** The owner asked on 2026-12-13 (through EDGEweb's comparison with another world editor) for a thin "remove anything" step before B4b, as doors were done. Moving and replacing stay in B4b. Designed from the game's data and D0/D1's findings only; nothing comes from other editors' source.
+Draft 5, 2026-12-13. Status: **agreed with the owner on 2026-12-13; R0's half outside the game done the same day** (below). The owner asked on 2026-12-13 (through EDGEweb's comparison with another world editor) for a thin "remove anything" step before B4b, as doors were done. Moving and replacing stay in B4b. Designed from the game's data and D0/D1's findings only; nothing comes from other editors' source.
 
 **What already works.** Remove from world is not limited to doors. Any picked node can be removed live: a mesh picked with **Meshes** on (D1a step 11), and a sector entry from the Sector drawer (S1 step 7). The removal is kept in the scene, and the bake writes it as an ArchiveXL node deletion (D1b). The panel already warns when one entry holds several meshes. What was never checked is what else goes with a removed mesh, or stays behind:
 
@@ -165,6 +165,25 @@ Draft 5, 2026-12-13. Status: **a proposal, not yet agreed with the owner.** The 
 4. **Whole entries first.** One copy of a many-copy entry only if R-6 finds ArchiveXL can do it.
 5. **Nothing removed silently half-way:** whatever a removal cannot take along (collision, far stand-ins, occluders) the panel says before Remove, and the Bake tab says again.
 6. **Kinds that crash or misbehave in R0 are not offered.** The button stays, disabled, with why.
+
+**Agreed with the owner on 2026-12-13, all six recommendations** (through EDGEweb), and R0 started the same day.
+
+**R0 results outside the game (2026-12-13).** `scripts/remove-probe.mjs` read every sector within 30 m of the Watson street of the bake probes (REDbridge 0.22.0), and ArchiveXL's own sector-edit code was read (MIT; its `WorldStreaming` extension):
+
+| | Found |
+|---|---|
+| R-1, R-6 copies | At level 0 near the point: 626 `worldCookedStaticMeshNode` entries, one mesh each; 336 `worldInstancedMeshNode` entries placing 1,242 copies (every one more than one); 796 `worldInstancedDestructibleMeshNode` entries placing 1,674 copies; 592 cooked decals. So a whole-entry removal of an instanced mesh takes several copies at once. **ArchiveXL can delete single copies**: a node deletion may carry `instanceDeletions` (copy indexes) with `expectedInstances` (the entry's copy count), for both instanced kinds, since April 2025. Whether REDnode's live hide can take one copy is for the in-game half |
+| R-2 collision | A sector's static collision is one `worldCookedCollisionNode` whose entries (31 and 33 in the two street sectors) each hold up to 64 **actors**, each with a world position and shapes: 628 and 396 actors. **ArchiveXL can delete single actors**: `actorDeletions` with `expectedActors` (the entry's actor count). Given to the smallest mesh box that holds it, an actor finds an owner for 47 of 350 cooked static entries and 19 of 193 instanced entries in one sector (28 of 169 and 29 of 131 in the other); 16 and 53 actors lie in no mesh's box. Most props therefore have no collision kept apart, and an instanced destructible mesh almost never does (7 of 436): its physics is in the mesh, as B4 found. Whether "the smallest box that holds it" is the right owner is for the in-game half |
+| R-3 far stand-ins | At every level from 1 to 6 the street is drawn from far by merged meshes that show only beyond a distance (`worldCookedGenericProxyMeshNode`, and road, terrain and building proxies): 12 at level 0, 32 at level 1, 22 at level 2, down to 8 at level 6. Each stands for many objects, so a removal cannot take its own part along. The panel must say a removed object may still show from far |
+| R-4 occluders | One `worldStaticOccluderMeshNode` near the point at level 0, more at levels 1 to 4 with instanced occluders. Rare for props; worth a warning only when the removed object's box meets one |
+| R-5 the bake per kind | In game only |
+
+**What this means for R1, before the in-game half:**
+- a removal names its entry and, for an instanced entry, can name one copy;
+- it can take its collision actors along when they are found by place;
+- far stand-ins and occluders cannot be taken along, so the panel says so.
+
+The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's `sector.build`: a REDbridge request, once the in-game half confirms them. Listing a sector's collision actors with their places also needs REDbridge, since EDGEbuilder should not read a 1.6 MB node as JSON each time.
 
 The assistant tools the owner agreed in the same reply (place, move, duplicate, remove, pattern, ground height, measure, each with a dry run and one undo step) are for later planning, with the service's rule for change in scene.md.
 

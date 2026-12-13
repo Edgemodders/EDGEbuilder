@@ -52,6 +52,7 @@ Last updated 2026-10-30.
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-13 (1, 2, 4, 5 checked in the host, not as the test) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
+| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: waits on REDnode's registry on 2.51 |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1520,6 +1521,24 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
 - **Step 8 passed:** the session switched the club map off and all three maps on in EDGEdeck. The owner deployed with the game closed and ran steps 3 and 4 again: the other two maps drew beside the club, and nothing was unusual. One sector of 4,965 nodes, with a streaming box of 454 × 361 × 352 m, loads with no hitch or frame rate trouble, and nothing pops in 200 m out and back (G-2, G-3).
 
 **G0's look is done** (2026-12-04): every step ran. G-6, Mod Organizer 2, goes to the team.
+
+### R0 Remove anything: the probe in game
+
+The in-game half of R0 ([World objects, "Remove anything"](world-objects.md#remove-anything-r0-r1), agreed with the owner on 2026-12-13). Its half outside the game ran the same day (`scripts/remove-probe.mjs`; results on that page). This half answers R-1 to R-6 in the game, with EDGEbuilder as it is: Remove from world already works on any picked node.
+
+**Waits on:** REDnode's world node registry on game 2.51, which Pick under the cursor and the World tab need (reported off on REDnode 0.92.x). Before the test, the session picks the objects from the probe's report, one of each kind on the Watson street, and writes their places here. It also writes a hand-made `.xl` for steps 7 and 8, because EDGEbuilder's bake writes whole-entry removals only. That `.xl` deletes one copy of an instanced entry (`instanceDeletions`) and one cooked collision actor (`actorDeletions`).
+
+| # | Do | Expect | Answers |
+|---|---|---|---|
+| 1 | Load a save, go to the Watson street (x −1439, y 1214). Open a scene, Edit on, World tab, **Meshes** on | | |
+| 2 | Pick the cooked static mesh the session names, **Remove from world**. Walk into where it stood | Look: is it gone, and can V walk through where it stood? | R-1, R-2 live |
+| 3 | Pick one copy of the instanced mesh the session names, **Remove from world** | Look: did only the copy you picked go, or every copy of its entry? | R-1, R-6 live |
+| 4 | As step 3 for the instanced destructible mesh the session names; walk into its place | Look: did only the copy you picked go, and can V walk through where it stood? | R-1, R-2 live |
+| 5 | Fly the editor camera about 300 m away, look back at the street | Look: are the removed objects still gone from far? | R-3 |
+| 6 | Restore all three on the Scene tab; close the scene | They are back | |
+| 7 | Game closed: the session bakes a scene with the three whole-entry removals, adds the hand-made `.xl`, and the owner deploys | | |
+| 8 | Load the save, go to the street. Walk where the removed collision actor stood | Look: are the removed objects gone, is only one copy gone where one copy was asked, and can V walk where the actor was? | R-5, R-6, R-2 baked |
+| 9 | Quit. The session reads ArchiveXL's log and the game's | No errors, no crash | R-5 |
 
 ### B4c-0 Quest places probe
 
