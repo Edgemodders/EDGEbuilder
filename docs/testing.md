@@ -52,6 +52,7 @@ Last updated 2026-10-30.
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-13 (1, 2, 4, 5 checked in the host, not as the test) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
+| [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
 ## Automated
@@ -1519,3 +1520,39 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
 - **Step 8 passed:** the session switched the club map off and all three maps on in EDGEdeck. The owner deployed with the game closed and ran steps 3 and 4 again: the other two maps drew beside the club, and nothing was unusual. One sector of 4,965 nodes, with a streaming box of 454 × 361 × 352 m, loads with no hitch or frame rate trouble, and nothing pops in 200 m out and back (G-2, G-3).
 
 **G0's look is done** (2026-12-04): every step ran. G-6, Mod Organizer 2, goes to the team.
+
+### B4c-0 Quest places probe
+
+Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:
+
+| Name | Node | Metres along the row | Reference form | Answers |
+|---|---|---|---|---|
+| `landmark` | a crate | 0 | | Shows where the row starts, and that a baked sector loads on this game |
+| `marker_a`, `marker_b` | `worldStaticMarkerNode` (`worldNullMarker`) | 2, 4 | A, B | Q-3, Q-4 |
+| `area_a`, `area_b` | `worldTriggerAreaNode` with `questTriggerNotifier_Quest`, 4 × 4 m, 3 m high, in the Exterior block | 9, 16 | A, B | Q-1, Q-4 |
+| `area_scaled` | as `area_a`, a 2 m square its entry scales to 3 m across the row and 6 m along it | 23 | A | Q-5 |
+| `area_turned` | as `area_a`, its own corners: 2 m across, 6 m long, turned 45° off the row | 31 | A | Q-5 |
+| `spot` | `worldAISpotNode`, standing and waiting (`generic__stand_ground__wait__03`), snapped to the ground, facing along the row | 38 | A | Q-6 |
+| `area_quest` | as `area_a`, in a second block whose descriptor is `Quest` with the probe's own `questPrefabNodeRef` | 45 | B, under the prefab | Q-2, Q-4 |
+
+Form A is EDGEbuilder's own reference, `edgebuilder/edgebuilder_quest_probe/<name>`; form B a game-style path, `$/mod/edgebuilder/edgebuilder_quest_probe/#<name>`. A node's global id is the FNV-1a 64 of its reference with every `#` left out: the script checks that against what REDbridge wrote. The row starts at the Watson street of the bake probes (x −1439.15, y 1214.04, z 23.07) and runs west; `--x --y --z --yaw` move it. The script writes `refs.json` beside the mod, every place's reference and id, for the test quest.
+
+Checked outside the game on 2026-12-13 (REDbridge 0.22.0 from its checkout): both sectors write and read back with the right classes and flags, the Quest block keeps its category and prefab, every id matches. The outline's `height` field reads back as 2 whatever is written (its default); the height the game reads is the last float of the outline's buffer, which holds 3.
+
+**Waits on:** the test quest from EDGEquest ([EDGEquest #13](https://github.com/Edgemodders/EDGEquest/issues/13)): a journal line naming each area when V enters it, a map marker beat for each marker, a phase that lists the prefab in `phasePrefabs` for `area_quest`, and if it can, a person sent to `spot`. And a game where a baked sector loads: proven on 2.5, not yet tried on 2.51 (step 1 says).
+
+Before: the game closed. The session runs the script, adds its `mod` folder and EDGEquest's test quest to EDGEdeck, and the owner deploys.
+
+| # | Do | Expect | Answers |
+|---|---|---|---|
+| 1 | Load a save, go to the row's start (REDnode's teleport, or ask the session) | Look: is a crate standing at the row's start? | That a baked sector loads on this game |
+| 2 | Standing at the crate, the session lists what is near V through REDnode (`world.near`, 60 m) | The two markers, the four Exterior areas and the spot are listed with their ids; `area_quest` is not | The Exterior sector streamed in; the Quest block stays out with no phase listing its prefab (Q-2, first half) |
+| 3 | Go 1 km away. Start the test quest's marker beat for `marker_a`. Open the map | Look: does the objective's marker sit at the row's start, with a GPS route to it? | Q-3, Q-4 form A |
+| 4 | As step 3, for `marker_b` | Look: does the objective's marker sit at the row's start, with a GPS route to it? | Q-3, Q-4 form B |
+| 5 | Walk into `area_a`, then `area_b` | A journal line names each as V enters it | Q-1 (an area with no prefab works); Q-4 for both forms |
+| 6 | Walk into `area_scaled` from each of its four sides, noting where the journal line comes | It comes about 1.5 m from the middle across the row and 3 m along it | Q-5: the entry's scale applies to the outline |
+| 7 | As step 6 for `area_turned` | The line comes at its turned edges: 1 m from the middle across its length, 3 m along | Q-5: the corners are as written, turned with the node |
+| 8 | Start the beat that lists the prefab. The session lists what is near V again | `area_quest` is now listed. Walking into it gives its journal line | Q-2 |
+| 9 | End that beat (or the phase), go 1 km away and back. The session lists again | `area_quest` is gone again | Q-2, second half |
+| 10 | If the test quest has it: its person is sent to `spot` | Look: does the person stand at the spot, facing along the row? | Q-6 |
+| 11 | Quit the game. The session reads ArchiveXL's, REDnode's and the game's logs | No errors about the probe's blocks or nodes | |

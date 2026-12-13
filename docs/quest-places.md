@@ -69,6 +69,8 @@ Q-1 to Q-5 decide B4c-1 and B4c-2. Q-6 to Q-9 decide the stage, B4c-3.
 | **B4c-2 Bake** | REDbridge's `sector.build` writes the three kinds, and the quest places into a sector of their own: a Quest prefab named for the scene if Q-2 passes, otherwise an Exterior sector. Props stay in the scene's own sector, so they show whether or not a quest runs. The `.xl` lists both blocks | A REDbridge request (below) |
 | **B4c-3 The stage** | People (`community`: entries with a character record, appearances, Day or Night, how many, at which spots by marking), the empty crowd area (`crowdArea`) and props in a variant (`variant` on any object). Baked with the registry node and the descriptor's variants | Q-6 to Q-9; EDGEquest's H2 |
 
+**B4c-0 round 1, built 2026-12-13** (`scripts/quest-places-probe.mjs`; [Tests, "B4c-0 Quest places probe"](testing.md#b4c-0-quest-places-probe)): two markers, four Exterior areas, a spot and an area in a Quest block with the probe's own prefab, in a row on a Watson street. Checked outside the game: the nodes and the Quest block write and read back, and each node's global id is the FNV-1a 64 of its reference with the `#`s left out. The outline's height is the last float of its buffer: its `height` field reads back as 2 whatever is written. Its in-game test waits on EDGEquest's test quest. Round 2 is the stage (Q-7 to Q-9).
+
 **Scene format.** The three kinds join the format 3 draft (with `worldEdits` and B3d's `vehicle`); a scene says format 3 only when it holds one. Each has `kind`, `id`, `ref`, `transform` and its own `props`:
 
 | Kind | `props` |
