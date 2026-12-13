@@ -6,7 +6,9 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-12-04: the in-game look ran with your archives. V walks the club map on foot, with no hitch and no frame rate trouble, and the walls stop V. **A re-baked map swapped into the running game is used once it streams out and in again: no restart needed.** That answers the [arena generator](arena-generator.md)'s first check, R1. Opening the whole map in the editor took over 5 minutes, which is too slow. Nothing popped in, flying 200 m out and back. **All three maps in one sector (4,965 objects) behaved the same: no hitch, no frame rate trouble, no pop-in. The look is done.** Mod Organizer 2 (G-6) is the one question left for you.
+Last updated 2026-12-13: **a change in order.** Quest places (spots, trigger areas and map markers for quests, asked for by the quest tool) now come first, starting with a probe. **B4-4 Detail and B5-4 Colliders follow them**, so your boxes in the bake come later than this page said before. Until then the maps are walked with your own collision sectors, as in the look.
+
+Earlier, 2026-12-04: the in-game look ran with your archives. V walks the club map on foot, with no hitch and no frame rate trouble, and the walls stop V. **A re-baked map swapped into the running game is used once it streams out and in again: no restart needed.** That answers the [arena generator](arena-generator.md)'s first check, R1. Opening the whole map in the editor took over 5 minutes, which is too slow. Nothing popped in, flying 200 m out and back. **All three maps in one sector (4,965 objects) behaved the same: no hitch, no frame rate trouble, no pop-in. The look is done.** Mod Organizer 2 (G-6) is the one question left for you.
 
 Earlier, 2026-12-02: [Arena generator](arena-generator.md), on generating new arenas from your pieces in the running game, is agreed on our side. We build the app's frame, and your generator plugs in. Its first check rides on the club map's look, and the rest follows B5-4 Colliders. We will need your answers on the generator (its section "What we would need from you") before the app itself.
 
@@ -16,7 +18,7 @@ Earlier, 2026-12-02: [Arena generator](arena-generator.md), on generating new ar
 |---|---|
 | **Released in 0.14.0** (2026-11-27) | The command line (`check`, `bake`, `--pack`, `--dry-run`, `--json`), a JSON Schema for each scene format, the rule for how the format may change, and `generator` and `meta` fields. [Its test](testing.md#g1-the-command-line-and-the-scene-contract-0140) passed, all 11 steps: it checks and bakes with the game closed, a command-line bake loads in the game, and the editor keeps `generator` and `meta` and leaves them out of the bake. Get it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36627) or the [releases page](https://github.com/Edgemodders/EDGEbuilder/releases/tag/v0.14.0) |
 | **Done** (2026-12-04) | The in-game look at your maps, baked by the command line. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object finds its file in them or in the game's. With them, V walks the club map, all three maps in one sector load with no hitch and no pop-in, and a re-baked map swapped in is used after it streams out and in (R1) |
-| **Next** | **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
+| **Next** | Quest places (B4c, not yours; moved ahead on 2026-12-13), then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
 | **Needed from you** | Later: a check under Mod Organizer 2. For the arena generator: how your generator is written and started, how rooms join, how you make the collision and navmesh, two layouts with their collision files, and the settings you want ([its list](arena-generator.md#what-we-would-need-from-you)). See [What we need from you](#what-we-need-from-you) |
 
 ## Your requests
@@ -108,9 +110,10 @@ In order:
 |---|---|---|
 | ✓ | **0.14.0 released** on 2026-11-27 | The command line and the schemas |
 | ✓ | **The in-game look** (G-2 to G-5), done 2026-12-04 | One sector is enough at your size, and a re-baked map can be swapped in without a restart. Opening a big scene as previews is too slow, which shapes G2 | Whether a big scene must be baked as several sectors, and whether big scenes are edited in the game or in REDcode's sector view (G2) |
+| 1 | **Quest places** (B4c), moved ahead on 2026-12-13: a probe, then spots, trigger areas and map markers in the editor and the bake | Nothing for your maps directly; it delays steps 2 and 3 |
 | 2 | **B4-4 Detail**: a probe of what a baked mesh node can hold (it has no forced LOD field, and `lodLevelScales` is untried), then a Detail setting per object | Props that keep their finest shape at a distance (E4) |
 | 3 | **B5-4 Colliders**: a probe of the nine fields where your `worldCollisionNode` differs from ours, then a `collider` kind in the scene and the bake | Your boxes baked by EDGEbuilder (E5), so the maps can be walked |
-| 4 | Sector Tools (the 3D view and previews), world objects, editing the world, quest places | EDGEbuilder's other planned work |
+| 4 | Sector Tools (the 3D view and previews), world objects, editing the world | EDGEbuilder's other planned work |
 | 5 | The rest of B5: lights, decals, particles and effects, sounds | E3, E8, E9 |
 | 6 | **G2** big scenes in the editor, **G3** the round trip | E6, E7's floating check |
 

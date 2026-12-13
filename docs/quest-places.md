@@ -4,7 +4,7 @@ title: Quest places
 
 # Quest places (B4c): spots, trigger areas, map markers and people for quests
 
-Draft 1, 2026-12-13. Status: **a proposal, not yet agreed with the owner.** The owner asked on 2026-12-13 to build [EDGEbuilder #3](https://github.com/Edgemodders/EDGEbuilder/issues/3) now. This page says what the game uses for each kind of quest place, what is known and what is not, and how B4c would be split. The recommendations at the end are numbered so they can be agreed together.
+Draft 1, 2026-12-13. Status: **agreed with the owner on 2026-12-13, all ten recommendations.** B4c comes now, ahead of B4-4 Detail and B5-4 Colliders, starting with the probe B4c-0. The test quest is asked of EDGEquest as [EDGEquest #13](https://github.com/Edgemodders/EDGEquest/issues/13). The owner asked on 2026-12-13 to build [EDGEbuilder #3](https://github.com/Edgemodders/EDGEbuilder/issues/3) now. This page says what the game uses for each kind of quest place, what is known and what is not, and how B4c is split.
 
 Everything here was read from the game's own files on game 2.5 through REDcode's tools (REDbridge), from ArchiveXL's source, and from what EDGEquest found in its in-game tests ([EDGEquest's formats page](https://edgemodders.github.io/EDGEquest/design/formats.html)). Nothing comes from World Builder.
 
@@ -104,15 +104,15 @@ What moving it up costs:
 | EDGEquest | The probe needs a small test quest, and B4c is useful only once EDGEquest reads `prefab` and writes the conditions. Its Q4 lists places as its own work |
 | 0.14.1 | Unchanged: B4c ships in a later version, after 0.14.1 |
 
-## Requests (not filed: the owner's yes first)
+## Requests
 
 | To | Need | When |
 |---|---|---|
-| EDGEquest | A test quest for the probe: a map marker on a given NodeRef, a journal update when V enters a given area, a person switched on through a given community, a variant and a crowd area switched on; and later, reading `prefab` from `refs()` | Before B4c-0 runs |
+| EDGEquest | A test quest for the probe: a map marker on a given NodeRef, a journal update when V enters a given area, a person switched on through a given community, a variant and a crowd area switched on; and later, reading `prefab` from `refs()` | **Filed 2026-12-13** with the owner's yes: [EDGEquest #13](https://github.com/Edgemodders/EDGEquest/issues/13). Before B4c-0 runs |
 | REDbridge | `sector.build` writes `spot`, `area` and `marker` (B4c-2), then `community` with its registry node, `crowdArea` and variants (B4c-3); a block descriptor with `category` `Quest` and `questPrefabNodeRef` | After B4c-0, with the probe's written sectors as the reference |
 | REDnode | Nothing needed. A live map marker (a mappin shown from the page) would be nice, not needed | Not filed |
 
-## Recommendations (to agree together)
+## Recommendations (agreed with the owner on 2026-12-13, all ten)
 
 1. **Build B4c now**, ahead of B4-4 and B5-4, starting with the probe B4c-0. Tell the arena team that B5-4 moves back.
 2. **Split:** B4c-0 probe, B4c-1 places in the editor, B4c-2 bake, B4c-3 the stage. B4c-1 and B4c-2 are released together, after their in-game test.
