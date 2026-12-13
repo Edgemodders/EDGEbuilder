@@ -10,6 +10,10 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+**New**
+
+- A book button beside **Edit** opens the EDGE wiki's page on the tab you are on, and each drawer has a book for its own page. The page shows in a drawer at the left of the screen, so you stay in the game; **Open in browser** at its top shows it in your browser (https://github.com/Edgemodders/EDGEbuilder/issues/14).
+
 **Changed**
 
 - The Preview drawer says in the middle of an empty 3D picture why it is empty (people have no 3D preview yet), and while a model loads, a spinner turns there with what is being done.

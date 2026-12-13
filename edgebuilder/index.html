@@ -15,7 +15,14 @@
   #view.edit { pointer-events: auto; background: rgba(0, 0, 0, 0.04); }
   rn-window { position: absolute; right: 24px; top: 70px; width: 624px; height: 920px; }
   /* The app's key hides the window (REDnode's kit) and, here, the drawers and the dialog beside it. */
-  body.panelsHidden :is(#drawer, #sectorDrawer, #libraryDrawer, #toolDrawer, #fileDrawer, #previewsDrawer, #explorerDrawer, #exPreview, #modal) { display: none !important; }
+  body.panelsHidden :is(#drawer, #sectorDrawer, #libraryDrawer, #toolDrawer, #fileDrawer, #previewsDrawer, #explorerDrawer, #exPreview, #wikiDrawer, #modal) { display: none !important; }
+  /* #14: the wiki page for a tab or drawer (its book button), at the screen's left edge, over the other drawers. */
+  #wikiDrawer { position: absolute; left: 24px; top: 70px; width: 860px; height: 920px; z-index: 50; box-sizing: border-box; padding: 10px; background: var(--rn-bg, #08090d); border: 1px solid var(--rn-line, #333); border-top: 2px solid var(--rn-accent, #fcee0a); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); opacity: 0; visibility: hidden; transform: translateX(-60px); transition: transform .16s ease-out, opacity .16s, visibility .16s; display: flex; flex-direction: column; }
+  #wikiDrawer.open { opacity: 1; visibility: visible; transform: none; }
+  #wikiWhere { margin: 0 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wikiFrame { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--rn-line, #333); background: var(--rn-bg, #08090d); }
+  .wikiBtn[hidden] { display: none; }
+  #wikiTab { margin-right: 6px; }
   /* The Objects drawer slides out from under the window, to its left. */
   #drawer { position: absolute; right: 656px; top: 70px; width: 380px; height: 920px; box-sizing: border-box; padding: 10px; background: var(--rn-bg, #08090d); border: 1px solid var(--rn-line, #333); border-top: 2px solid var(--rn-accent, #fcee0a); opacity: 0; visibility: hidden; transform: translateX(60px); transition: transform .16s ease-out, opacity .16s, visibility .16s; }
   #drawer.open { opacity: 1; visibility: visible; transform: none; }
@@ -247,27 +254,27 @@
 <body>
   <canvas id="view" width="1920" height="1080"></canvas>
   <div id="drawer">
-    <div id="drawerHead"><span id="drawerTitle" class="section"></span><button id="drawerIn" class="icon" aria-pressed="true" hidden title="Back into the EDGEbuilder window: the list on the Scene tab again, and no drawer"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button><button id="drawerClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div id="drawerHead"><span id="drawerTitle" class="section"></span><button id="drawerIn" class="icon" aria-pressed="true" hidden title="Back into the EDGEbuilder window: the list on the Scene tab again, and no drawer"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button><button class="icon wikiBtn" data-wiki="objects"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="drawerClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="drawerInfo" class="count"></div>
     <rn-list id="drawerList"></rn-list>
   </div>
   <div id="sectorDrawer">
-    <div id="sectorHead"><span id="sectorTitle" class="section"></span><button id="sectorRedcode" class="icon" hidden title="Open in REDcode: this sector in REDcode's 3D sector view, with the picked entry picked (REDcode 0.10.18 or later, in VS Code)"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v4h-9v-9h4"/></svg></button><button id="sectorClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div id="sectorHead"><span id="sectorTitle" class="section"></span><button id="sectorRedcode" class="icon" hidden title="Open in REDcode: this sector in REDcode's 3D sector view, with the picked entry picked (REDcode 0.10.18 or later, in VS Code)"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v4h-9v-9h4"/></svg></button><button class="icon wikiBtn" data-wiki="sector"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="sectorClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="sectorInfo" class="count"></div>
     <rn-input id="sectorFilter" placeholder="Filter: a class, a file or an entry, such as door or #288"></rn-input>
     <rn-list id="sectorList"></rn-list>
   </div>
   <div id="libraryDrawer">
-    <div class="drawerHead"><span class="section">Library</span><button id="libraryShrink" class="icon" title="Narrower"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M2 8h8M7 5l3 3-3 3"/></svg></button><button id="libraryGrow" class="icon" title="Wider: the drawer grows to the left"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M11 8H2M5 5L2 8l3 3"/></svg></button><button id="libraryDrawerIn" class="icon" aria-pressed="true" title="Back into the EDGEbuilder window"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button><button id="libraryDrawerClose" class="act" title="Close (the Library button on the Library tab opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span class="section">Library</span><button id="libraryShrink" class="icon" title="Narrower"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M2 8h8M7 5l3 3-3 3"/></svg></button><button id="libraryGrow" class="icon" title="Wider: the drawer grows to the left"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M11 8H2M5 5L2 8l3 3"/></svg></button><button id="libraryDrawerIn" class="icon" aria-pressed="true" title="Back into the EDGEbuilder window"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button><button class="icon wikiBtn" data-wiki="library"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="libraryDrawerClose" class="act" title="Close (the Library button on the Library tab opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="libraryDrawerBody"></div>
   </div>
   <div id="toolDrawer">
-    <div class="drawerHead"><span id="toolTitle" class="section">Tool</span><button id="toolReload" class="icon" title="Mount it again: its module is loaded afresh"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button><button id="toolClose" class="act" title="Close (Settings, Tools, opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span id="toolTitle" class="section">Tool</span><button id="toolReload" class="icon" title="Mount it again: its module is loaded afresh"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button><button class="icon wikiBtn" data-wiki="tool"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="toolClose" class="act" title="Close (Settings, Tools, opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="toolStatus" class="toolStatus"></div>
     <div id="toolBody"></div>
   </div>
   <div id="fileDrawer">
-    <div class="drawerHead"><span class="section">Find a model to import</span><button id="fileClose" class="act" title="Close (the folder button beside the Import path opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span class="section">Find a model to import</span><button class="icon wikiBtn" data-wiki="files"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="fileClose" class="act" title="Close (the folder button beside the Import path opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="fileBody">
       <rn-list id="filePlaces"></rn-list>
       <div id="fileMain">
@@ -280,18 +287,18 @@
     </div>
   </div>
   <div id="previewsDrawer">
-    <div class="drawerHead"><span id="previewsTitle" class="section">Previews</span><button id="previewsClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span id="previewsTitle" class="section">Previews</span><button class="icon wikiBtn" data-wiki="previews"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="previewsClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="previewsInfo" class="count"></div>
     <div id="previewGrid"></div>
   </div>
   <div id="explorerDrawer">
-    <div class="drawerHead"><span class="section">Explorer</span><button id="exShrink" class="icon" title="Narrower"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M2 8h8M7 5l3 3-3 3"/></svg></button><button id="exGrow" class="icon" title="Wider: the drawer grows to the left"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M11 8H2M5 5L2 8l3 3"/></svg></button><button id="explorerClose" class="act" title="Close (the folder icon beside the search opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span class="section">Explorer</span><button id="exShrink" class="icon" title="Narrower"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M2 8h8M7 5l3 3-3 3"/></svg></button><button id="exGrow" class="icon" title="Wider: the drawer grows to the left"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M11 8H2M5 5L2 8l3 3"/></svg></button><button class="icon wikiBtn" data-wiki="explorer"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="explorerClose" class="act" title="Close (the folder icon beside the search opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <rn-input id="exFilter" clearable placeholder="Filter in the folder clicked last, e.g. crate"></rn-input>
     <div id="exInfo" class="count"></div>
     <rn-list id="exList"></rn-list>
   </div>
   <div id="exPreview">
-    <div class="drawerHead"><span id="exTitle" class="section">Preview</span><button id="exPreviewClose" class="act" title="Close the preview"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div class="drawerHead"><span id="exTitle" class="section">Preview</span><button class="icon wikiBtn" data-wiki="preview"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="exPreviewClose" class="act" title="Close the preview"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
     <div id="exStage">
       <canvas id="exCanvas" width="378" height="400" title="Drag to turn it; the wheel brings it nearer"></canvas>
       <div id="exOverlay" hidden><div class="spin"></div><div id="exNote"></div></div>
@@ -302,7 +309,13 @@
     <rn-list id="exAppearances" hidden></rn-list>
     <div class="row"><rn-button id="exDrop" sound="ui_menu_onpress" title="Closes the drawers and starts Drop at click: the object's outline follows the cursor, a click puts it there, Esc cancels">Drop</rn-button></div>
   </div>
+  <div id="wikiDrawer">
+    <div class="drawerHead"><span id="wikiTitle" class="section">Wiki</span><button id="wikiHome" class="icon" title="Back to the page the book opened"><svg viewBox="0 0 16 16"><path d="M2 8l6-5.5L14 8M4 6.5v7h8v-7"/></svg></button><button id="wikiBrowser" class="icon" title="Open in your browser: the page the book opened. The game leaves the front while the browser comes up"><svg viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v4h-9v-9h4"/></svg></button><button id="wikiClose" class="act" title="Close"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+    <div id="wikiWhere" class="count"></div>
+    <iframe id="wikiFrame" title="The EDGE wiki" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  </div>
   <rn-window id="main" title="EDGEbuilder" closable>
+    <button id="wikiTab" class="icon wikiBtn" slot="status" data-wiki="tab"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button>
     <rn-toggle id="edit" slot="status" label="Edit"></rn-toggle>
     <div class="strip"><span id="world" class="pill">World: checking</span><span id="bridge" class="pill">REDbridge off</span><span id="index" class="pill">No index</span></div>
     <div id="progress" class="progress"></div>

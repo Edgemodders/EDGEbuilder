@@ -11,6 +11,7 @@
     "watch": "node build.mjs --watch",
     "smoke": "npm run build && node scripts/smoke.mjs",
     "package": "npm run build && node tools/release/zip.mjs",
+    "check:wiki": "node scripts/wiki-check.mjs",
     "nexus:pull": "node ../EDGErepo/tools/nexus/nexus.mjs pull",
     "nexus:status": "node ../EDGErepo/tools/nexus/nexus.mjs status"
   },

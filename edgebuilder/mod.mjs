@@ -5,6 +5,7 @@ import * as fs10 from "node:fs";
 import * as os2 from "node:os";
 import * as path12 from "node:path";
 import { createHash as createHash2 } from "node:crypto";
+import { spawn as spawn2 } from "node:child_process";
 import { api, archives, channel, game, kernel, pkg, service, ui, world as world2 } from "rednode";
 
 // src/bridge.ts
@@ -1978,6 +1979,11 @@ function findTools(dirs, skip) {
   return [...found.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
+// src/wikiPages.ts
+function isWikiUrl(url) {
+  return /^https:\/\/edgemodders\.ai\/wiki\/[a-z0-9/-]+\.html(#[a-z0-9-]+)?$/.test(url);
+}
+
 // src/fab.ts
 import { createRequire } from "node:module";
 import * as path11 from "node:path";
@@ -1995,7 +2001,12 @@ function isTextureLine(line) {
 }
 
 // src/protocol.ts
-var Features = { openInRedcode: true, tools: true };
+var Features = {
+  openInRedcode: true,
+  tools: true,
+  /** The book buttons and the wiki drawer (#14, built 2026-12-13): on for their test; off for a release until it passes. */
+  wiki: true
+};
 var AnyLook = "Any: the game picks";
 
 // src/mod.ts
@@ -2392,6 +2403,18 @@ async function openInRedcode(sector, entry) {
       );
     else if (/switched off/i.test(text2)) say("REDcode's openSector is switched off for mods: switch it on in REDnode's Tools Manager.", "warn");
     else say(`REDcode did not open ${where}: ${text2}`, "warn");
+  }
+}
+function openInBrowser(url) {
+  if (!Features.wiki) return;
+  if (!isWikiUrl(url)) return say(`Not a page of the EDGE wiki, so not opened: ${url}`, "warn");
+  try {
+    const p = spawn2("rundll32.exe", ["url.dll,FileProtocolHandler", url], { detached: true, stdio: "ignore", windowsHide: true });
+    p.on("error", (err) => say(`Your browser did not open: ${err.message}. The page is ${url}`, "warn"));
+    p.unref();
+    say(`Opened in your browser: ${url}`, "ok");
+  } catch (err) {
+    say(`Your browser did not open: ${err.message}. The page is ${url}`, "warn");
   }
 }
 async function askRedcodeAgain() {
@@ -4779,6 +4802,9 @@ channel.on((m) => {
         break;
       case "redcode.openSector":
         await openInRedcode(m.sector, m.entry);
+        break;
+      case "wiki.browser":
+        openInBrowser(m.url);
         break;
       case "world.door":
         await inTurn("Door", () => doorAction(m.act));

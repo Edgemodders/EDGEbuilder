@@ -9,6 +9,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
+import { spawn } from "node:child_process";
 import { api, archives, channel, game, kernel, pkg, service, ui, world, type GameRef, type WorldNode } from "rednode";
 import { BridgeClient, KernelBridge, findBridge, isGameFolder, type Bridge, type SectorBuilt } from "./bridge";
 import { AssetIndex, kindOf } from "./index";
@@ -48,6 +49,7 @@ import { DefaultKinds, KindLabels, MeshNodeKinds, boxHolds, doorActions, doorAft
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
+import { isWikiUrl } from "./wikiPages";
 import { isTextureLine, loadFab, type BridgeCall, type FabCore, type FabPrepared } from "./fab";
 import { cleanFolderName, fileNameOf, folderIn, readLibraryRoot, refOf, scanShelf, slugOf, suggestedLibraryRoot, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 import { copyOf, duplicate as copySelection, makeGroup, pasteOf, standPoint, ungroup as openGroups, upright, type Clip } from "./arrange";
@@ -557,6 +559,24 @@ async function openInRedcode(sector: string, entry?: number): Promise<void> {
       );
     else if (/switched off/i.test(text)) say("REDcode's openSector is switched off for mods: switch it on in REDnode's Tools Manager.", "warn");
     else say(`REDcode did not open ${where}: ${text}`, "warn");
+  }
+}
+
+/**
+ * #14: the wiki drawer's Open in browser. REDnode gives pages no way to open a link, so the mod asks Windows to
+ * open it (`url.dll`'s FileProtocolHandler: no shell parses the URL). Only the wiki's own pages; the game leaves the
+ * front while the browser comes up.
+ */
+function openInBrowser(url: string): void {
+  if (!Features.wiki) return;
+  if (!isWikiUrl(url)) return say(`Not a page of the EDGE wiki, so not opened: ${url}`, "warn");
+  try {
+    const p = spawn("rundll32.exe", ["url.dll,FileProtocolHandler", url], { detached: true, stdio: "ignore", windowsHide: true });
+    p.on("error", (err) => say(`Your browser did not open: ${err.message}. The page is ${url}`, "warn"));
+    p.unref();
+    say(`Opened in your browser: ${url}`, "ok");
+  } catch (err) {
+    say(`Your browser did not open: ${(err as Error).message}. The page is ${url}`, "warn");
   }
 }
 
@@ -3519,6 +3539,9 @@ channel.on<PageMessage>((m) => {
         break;
       case "redcode.openSector":
         await openInRedcode(m.sector, m.entry);
+        break;
+      case "wiki.browser":
+        openInBrowser(m.url);
         break;
       case "world.door":
         await inTurn("Door", () => doorAction(m.act));

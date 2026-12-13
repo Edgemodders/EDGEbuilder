@@ -231,7 +231,12 @@ function seenFromBySize(o) {
 var SeenFromRange = [5, 2e3];
 
 // src/protocol.ts
-var Features = { openInRedcode: true, tools: true };
+var Features = {
+  openInRedcode: true,
+  tools: true,
+  /** The book buttons and the wiki drawer (#14, built 2026-12-13): on for their test; off for a release until it passes. */
+  wiki: true
+};
 
 // src/app/held.ts
 import { game } from "rednode";
@@ -1635,10 +1640,119 @@ function exploreSegments(root, assetPath) {
 }
 
 // src/app/help.md
-var help_default = '<h1>EDGEbuilder</h1>\n<p class="version">Version 0.14.1, for Cyberpunk 2077 2.5</p>\n\n<p>A world builder that runs inside the game. You find a model, drop it into the world, move it until it sits right, arrange a scene, and bake the scene into a mod, so the objects are part of Night City for anyone who installs it.</p>\n<p>Two words you will meet everywhere:</p>\n<ul>\n<li>A <strong>preview</strong> is an object you placed that is not baked yet. Only you see it, and only while EDGEbuilder runs.</li>\n<li>To <strong>bake</strong> a scene is to turn it into a mod: its objects then stand in the world without EDGEbuilder.</li>\n</ul>\n<h2>Before you start</h2>\n<p>The three pills at the top say whether everything is ready:</p>\n<table>\n<thead>\n<tr>\n<th>Pill</th>\n<th>Ready when it says</th>\n<th>If not</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>World</td>\n<td><strong>World ready</strong></td>\n<td>Load a save</td>\n</tr>\n<tr>\n<td>REDbridge</td>\n<td><strong>REDbridge</strong> and its version, in green</td>\n<td>Hover it for why. It reads the game&#39;s files and bakes</td>\n</tr>\n<tr>\n<td>Index</td>\n<td>About <strong>31,600 assets</strong></td>\n<td>It says <strong>Indexing...</strong> for a few seconds the first time</td>\n</tr>\n</tbody></table>\n<h2>First scene in five steps</h2>\n<ol>\n<li><strong>Library</strong> tab: type a name in <strong>Name</strong>, pick a folder in the tree, press <strong>New scene here</strong>. The scene is saved after every change from now on.</li>\n<li><strong>Assets</strong> tab: type <code>crate</code>. Typing anywhere on the tab goes into the search box.</li>\n<li>Click a result. <strong>Selected Asset</strong> shows its size and its looks (appearances): click one.</li>\n<li>Press <strong>Drop where I look</strong>, or <strong>Drop at click</strong> and click the spot in the world.</li>\n<li>Switch <strong>Edit</strong> on (top right of this window), click the crate, and drag its arrows.</li>\n</ol>\n<h2>Find something</h2>\n<ul>\n<li><strong>Search</strong> finds the game&#39;s meshes, entities and people by name. The tabs under the box narrow it by kind (<strong>Meshes</strong>, <strong>Entities</strong>, <strong>NPCs</strong>) and by where it comes from (<strong>Game</strong>, <strong>Mods</strong>, <strong>Project</strong>). The \u2715 in the box clears it.</li>\n<li><strong>Explorer</strong>: the folder button beside the search box. The game&#39;s own folders, each mod, the open REDcode project and the game&#39;s people, opened one folder at a time. Typing filters the folder clicked last; its arrows make it wider. A search result you click is found in it too. A pick shows the model in 3D beside it: drag to turn it, the wheel zooms. <strong>Drop</strong> starts Drop at click.</li>\n<li><strong>Preview</strong> switch, beside the result count: with it on, a click on a result shows it in that same 3D drawer.</li>\n<li><strong>Previews</strong>, the eye beside it: the results as small 3D pictures. Rest the mouse on one to turn it; a click shows its details beside them, with <strong>Drop</strong>. In Settings, <strong>A picture&#39;s details before Drop</strong> off makes a click start Drop at click at once.</li>\n</ul>\n<p>A <strong>mesh</strong> is a plain 3D model. An <strong>entity</strong> is a model with parts and behaviour, such as a device. A <strong>person</strong> (NPC) stands friendly and idle.</p>\n<h2>Drop it</h2>\n<ul>\n<li><strong>Drop where I look</strong> puts it in front of you, on what the camera looks at.</li>\n<li><strong>Drop at click</strong>: the object&#39;s outline sits under the cursor, where a click would put it (amber over the sky). Click to drop. <kbd>Esc</kbd> or a quick tap of the right button cancels; hold the right button to look and fly as usual, and the outline follows what is under the cursor.</li>\n</ul>\n<h2>Edit mode and the camera</h2>\n<p>Switch <strong>Edit</strong> on to work in the world: the mouse works in the world, the game&#39;s HUD hides and EDGEbuilder looks through a camera of its own. V stays where V stood. Both can be switched off in <strong>Settings</strong>.</p>\n<table>\n<thead>\n<tr>\n<th>To</th>\n<th>Do</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Look around</td>\n<td>Hold the right mouse button and move the mouse</td>\n</tr>\n<tr>\n<td>Fly</td>\n<td>Right button held, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Q</kbd> down, <kbd>E</kbd> up; <kbd>Shift</kbd> faster, the wheel sets the speed</td>\n</tr>\n<tr>\n<td>Orbit the selection</td>\n<td>Middle button; with <kbd>Shift</kbd> it pans; the wheel moves closer</td>\n</tr>\n<tr>\n<td>Frame the selection</td>\n<td><kbd>F</kbd></td>\n</tr>\n</tbody></table>\n<p>A help line at the bottom of the screen always says what you can do next. <kbd>F10</kbd> hands the mouse back to the game: V\u2019s view and the HUD come back, and Edit picks up where it was at the next <kbd>F10</kbd>.</p>\n<h2>Position</h2>\n<p>Click an object to select it. Its <strong>gizmo</strong> has red, green and blue arrows (drag one to move along it) and a yellow ring (drag it to turn).</p>\n<table>\n<thead>\n<tr>\n<th>Key</th>\n<th>Does</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd></td>\n<td>Move, turn, scale (meshes) with the mouse</td>\n</tr>\n<tr>\n<td>then <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td>\n<td>Lock to one axis; type a number for an exact amount</td>\n</tr>\n<tr>\n<td><kbd>Enter</kbd> or a click</td>\n<td>Keep it</td>\n</tr>\n<tr>\n<td><kbd>Esc</kbd> or a right-click</td>\n<td>Put it back</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd> while dragging</td>\n<td>Snap to steps</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>E</kbd></td>\n<td>Drop to the floor</td>\n</tr>\n<tr>\n<td><kbd>Delete</kbd></td>\n<td>Remove it from the scene</td>\n</tr>\n</tbody></table>\n<p><strong>Selected Object</strong> on the Scene tab takes exact numbers: X, Y, Z, Heading, Scale, and <strong>Seen from</strong>, how far off it is seen once baked. <strong>Solid</strong> makes a mesh stop V once baked, when its mesh carries collision data.</p>\n<h2>Arrange</h2>\n<table>\n<thead>\n<tr>\n<th>Keys</th>\n<th>Does</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+drag, <kbd>Ctrl</kbd>+<kbd>A</kbd></td>\n<td>Add to the selection, select in a box, select all</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td>\n<td>Group, ungroup. A click selects the whole group, <kbd>Alt</kbd>+click one object</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>D</kbd></td>\n<td>Duplicate: the copy follows the mouse until a click puts it down</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td>\n<td>Copy, cut, paste where the cursor points</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td>\n<td>Undo, redo (the last 100 changes)</td>\n</tr>\n</tbody></table>\n<p>A move, turn or scale acts on the whole selection, around its middle.</p>\n<h2>Scenes and the Library</h2>\n<ul>\n<li>The open scene is saved after every change. <kbd>Ctrl</kbd>+<kbd>S</kbd> confirms it, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> saves a copy under a new name. Its name is at the top of the <strong>Scene</strong> tab (Enter renames it).</li>\n<li>The <strong>Library</strong> tab lists every scene: in the <strong>Library</strong> (your own folders, shared by the EDGE tools, <code>Documents\\EDGE Library</code> unless you choose another in Settings), in the open REDcode project, and on <strong>This PC</strong>.</li>\n<li>Pick a scene to <strong>Open</strong> it, <strong>Close</strong> it, or <strong>Show in world</strong> beside the one you are editing (shown, not editable). <strong>Objects</strong> lists a scene&#39;s objects in a drawer: two clicks fly the camera to one.</li>\n<li>The icon at the top right of the tree moves the Library out of the window into a drawer. The drawer&#39;s arrows make it wider or narrower. <strong>Objects</strong>: the eye on a row shows the object in 3D beside the drawer, with <strong>Drop a copy</strong> (its look, scale and settings kept).</li>\n<li>EDGEbuilder opens the last scene again when it starts.</li>\n</ul>\n<h2>Import a model of your own</h2>\n<ol>\n<li>Library tab: type the path of a <code>.glb</code> file in the box at the top, or press the folder button beside it to find it on your disk. Models in the Library, in the project&#39;s <code>source\\raw</code> and on EDGEfab&#39;s Desk are listed in the tree too.</li>\n<li>Pick it. The Import box asks for a <strong>Name</strong>, a <strong>Height</strong> (for a model with no real size) and how solid it is.</li>\n<li>Press <strong>Import</strong>. It goes into the open REDcode project, is packed and comes into the running game. Making textures takes most of the time; <strong>Stop</strong> ends it.</li>\n<li>It is then picked on the Assets tab, ready to drop.</li>\n</ol>\n<h2>The game&#39;s own objects</h2>\n<p>The <strong>World</strong> tab:</p>\n<ul>\n<li><strong>Nearby</strong> finds the doors near V (<strong>Scan Doors</strong>). With <strong>Edit</strong> on, a click picks a door. The switches choose what a click picks: doors, painted-on doors, meshes.</li>\n<li><strong>Pick under the cursor</strong> (in Selected Node): what a click would pick is outlined as the mouse moves, and a click picks any mesh or door. Its details open in a drawer at the left of the screen: the model in 3D, its kind, size, place, node and sector, and whether it is <strong>solid</strong> where you clicked. <strong>Drop a copy</strong> puts a copy in your scene. A quick tap of the right button unpicks it and closes the drawer. <strong>Show tooltip</strong>, beside it, puts the name, kind, size and distance of whatever is under the mouse in a tooltip that follows the cursor.</li>\n<li><strong>Remove from world</strong> takes a door, a painted-on door or a mesh out, kept in the scene. <strong>Restore</strong> or Undo brings it back. A bake removes it for good.</li>\n<li><strong>Open</strong>, <strong>Close</strong>, <strong>Lock</strong> keep a door that way while the scene is open.</li>\n<li><strong>Sectors</strong> lists the pieces the game streams the world in: near V, near the camera, or by name. A sector&#39;s drawer lists every entry in it: pick, fly to, hide for the session or remove.</li>\n</ul>\n<h2>Bake</h2>\n<ol>\n<li>Open a project in REDcode (VS Code). The <strong>Bake</strong> tab names it, and checks the scene.</li>\n<li>Press <strong>Bake</strong>. The scene becomes a streaming sector of its own in the project.</li>\n<li>In REDcode, <strong>Pack and Install</strong> (or add it in EDGEdeck and deploy), then start the game again: a bake comes in as the game starts.</li>\n</ol>\n<p>The previews of a scene whose bake is in the game stay off, so nothing stands twice. <strong>Bake into Library</strong>, on the Library tab, keeps a bake there that can hold several scenes; <strong>Include in project</strong> copies it into a project. People are not baked yet.</p>\n<h2>Settings</h2>\n<p>The REDbridge and game folders (found by themselves when empty), the editor camera and HUD switches, a picture&#39;s details before Drop, the Library folder, <strong>Rebuild asset index</strong> and <strong>Restart REDbridge</strong>.</p>\n<h2>More help</h2>\n<p>The full guide, with pictures: <code>edgemodders.ai/wiki/edgebuilder</code></p>\n<p>Questions and bugs: <code>github.com/Edgemodders/EDGEbuilder/issues</code></p>\n<p>EDGEbuilder is inspired by World Builder by keanuWheeze. It is its own design and uses none of World Builder&#39;s code, files or data.</p>\n';
+var help_default = '<h1>EDGEbuilder</h1>\n<p class="version">Version 0.14.1, for Cyberpunk 2077 2.5</p>\n\n<p>A world builder that runs inside the game. You find a model, drop it into the world, move it until it sits right, arrange a scene, and bake the scene into a mod, so the objects are part of Night City for anyone who installs it.</p>\n<p>Two words you will meet everywhere:</p>\n<ul>\n<li>A <strong>preview</strong> is an object you placed that is not baked yet. Only you see it, and only while EDGEbuilder runs.</li>\n<li>To <strong>bake</strong> a scene is to turn it into a mod: its objects then stand in the world without EDGEbuilder.</li>\n</ul>\n<h2>Before you start</h2>\n<p>The three pills at the top say whether everything is ready:</p>\n<table>\n<thead>\n<tr>\n<th>Pill</th>\n<th>Ready when it says</th>\n<th>If not</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>World</td>\n<td><strong>World ready</strong></td>\n<td>Load a save</td>\n</tr>\n<tr>\n<td>REDbridge</td>\n<td><strong>REDbridge</strong> and its version, in green</td>\n<td>Hover it for why. It reads the game&#39;s files and bakes</td>\n</tr>\n<tr>\n<td>Index</td>\n<td>About <strong>31,600 assets</strong></td>\n<td>It says <strong>Indexing...</strong> for a few seconds the first time</td>\n</tr>\n</tbody></table>\n<p>The <strong>book</strong> beside <strong>Edit</strong> opens the EDGE wiki&#39;s page on the tab you are on, in a drawer at the left of the screen; each drawer has a book of its own. <strong>Open in browser</strong> at the drawer&#39;s top shows the page in your browser instead.</p>\n<h2>First scene in five steps</h2>\n<ol>\n<li><strong>Library</strong> tab: type a name in <strong>Name</strong>, pick a folder in the tree, press <strong>New scene here</strong>. The scene is saved after every change from now on.</li>\n<li><strong>Assets</strong> tab: type <code>crate</code>. Typing anywhere on the tab goes into the search box.</li>\n<li>Click a result. <strong>Selected Asset</strong> shows its size and its looks (appearances): click one.</li>\n<li>Press <strong>Drop where I look</strong>, or <strong>Drop at click</strong> and click the spot in the world.</li>\n<li>Switch <strong>Edit</strong> on (top right of this window), click the crate, and drag its arrows.</li>\n</ol>\n<h2>Find something</h2>\n<ul>\n<li><strong>Search</strong> finds the game&#39;s meshes, entities and people by name. The tabs under the box narrow it by kind (<strong>Meshes</strong>, <strong>Entities</strong>, <strong>NPCs</strong>) and by where it comes from (<strong>Game</strong>, <strong>Mods</strong>, <strong>Project</strong>). The \u2715 in the box clears it.</li>\n<li><strong>Explorer</strong>: the folder button beside the search box. The game&#39;s own folders, each mod, the open REDcode project and the game&#39;s people, opened one folder at a time. Typing filters the folder clicked last; its arrows make it wider. A search result you click is found in it too. A pick shows the model in 3D beside it: drag to turn it, the wheel zooms. <strong>Drop</strong> starts Drop at click.</li>\n<li><strong>Preview</strong> switch, beside the result count: with it on, a click on a result shows it in that same 3D drawer.</li>\n<li><strong>Previews</strong>, the eye beside it: the results as small 3D pictures. Rest the mouse on one to turn it; a click shows its details beside them, with <strong>Drop</strong>. In Settings, <strong>A picture&#39;s details before Drop</strong> off makes a click start Drop at click at once.</li>\n</ul>\n<p>A <strong>mesh</strong> is a plain 3D model. An <strong>entity</strong> is a model with parts and behaviour, such as a device. A <strong>person</strong> (NPC) stands friendly and idle.</p>\n<h2>Drop it</h2>\n<ul>\n<li><strong>Drop where I look</strong> puts it in front of you, on what the camera looks at.</li>\n<li><strong>Drop at click</strong>: the object&#39;s outline sits under the cursor, where a click would put it (amber over the sky). Click to drop. <kbd>Esc</kbd> or a quick tap of the right button cancels; hold the right button to look and fly as usual, and the outline follows what is under the cursor.</li>\n</ul>\n<h2>Edit mode and the camera</h2>\n<p>Switch <strong>Edit</strong> on to work in the world: the mouse works in the world, the game&#39;s HUD hides and EDGEbuilder looks through a camera of its own. V stays where V stood. Both can be switched off in <strong>Settings</strong>.</p>\n<table>\n<thead>\n<tr>\n<th>To</th>\n<th>Do</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>Look around</td>\n<td>Hold the right mouse button and move the mouse</td>\n</tr>\n<tr>\n<td>Fly</td>\n<td>Right button held, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>Q</kbd> down, <kbd>E</kbd> up; <kbd>Shift</kbd> faster, the wheel sets the speed</td>\n</tr>\n<tr>\n<td>Orbit the selection</td>\n<td>Middle button; with <kbd>Shift</kbd> it pans; the wheel moves closer</td>\n</tr>\n<tr>\n<td>Frame the selection</td>\n<td><kbd>F</kbd></td>\n</tr>\n</tbody></table>\n<p>A help line at the bottom of the screen always says what you can do next. <kbd>F10</kbd> hands the mouse back to the game: V\u2019s view and the HUD come back, and Edit picks up where it was at the next <kbd>F10</kbd>.</p>\n<h2>Position</h2>\n<p>Click an object to select it. Its <strong>gizmo</strong> has red, green and blue arrows (drag one to move along it) and a yellow ring (drag it to turn).</p>\n<table>\n<thead>\n<tr>\n<th>Key</th>\n<th>Does</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><kbd>G</kbd> <kbd>R</kbd> <kbd>S</kbd></td>\n<td>Move, turn, scale (meshes) with the mouse</td>\n</tr>\n<tr>\n<td>then <kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></td>\n<td>Lock to one axis; type a number for an exact amount</td>\n</tr>\n<tr>\n<td><kbd>Enter</kbd> or a click</td>\n<td>Keep it</td>\n</tr>\n<tr>\n<td><kbd>Esc</kbd> or a right-click</td>\n<td>Put it back</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd> while dragging</td>\n<td>Snap to steps</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>E</kbd></td>\n<td>Drop to the floor</td>\n</tr>\n<tr>\n<td><kbd>Delete</kbd></td>\n<td>Remove it from the scene</td>\n</tr>\n</tbody></table>\n<p><strong>Selected Object</strong> on the Scene tab takes exact numbers: X, Y, Z, Heading, Scale, and <strong>Seen from</strong>, how far off it is seen once baked. <strong>Solid</strong> makes a mesh stop V once baked, when its mesh carries collision data.</p>\n<h2>Arrange</h2>\n<table>\n<thead>\n<tr>\n<th>Keys</th>\n<th>Does</th>\n</tr>\n</thead>\n<tbody><tr>\n<td><kbd>Ctrl</kbd>+click, <kbd>Shift</kbd>+drag, <kbd>Ctrl</kbd>+<kbd>A</kbd></td>\n<td>Add to the selection, select in a box, select all</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>G</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></td>\n<td>Group, ungroup. A click selects the whole group, <kbd>Alt</kbd>+click one object</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>D</kbd></td>\n<td>Duplicate: the copy follows the mouse until a click puts it down</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd></td>\n<td>Copy, cut, paste where the cursor points</td>\n</tr>\n<tr>\n<td><kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td>\n<td>Undo, redo (the last 100 changes)</td>\n</tr>\n</tbody></table>\n<p>A move, turn or scale acts on the whole selection, around its middle.</p>\n<h2>Scenes and the Library</h2>\n<ul>\n<li>The open scene is saved after every change. <kbd>Ctrl</kbd>+<kbd>S</kbd> confirms it, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> saves a copy under a new name. Its name is at the top of the <strong>Scene</strong> tab (Enter renames it).</li>\n<li>The <strong>Library</strong> tab lists every scene: in the <strong>Library</strong> (your own folders, shared by the EDGE tools, <code>Documents\\EDGE Library</code> unless you choose another in Settings), in the open REDcode project, and on <strong>This PC</strong>.</li>\n<li>Pick a scene to <strong>Open</strong> it, <strong>Close</strong> it, or <strong>Show in world</strong> beside the one you are editing (shown, not editable). <strong>Objects</strong> lists a scene&#39;s objects in a drawer: two clicks fly the camera to one.</li>\n<li>The icon at the top right of the tree moves the Library out of the window into a drawer. The drawer&#39;s arrows make it wider or narrower. <strong>Objects</strong>: the eye on a row shows the object in 3D beside the drawer, with <strong>Drop a copy</strong> (its look, scale and settings kept).</li>\n<li>EDGEbuilder opens the last scene again when it starts.</li>\n</ul>\n<h2>Import a model of your own</h2>\n<ol>\n<li>Library tab: type the path of a <code>.glb</code> file in the box at the top, or press the folder button beside it to find it on your disk. Models in the Library, in the project&#39;s <code>source\\raw</code> and on EDGEfab&#39;s Desk are listed in the tree too.</li>\n<li>Pick it. The Import box asks for a <strong>Name</strong>, a <strong>Height</strong> (for a model with no real size) and how solid it is.</li>\n<li>Press <strong>Import</strong>. It goes into the open REDcode project, is packed and comes into the running game. Making textures takes most of the time; <strong>Stop</strong> ends it.</li>\n<li>It is then picked on the Assets tab, ready to drop.</li>\n</ol>\n<h2>The game&#39;s own objects</h2>\n<p>The <strong>World</strong> tab:</p>\n<ul>\n<li><strong>Nearby</strong> finds the doors near V (<strong>Scan Doors</strong>). With <strong>Edit</strong> on, a click picks a door. The switches choose what a click picks: doors, painted-on doors, meshes.</li>\n<li><strong>Pick under the cursor</strong> (in Selected Node): what a click would pick is outlined as the mouse moves, and a click picks any mesh or door. Its details open in a drawer at the left of the screen: the model in 3D, its kind, size, place, node and sector, and whether it is <strong>solid</strong> where you clicked. <strong>Drop a copy</strong> puts a copy in your scene. A quick tap of the right button unpicks it and closes the drawer. <strong>Show tooltip</strong>, beside it, puts the name, kind, size and distance of whatever is under the mouse in a tooltip that follows the cursor.</li>\n<li><strong>Remove from world</strong> takes a door, a painted-on door or a mesh out, kept in the scene. <strong>Restore</strong> or Undo brings it back. A bake removes it for good.</li>\n<li><strong>Open</strong>, <strong>Close</strong>, <strong>Lock</strong> keep a door that way while the scene is open.</li>\n<li><strong>Sectors</strong> lists the pieces the game streams the world in: near V, near the camera, or by name. A sector&#39;s drawer lists every entry in it: pick, fly to, hide for the session or remove.</li>\n</ul>\n<h2>Bake</h2>\n<ol>\n<li>Open a project in REDcode (VS Code). The <strong>Bake</strong> tab names it, and checks the scene.</li>\n<li>Press <strong>Bake</strong>. The scene becomes a streaming sector of its own in the project.</li>\n<li>In REDcode, <strong>Pack and Install</strong> (or add it in EDGEdeck and deploy), then start the game again: a bake comes in as the game starts.</li>\n</ol>\n<p>The previews of a scene whose bake is in the game stay off, so nothing stands twice. <strong>Bake into Library</strong>, on the Library tab, keeps a bake there that can hold several scenes; <strong>Include in project</strong> copies it into a project. People are not baked yet.</p>\n<h2>Settings</h2>\n<p>The REDbridge and game folders (found by themselves when empty), the editor camera and HUD switches, a picture&#39;s details before Drop, the Library folder, <strong>Rebuild asset index</strong> and <strong>Restart REDbridge</strong>.</p>\n<h2>More help</h2>\n<p>The full guide, with pictures: <code>edgemodders.ai/wiki/edgebuilder</code></p>\n<p>Questions and bugs: <code>github.com/Edgemodders/EDGEbuilder/issues</code></p>\n<p>EDGEbuilder is inspired by World Builder by keanuWheeze. It is its own design and uses none of World Builder&#39;s code, files or data.</p>\n';
+
+// src/wikiPages.ts
+var WikiBase = "https://edgemodders.ai/wiki/";
+var WikiHome = "edgebuilder/index.html";
+var PageTitles = {
+  "edgebuilder/index.html": "EDGEbuilder",
+  "edgebuilder/browsing.html": "Browsing and dropping",
+  "edgebuilder/importing.html": "Importing a model",
+  "edgebuilder/scenes.html": "Scenes and the Library",
+  "edgebuilder/doors.html": "Removing the game's doors",
+  "edgebuilder/sectors.html": "Sectors",
+  "edgebuilder/baking.html": "Baking a scene into the world",
+  "edgebuilder/settings.html": "EDGEbuilder settings and keys"
+};
+var TabPages = {
+  Assets: "edgebuilder/browsing.html",
+  Scene: "edgebuilder/scenes.html#the-scene-tab",
+  Library: "edgebuilder/scenes.html#the-library-tab",
+  "World > Nearby": "edgebuilder/doors.html#finding-a-door",
+  "World > Sectors": "edgebuilder/sectors.html#finding-sectors",
+  Bake: "edgebuilder/baking.html",
+  Settings: "edgebuilder/settings.html#settings",
+  About: WikiHome
+};
+var DrawerPages = {
+  objects: "edgebuilder/scenes.html#the-objects-drawer",
+  sector: "edgebuilder/sectors.html#the-sector-drawer",
+  library: "edgebuilder/scenes.html#the-library-tab",
+  previews: "edgebuilder/browsing.html#seeing-it-in-3d",
+  explorer: "edgebuilder/browsing.html#the-explorer",
+  /** The Preview drawer, beside the Explorer, a search result, a picture or an object. */
+  preview: "edgebuilder/browsing.html#pick-an-asset",
+  /** The same drawer at the screen's left for a node picked with Pick under the cursor. */
+  world: "edgebuilder/doors.html#pick-under-the-cursor",
+  files: "edgebuilder/importing.html#find-your-model",
+  /** Tools are a probe: no page yet. */
+  tool: WikiHome
+};
+function pageForTab(tab, sub2) {
+  const key = tab === "World" ? `World > ${sub2 ?? "Nearby"}` : tab ?? "";
+  return TabPages[key] ?? WikiHome;
+}
+var wikiUrl = (page) => WikiBase + page;
+function pageTitle(page) {
+  return PageTitles[page.split("#")[0]] ?? "EDGEbuilder";
+}
+
+// src/app/wiki.ts
+var $ = (id) => document.getElementById(id);
+function setupWiki(post2) {
+  const buttons = [...document.querySelectorAll(".wikiBtn")];
+  if (!Features.wiki) {
+    for (const b of buttons) b.hidden = true;
+    return;
+  }
+  let tab = "Assets";
+  let worldSub = "Nearby";
+  let page = "";
+  let open = false;
+  const pageOf = (b) => {
+    const which = b.dataset.wiki ?? "";
+    if (which === "tab") return pageForTab(tab, worldSub);
+    if (which === "preview" && $("exPreview").classList.contains("world")) return DrawerPages.world;
+    return DrawerPages[which] ?? pageForTab(void 0);
+  };
+  const titles = () => {
+    for (const b of buttons) {
+      const p = pageOf(b);
+      const what = b.dataset.wiki === "tab" ? `the ${tab === "World" ? `World tab's ${worldSub}` : `${tab} tab`}` : "this drawer";
+      b.title = `The wiki on ${what}: ${pageTitle(p)}. It opens in a drawer at the left`;
+      b.setAttribute("aria-pressed", String(open && p === page));
+    }
+  };
+  const show = (on) => {
+    open = on;
+    $("wikiDrawer").classList.toggle("open", on);
+    titles();
+  };
+  const go = (p) => {
+    page = p;
+    $("wikiTitle").textContent = `Wiki: ${pageTitle(p)}`;
+    $("wikiWhere").textContent = wikiUrl(p);
+    $("wikiFrame").src = wikiUrl(p);
+    show(true);
+  };
+  for (const b of buttons) {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const p = pageOf(b);
+      if (open && p === page) show(false);
+      else go(p);
+    });
+  }
+  $("wikiClose").addEventListener("click", () => show(false));
+  $("wikiHome").addEventListener("click", () => page && go(page));
+  $("wikiBrowser").addEventListener("click", () => page && post2({ type: "wiki.browser", url: wikiUrl(page) }));
+  $("mainTabs").addEventListener("change", (e) => {
+    if (e.target !== $("mainTabs")) return;
+    tab = e.detail.label;
+    titles();
+  });
+  $("worldTabs").addEventListener("change", (e) => {
+    if (e.target !== $("worldTabs")) return;
+    worldSub = e.detail.label;
+    titles();
+  });
+  $("exPreview").addEventListener("mouseenter", titles);
+  titles();
+}
 
 // src/app/main.ts
-var $ = (id) => document.getElementById(id);
+var $2 = (id) => document.getElementById(id);
 var post = (m) => channel.post(m);
 var esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var shortName = (p) => p.slice(p.lastIndexOf("\\") + 1);
@@ -1663,14 +1777,14 @@ var busyTick;
 function renderBusy(b) {
   busyNow = b;
   viewport.setBusy(b);
-  const row = $("busyRow");
+  const row = $2("busyRow");
   row.hidden = !b;
   if (!b) {
     if (busyTick) clearInterval(busyTick);
     busyTick = void 0;
     return;
   }
-  const bar = $("busy");
+  const bar = $2("busy");
   if (b.total) {
     bar.setAttribute("max", String(b.total));
     bar.setAttribute("value", String(b.done ?? 0));
@@ -1696,7 +1810,7 @@ function pickImported(s) {
   document.getElementById("from").select?.(0);
   kind = "all";
   from = "all";
-  const box = $("search");
+  const box = $2("search");
   box.value = path.slice(path.lastIndexOf("\\") + 1).replace(/\.ent$/i, "");
   post({ type: "search", text: box.value, kind, from });
   post({ type: "look", path });
@@ -1705,40 +1819,40 @@ function render(s) {
   state = s;
   pickImported(s);
   const worldText = { ready: "World ready", "no-game": "No game", "no-save": "Load a save", "no-codeware": "Needs Codeware 1.14+", unknown: "World: checking" }[s.world];
-  $("world").textContent = worldText;
-  $("world").className = `pill ${s.world === "ready" ? "ok" : s.world === "unknown" || s.world === "no-game" ? "" : "warn"}`;
-  $("world").title = s.world === "no-game" ? "REDnode is not linked to a running game. Browsing works; dropping needs the game with a save loaded." : "";
+  $2("world").textContent = worldText;
+  $2("world").className = `pill ${s.world === "ready" ? "ok" : s.world === "unknown" || s.world === "no-game" ? "" : "warn"}`;
+  $2("world").title = s.world === "no-game" ? "REDnode is not linked to a running game. Browsing works; dropping needs the game with a save loaded." : "";
   const b = s.bridge;
-  $("bridge").textContent = b.status === "ready" ? `REDbridge ${b.version}` : b.status === "starting" ? "REDbridge starting" : b.status === "blocked" ? "Allow REDbridge (hover)" : b.status === "missing" ? "No REDbridge" : b.status === "failed" ? "REDbridge failed" : "REDbridge off";
-  $("bridge").className = `pill ${b.status === "ready" ? "ok" : b.status === "starting" ? "" : "warn"}`;
-  $("bridge").title = b.detail ?? b.path ?? "";
+  $2("bridge").textContent = b.status === "ready" ? `REDbridge ${b.version}` : b.status === "starting" ? "REDbridge starting" : b.status === "blocked" ? "Allow REDbridge (hover)" : b.status === "missing" ? "No REDbridge" : b.status === "failed" ? "REDbridge failed" : "REDbridge off";
+  $2("bridge").className = `pill ${b.status === "ready" ? "ok" : b.status === "starting" ? "" : "warn"}`;
+  $2("bridge").title = b.detail ?? b.path ?? "";
   const ix = s.index;
-  $("index").textContent = ix.status === "ready" ? `${ix.count.toLocaleString()} assets` : ix.status === "building" ? "Indexing..." : ix.status === "failed" ? "Index failed" : "No index";
-  $("index").className = `pill ${ix.status === "ready" ? "ok" : ix.status === "building" ? "" : "warn"}`;
-  $("index").title = ix.progress ?? ix.file ?? "";
-  $("progress").textContent = ix.status === "building" ? ix.progress ?? "" : s.npcs.status === "reading" ? s.npcs.progress ?? "" : "";
-  const list = $("results");
+  $2("index").textContent = ix.status === "ready" ? `${ix.count.toLocaleString()} assets` : ix.status === "building" ? "Indexing..." : ix.status === "failed" ? "Index failed" : "No index";
+  $2("index").className = `pill ${ix.status === "ready" ? "ok" : ix.status === "building" ? "" : "warn"}`;
+  $2("index").title = ix.progress ?? ix.file ?? "";
+  $2("progress").textContent = ix.status === "building" ? ix.progress ?? "" : s.npcs.status === "reading" ? s.npcs.progress ?? "" : "";
+  const list = $2("results");
   const keep = lookedAt;
   list.innerHTML = s.results.map((r) => `<rn-item value="${esc(r.path)}" title="${esc(rowTitle(r))}"${r.path === keep ? " selected" : ""}>${esc(labelOf(r))}<span slot="end">${esc(rowTag(r))}</span></rn-item>`).join("");
   const total = s.index.count + s.sources.mods.assets + (s.sources.project?.assets ?? 0);
   const listsAll = s.query.from === "mods" || s.query.from === "project";
-  $("count").textContent = s.index.status === "ready" || s.results.length ? s.query.text || listsAll ? foundText(s) : `${total.toLocaleString()} assets${s.npcs.count ? ` and ${s.npcs.count.toLocaleString()} NPCs` : ""}: type a name to search` : "";
+  $2("count").textContent = s.index.status === "ready" || s.results.length ? s.query.text || listsAll ? foundText(s) : `${total.toLocaleString()} assets${s.npcs.count ? ` and ${s.npcs.count.toLocaleString()} NPCs` : ""}: type a name to search` : "";
   const mods = s.sources.mods;
   const project2 = s.sources.project;
-  $("sources").textContent = [
+  $2("sources").textContent = [
     mods.reading ? `Mods: ${mods.reading}` : `Mods: ${mods.assets.toLocaleString()} in ${mods.archives} archive${mods.archives === 1 ? "" : "s"}`,
     project2 ? `Project ${project2.name}: ${project2.assets}` : "No REDcode project open"
   ].join("  |  ");
-  $("sources").title = project2 ? project2.archive : "Open a project in REDcode (0.10.5 or later) to list its meshes and entities here.";
+  $2("sources").title = project2 ? project2.archive : "Open a project in REDcode (0.10.5 or later) to list its meshes and entities here.";
   const looked = s.looked;
   if (looked && looked.path === lookedAt) {
     const info = looked.info;
     const size = info?.bounds ? `${(info.bounds.max[0] - info.bounds.min[0]).toFixed(1)} x ${(info.bounds.max[1] - info.bounds.min[1]).toFixed(1)} x ${(info.bounds.max[2] - info.bounds.min[2]).toFixed(1)} m` : info ? "no bounds" : "reading...";
-    $("lookedPath").textContent = looked.path === labelFor(looked.path) ? looked.path : `${labelFor(looked.path)}
+    $2("lookedPath").textContent = looked.path === labelFor(looked.path) ? looked.path : `${labelFor(looked.path)}
 ${looked.path}`;
-    $("lookedSize").textContent = info?.error ? info.error : size;
+    $2("lookedSize").textContent = info?.error ? info.error : size;
     const apps = info?.appearances ?? [];
-    const appList = $("appearances");
+    const appList = $2("appearances");
     if (apps.length > 1) {
       if (!appearance || !apps.includes(appearance)) appearance = apps[0];
       appList.innerHTML = apps.map((a) => `<rn-item value="${esc(a)}"${a === appearance ? " selected" : ""}>${esc(a)}</rn-item>`).join("");
@@ -1748,22 +1862,22 @@ ${looked.path}`;
       appList.hidden = true;
     }
     const noScene = !s.scene.file;
-    $("drop").toggleAttribute("disabled", noScene);
-    $("dropClick").toggleAttribute("disabled", noScene);
-    setTip($("drop"), noScene ? NoSceneTip : "");
-    setTip($("dropClick"), noScene ? NoSceneTip : "");
+    $2("drop").toggleAttribute("disabled", noScene);
+    $2("dropClick").toggleAttribute("disabled", noScene);
+    setTip($2("drop"), noScene ? NoSceneTip : "");
+    setTip($2("dropClick"), noScene ? NoSceneTip : "");
   } else if (!lookedAt) {
-    $("lookedPath").textContent = "Pick an asset";
-    $("lookedSize").textContent = "";
-    $("appearances").hidden = true;
-    $("drop").setAttribute("disabled", "");
-    $("dropClick").setAttribute("disabled", "");
+    $2("lookedPath").textContent = "Pick an asset";
+    $2("lookedSize").textContent = "";
+    $2("appearances").hidden = true;
+    $2("drop").setAttribute("disabled", "");
+    $2("dropClick").setAttribute("disabled", "");
   }
-  $("objects").innerHTML = sceneRows(s);
+  $2("objects").innerHTML = sceneRows(s);
   requestAnimationFrame(fitObjects);
   const groupCount = s.scene.groups.length;
-  $("sceneCount").textContent = `${holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors)}${groupCount ? `, ${groupCount} group${groupCount === 1 ? "" : "s"}` : ""}${s.selected.length > 1 ? `; ${s.selected.length} selected` : ""}`;
-  $("needs").textContent = s.scene.needs.length ? `This scene needs: ${s.scene.needs.join(", ")}` : "";
+  $2("sceneCount").textContent = `${holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors)}${groupCount ? `, ${groupCount} group${groupCount === 1 ? "" : "s"}` : ""}${s.selected.length > 1 ? `; ${s.selected.length} selected` : ""}`;
+  $2("needs").textContent = s.scene.needs.length ? `This scene needs: ${s.scene.needs.join(", ")}` : "";
   const sel = s.scene.objects.filter((o) => s.selected.includes(o.id));
   if (dropAsked && sel.length && sel.every((o) => !knownIds.has(o.id))) {
     dropAsked = false;
@@ -1771,17 +1885,17 @@ ${looked.path}`;
   }
   knownIds = new Set(s.scene.objects.map((o) => o.id));
   renderSelected(sel, s);
-  $("delete").toggleAttribute("disabled", !sel.length);
-  $("floor").toggleAttribute("disabled", !sel.some((o) => o.entityId));
-  $("apply").toggleAttribute("disabled", !sel.length);
-  $("duplicate").toggleAttribute("disabled", !sel.length);
-  $("group").toggleAttribute("disabled", !sel.length);
-  $("ungroup").toggleAttribute("disabled", !sel.some((o) => o.group));
-  $("undo").toggleAttribute("disabled", !s.history.undo);
-  $("redo").toggleAttribute("disabled", !s.history.redo);
-  $("undo").title = `Ctrl+Z (${s.history.undo} step${s.history.undo === 1 ? "" : "s"})`;
-  $("redo").title = `Ctrl+Y (${s.history.redo} step${s.history.redo === 1 ? "" : "s"})`;
-  $("bringV").toggleAttribute("disabled", s.world !== "ready");
+  $2("delete").toggleAttribute("disabled", !sel.length);
+  $2("floor").toggleAttribute("disabled", !sel.some((o) => o.entityId));
+  $2("apply").toggleAttribute("disabled", !sel.length);
+  $2("duplicate").toggleAttribute("disabled", !sel.length);
+  $2("group").toggleAttribute("disabled", !sel.length);
+  $2("ungroup").toggleAttribute("disabled", !sel.some((o) => o.group));
+  $2("undo").toggleAttribute("disabled", !s.history.undo);
+  $2("redo").toggleAttribute("disabled", !s.history.redo);
+  $2("undo").title = `Ctrl+Z (${s.history.undo} step${s.history.undo === 1 ? "" : "s"})`;
+  $2("redo").title = `Ctrl+Y (${s.history.redo} step${s.history.redo === 1 ? "" : "s"})`;
+  $2("bringV").toggleAttribute("disabled", s.world !== "ready");
   viewport.setScene(s.scene.objects, s.selected);
   renderDrawer(s);
   renderWorld(s);
@@ -1802,23 +1916,23 @@ ${looked.path}`;
     copyAsked = false;
   }
   const missing = s.scene.objects.some((o) => !o.entityId && o.kind !== "light");
-  $("rebuild").toggleAttribute("disabled", !missing);
-  if (document.activeElement?.id !== "bridgePath") $("bridgePath").value = s.settings.bridgePath ?? "";
-  if (document.activeElement?.id !== "gameDir") $("gameDir").value = s.settings.gameDir ?? "";
-  $("bridgePath").setAttribute("placeholder", s.inUse.bridge ? `Automatic: ${s.inUse.bridge}` : "Empty: the copy EDGEdeck fetched");
-  $("gameDir").setAttribute("placeholder", s.inUse.gameDir ? `Automatic: ${s.inUse.gameDir}` : "Empty: found from where REDnode runs");
-  $("editorCamera").checked = s.settings.editorCamera !== false;
-  $("hideHud").checked = s.settings.hideHud !== false;
-  $("settingsFile").textContent = s.settings.settingsFile;
-  $("bridgeDetail").textContent = [b.path, b.detail].filter(Boolean).join("\n");
-  $("indexDetail").textContent = ix.file ?? "";
+  $2("rebuild").toggleAttribute("disabled", !missing);
+  if (document.activeElement?.id !== "bridgePath") $2("bridgePath").value = s.settings.bridgePath ?? "";
+  if (document.activeElement?.id !== "gameDir") $2("gameDir").value = s.settings.gameDir ?? "";
+  $2("bridgePath").setAttribute("placeholder", s.inUse.bridge ? `Automatic: ${s.inUse.bridge}` : "Empty: the copy EDGEdeck fetched");
+  $2("gameDir").setAttribute("placeholder", s.inUse.gameDir ? `Automatic: ${s.inUse.gameDir}` : "Empty: found from where REDnode runs");
+  $2("editorCamera").checked = s.settings.editorCamera !== false;
+  $2("hideHud").checked = s.settings.hideHud !== false;
+  $2("settingsFile").textContent = s.settings.settingsFile;
+  $2("bridgeDetail").textContent = [b.path, b.detail].filter(Boolean).join("\n");
+  $2("indexDetail").textContent = ix.file ?? "";
   renderLibrary(s);
   renderBake(s);
   renderBusy(s.busy);
   if (s.message && s.message.text !== lastMessage) {
     lastMessage = s.message.text;
-    $("message").textContent = s.message.text;
-    $("message").className = `message ${s.message.tone}`;
+    $2("message").textContent = s.message.text;
+    $2("message").className = `message ${s.message.tone}`;
     if (s.message.tone === "error" && typeof RednodeUI !== "undefined") RednodeUI.notify(s.message.text, { title: "EDGEbuilder", type: "error" });
   }
 }
@@ -1872,26 +1986,26 @@ function sceneRows(s) {
   return rows.join("");
 }
 var fields = ["px", "py", "pz", "yaw", "scale"];
-var field = (id) => $(id);
+var field = (id) => $2(id);
 function renderSolid(sel, s) {
   const meshes = sel.filter((o) => o.kind === "mesh");
-  $("solidRow").hidden = !meshes.length;
+  $2("solidRow").hidden = !meshes.length;
   if (!meshes.length) return;
   const none = new Set(s.noCollision);
   const able = meshes.filter((o) => !none.has(collisionKey(o.resource)));
   const solid = able.filter((o) => o.solid).length;
-  const toggle = $("solid");
+  const toggle = $2("solid");
   toggle.checked = able.length > 0 && solid === able.length;
   toggle.toggleAttribute("disabled", !able.length);
   const cannot = meshes.length - able.length;
   const lines = [];
   if (meshes.length > 1 && solid && solid < able.length) lines.push(`${solid} of ${able.length} solid.`);
   if (cannot) lines.push(meshes.length === 1 ? "No collision data, so this mesh can't be solid." : cannot === 1 ? "1 of these has no collision data, so it can't be solid." : `${cannot} of these have no collision data, so they can't be solid.`);
-  $("solidNote").textContent = lines.join(" ");
+  $2("solidNote").textContent = lines.join(" ");
 }
 var seenShown = "";
 function renderSeenFrom(sel) {
-  const f = $("seenFrom");
+  const f = $2("seenFrom");
   f.hidden = !sel.length || sel.every((o) => o.kind === "npc");
   if (f.hidden) return;
   const own = new Set(sel.map((o) => o.streaming?.primary ?? null));
@@ -1903,11 +2017,11 @@ function renderSeenFrom(sel) {
 }
 function applySeenFrom() {
   if (!state) return;
-  const text2 = $("seenFrom").value.trim();
+  const text2 = $2("seenFrom").value.trim();
   if (text2 === seenShown) return;
   const n = Number(text2);
   if (text2 && (!Number.isFinite(n) || n <= 0)) {
-    $("seenFrom").value = seenShown;
+    $2("seenFrom").value = seenShown;
     return status(`Seen from takes metres, ${SeenFromRange[0]} to ${SeenFromRange[1]}, or empty for a distance by size.`);
   }
   seenShown = text2;
@@ -1919,7 +2033,7 @@ function renderSelected(sel, s) {
   const focused = document.activeElement?.id;
   const units = selectionUnits(s.selected, s.scene.objects, s.scene.groups);
   const oneGroup = units.groups.length === 1 && !units.objects.length ? s.scene.groups.find((g) => g.id === units.groups[0]) : void 0;
-  const groupName = $("groupName");
+  const groupName = $2("groupName");
   groupName.hidden = !oneGroup;
   groupName.dataset.group = oneGroup?.id ?? "";
   if (oneGroup && focused !== "groupName") groupName.value = oneGroup.name;
@@ -1931,7 +2045,7 @@ function renderSelected(sel, s) {
     for (const f of fields) if (focused !== f) field(f).value = values[f];
     field("scale").hidden = sel.some((o2) => o2.kind !== "mesh");
     const shown = sel.filter((o2) => o2.entityId).length;
-    $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${sel.length} objects
+    $2("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${sel.length} objects
 middle at ${c.map((n) => n.toFixed(2)).join(", ")}${shown < sel.length ? `
 ${sel.length - shown} not in the world` : ""}`;
     return;
@@ -1949,11 +2063,11 @@ ${sel.length - shown} not in the world` : ""}`;
     field("scale").hidden = o.kind !== "mesh";
   }
   if (!o) {
-    $("selected").textContent = "Nothing selected";
+    $2("selected").textContent = "Nothing selected";
     return;
   }
   const [x, y, z] = o.transform.position;
-  $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.id}
+  $2("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.id}
 ${o.resource ?? o.record ?? o.kind}
 ${o.appearance ? `appearance ${o.appearance}
 ` : ""}at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}${o.entityId ? `
@@ -1961,23 +2075,23 @@ entity ${o.entityId}` : "\nnot in the world"}`;
 }
 var searchTimer;
 function search() {
-  $("search").classList.toggle("empty", !($("search").value ?? ""));
+  $2("search").classList.toggle("empty", !($2("search").value ?? ""));
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => post({ type: "search", text: $("search").value ?? "", kind, from }), 120);
+  searchTimer = setTimeout(() => post({ type: "search", text: $2("search").value ?? "", kind, from }), 120);
 }
-$("search").addEventListener("input", search);
+$2("search").addEventListener("input", search);
 var lastDownInWorld = false;
-window.addEventListener("pointerdown", (e) => lastDownInWorld = e.target === $("view"), true);
+window.addEventListener("pointerdown", (e) => lastDownInWorld = e.target === $2("view"), true);
 window.addEventListener(
   "keydown",
   (e) => {
     if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
     if (fieldFocused() || document.activeElement?.closest("#toolDrawer")) return;
-    if (lastDownInWorld && $("edit").checked) return;
+    if (lastDownInWorld && $2("edit").checked) return;
     if (explorerOpen || filesOpen) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const box2 = $(filesOpen ? "fileFilter" : "exFilter");
+      const box2 = $2(filesOpen ? "fileFilter" : "exFilter");
       box2.focus();
       box2.value = (box2.value ?? "") + e.key;
       box2.dispatchEvent(new Event("input"));
@@ -1986,47 +2100,47 @@ window.addEventListener(
     if (!document.querySelector("#mainTabs > rn-tab")?.hasAttribute("active")) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const box = $("search");
+    const box = $2("search");
     box.focus();
     box.value = (box.value ?? "") + e.key;
     search();
   },
   true
 );
-$("kinds").addEventListener("change", (e) => {
+$2("kinds").addEventListener("change", (e) => {
   kind = ["all", "mesh", "entity", "npc"][e.detail.index] ?? "all";
   search();
 });
-$("from").addEventListener("change", (e) => {
+$2("from").addEventListener("change", (e) => {
   from = ["all", "game", "mods", "project"][e.detail.index] ?? "all";
   search();
 });
-$("results").addEventListener("select", (e) => {
+$2("results").addEventListener("select", (e) => {
   lookedAt = e.detail.value;
   appearance = void 0;
   post({ type: "look", path: lookedAt });
   if (previewPick) previewResult(lookedAt);
   if (state) render(state);
 });
-$("appearances").addEventListener("select", (e) => {
+$2("appearances").addEventListener("select", (e) => {
   appearance = e.detail.value;
 });
-$("drop").addEventListener("click", () => {
+$2("drop").addEventListener("click", () => {
   if (lookedAt) {
     dropAsked = true;
     post({ type: "drop", path: lookedAt, appearance });
   }
 });
-$("dropClick").addEventListener("click", () => {
+$2("dropClick").addEventListener("click", () => {
   if (lookedAt) startDropAtClick(lookedAt, appearance);
 });
 function startDropAtClick(path, looks, label, like) {
   if (!state?.scene.file) {
-    $("message").textContent = NoSceneTip;
-    $("message").className = "message warn";
+    $2("message").textContent = NoSceneTip;
+    $2("message").className = "message warn";
     return;
   }
-  const edit = $("edit");
+  const edit = $2("edit");
   if (!edit.checked) {
     edit.checked = true;
     viewport.setEdit(true);
@@ -2040,8 +2154,8 @@ function startDropAtClick(path, looks, label, like) {
     { name, bounds: () => state?.looked?.path === path ? state.looked.info?.bounds : void 0, edges: () => edgesFor(path), scale: like?.scale }
   );
   edgesFor(path);
-  $("message").textContent = `Drop at click is on: click in the world where ${name} should go. Esc or a tap of the right button cancels; hold it to look around.`;
-  $("message").className = "message";
+  $2("message").textContent = `Drop at click is on: click in the world where ${name} should go. Esc or a tap of the right button cancels; hold it to look around.`;
+  $2("message").className = "message";
 }
 for (const panel of document.querySelectorAll(".pinnable")) {
   const pin = panel.querySelector(".pin");
@@ -2068,7 +2182,7 @@ for (const panel of document.querySelectorAll(".pinnable")) {
 var listCtrl = false;
 var lastSceneRow = { value: "", at: 0 };
 var flewAt = 0;
-$("objects").addEventListener(
+$2("objects").addEventListener(
   "click",
   (e) => {
     listCtrl = held(e).ctrl;
@@ -2123,8 +2237,8 @@ function previewInline(o, atEdge = false) {
   if (state) render(state);
 }
 var objectAtEdge = false;
-$("objects").addEventListener("keydown", () => listCtrl = false, true);
-$("objects").addEventListener("select", (e) => {
+$2("objects").addEventListener("keydown", () => listCtrl = false, true);
+$2("objects").addEventListener("select", (e) => {
   if (!state) return;
   if (performance.now() - flewAt < 100) return;
   const value = e.detail.value;
@@ -2135,16 +2249,16 @@ $("objects").addEventListener("select", (e) => {
   post({ type: "select", ids: next });
 });
 var selection = () => state?.selected ?? [];
-$("delete").addEventListener("click", () => selection().length && post({ type: "delete", ids: selection() }));
-$("floor").addEventListener("click", () => selection().length && post({ type: "floor", ids: selection() }));
-$("undo").addEventListener("click", () => post({ type: "undo" }));
-$("stop").addEventListener("click", () => post({ type: "stop" }));
-$("redo").addEventListener("click", () => post({ type: "redo" }));
-$("group").addEventListener("click", () => selection().length && post({ type: "group", ids: selection() }));
-$("ungroup").addEventListener("click", () => selection().length && post({ type: "ungroup", ids: selection() }));
-$("duplicate").addEventListener("click", () => duplicate());
-$("groupName").addEventListener("submit", () => {
-  const g = $("groupName");
+$2("delete").addEventListener("click", () => selection().length && post({ type: "delete", ids: selection() }));
+$2("floor").addEventListener("click", () => selection().length && post({ type: "floor", ids: selection() }));
+$2("undo").addEventListener("click", () => post({ type: "undo" }));
+$2("stop").addEventListener("click", () => post({ type: "stop" }));
+$2("redo").addEventListener("click", () => post({ type: "redo" }));
+$2("group").addEventListener("click", () => selection().length && post({ type: "group", ids: selection() }));
+$2("ungroup").addEventListener("click", () => selection().length && post({ type: "ungroup", ids: selection() }));
+$2("duplicate").addEventListener("click", () => duplicate());
+$2("groupName").addEventListener("submit", () => {
+  const g = $2("groupName");
   if (g.dataset.group) post({ type: "rename", group: g.dataset.group, name: g.value ?? "" });
 });
 function duplicate() {
@@ -2186,11 +2300,11 @@ function applyFields() {
   };
   post({ type: "transform", items: [{ id: o.id, transform: next }] });
 }
-$("apply").addEventListener("click", () => {
+$2("apply").addEventListener("click", () => {
   applyFields();
   applySeenFrom();
 });
-$("seenFrom").addEventListener("submit", () => {
+$2("seenFrom").addEventListener("submit", () => {
   applySeenFrom();
   document.activeElement?.blur();
 });
@@ -2305,18 +2419,18 @@ function findModel(s, file) {
   return s.library.models.find((m) => sameFile(m.file, file));
 }
 function renderModel(s, file) {
-  $("importBox").hidden = !file;
+  $2("importBox").hidden = !file;
   if (!file) return;
   const m = findModel(s, file);
-  $("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into, then press Refresh below: it asks REDcode again.";
-  const name = $("importName");
+  $2("pickedText").textContent = s.bake.project ? "" : "Open a REDcode project to import into, then press Refresh below: it asks REDcode again.";
+  const name = $2("importName");
   name.setAttribute("placeholder", propSlugOf(m?.name ?? file));
-  const go = $("importGo");
+  const go = $2("importGo");
   go.toggleAttribute("disabled", !s.bake.project || !!s.busy);
   setTip(go, s.bake.project ? ImportTitle : "Open a REDcode Project to receive the import");
 }
 var NoSceneTip = "Open a scene first: drops go into the open scene. On the Library tab, open one, or make one with New scene here.";
-var ImportTitle = $("importGo").getAttribute("title") ?? "";
+var ImportTitle = $2("importGo").getAttribute("title") ?? "";
 function setTip(el, text2) {
   if (el.hasAttribute("data-rn-title")) el.setAttribute("data-rn-title", text2);
   else if (el.getAttribute("title") !== text2) el.setAttribute("title", text2);
@@ -2334,35 +2448,35 @@ var bakeConfirm;
 function renderBake(s) {
   const b = s.bake;
   const n = s.scene.objects.length;
-  $("bakeWhatName").textContent = s.scene.file ? `Scene: ${s.scene.name}` : "No scene open";
-  $("bakeWhatName").title = s.scene.file ?? "";
-  $("bakeWhatCounts").textContent = s.scene.file ? holds(n, editCount(s).removals, false, editCount(s).doors) : "";
-  $("bakeInto").textContent = b.project ? `Into the REDcode project ${b.project.name}` : "";
+  $2("bakeWhatName").textContent = s.scene.file ? `Scene: ${s.scene.name}` : "No scene open";
+  $2("bakeWhatName").title = s.scene.file ?? "";
+  $2("bakeWhatCounts").textContent = s.scene.file ? holds(n, editCount(s).removals, false, editCount(s).doors) : "";
+  $2("bakeInto").textContent = b.project ? `Into the REDcode project ${b.project.name}` : "";
   renderProjects("bakeProjects", s);
   renderProjects("importProjects", s);
-  $("bakeInto").title = b.project?.dir ?? "";
-  $("bakeListPanel").setAttribute("title", b.project ? `Bakes for ${b.project.name}` : "Bakes in this project");
+  $2("bakeInto").title = b.project?.dir ?? "";
+  $2("bakeListPanel").setAttribute("title", b.project ? `Bakes for ${b.project.name}` : "Bakes in this project");
   const checks = b.checks.map((c) => `<div class="check ${c.tone}">${esc(c.text)}</div>`).join("");
-  if ($("bakeChecks").innerHTML !== checks) $("bakeChecks").innerHTML = checks;
+  if ($2("bakeChecks").innerHTML !== checks) $2("bakeChecks").innerHTML = checks;
   const when2 = (iso) => iso ? new Date(iso).toLocaleString() : "";
   const lines = [];
   if (b.current) lines.push(`Baked ${when2(b.current.date)}${b.current.objects === void 0 ? "" : `, ${bakeHolds(b.current)}`}.${b.stale ? " The scene changed since: bake again to bring it in." : ""}`);
   if (b.current?.library) lines.push(`This bake came from the Library's ${b.current.library.name} (version ${b.current.library.version}). Bake here makes it the project's own; to keep it the Library's, bake it on the Library tab and update it here.`);
   if (b.inGame) lines.push(`Its bake is in the game (${b.inGame}), so its previews stay off and nothing stands twice. Rebuild previews on the Scene tab brings them back to edit it.`);
-  $("bakeState").textContent = lines.join("\n");
-  $("bakeGo").toggleAttribute("disabled", b.checks.some((c) => c.tone === "error"));
+  $2("bakeState").textContent = lines.join("\n");
+  $2("bakeGo").toggleAttribute("disabled", b.checks.some((c) => c.tone === "error"));
   const last = b.last;
-  $("bakeDone").toggleAttribute("hidden", !last);
-  if (last) $("bakeFiles").textContent = [...last.files, ...last.warnings].join("\n");
+  $2("bakeDone").toggleAttribute("hidden", !last);
+  if (last) $2("bakeFiles").textContent = [...last.files, ...last.warnings].join("\n");
   const html = b.list.map((r) => {
     const end = bakeConfirm === r.slug ? `<span slot="end" class="confirm">Take it out?<button data-act="yes" data-id="${esc(r.slug)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${r.library?.latest && r.library.dir ? `<button class="update" data-act="update" data-id="${esc(r.library.dir)}" title="The Library's ${esc(r.library.name)} is at version ${r.library.latest}; this project has version ${r.library.version}. Copies the new version in">Update to v${r.library.latest}</button>` : ""}<span class="grouptag">${r.library ? `from ${esc(r.library.name)} v${r.library.version} \xB7 ` : ""}${r.objects === void 0 ? "" : bakeHolds(r, true)}</span><button class="act" data-act="trash" data-id="${esc(r.slug)}" title="Take this bake out of the project. Its scene stays">${TrashIcon}</button></span>`;
     return `<rn-item value="${esc(r.slug)}" title="${esc([r.file, when2(r.date)].filter(Boolean).join("\n"))}">${esc(r.name)}${end}</rn-item>`;
   }).join("");
-  if (html !== bakeHtml) $("bakeList").innerHTML = bakeHtml = html;
+  if (html !== bakeHtml) $2("bakeList").innerHTML = bakeHtml = html;
 }
-$("bakeGo").addEventListener("click", () => post({ type: "bake" }));
-$("bakeLook").addEventListener("click", () => post({ type: "bake.refresh" }));
-$("bakeList").addEventListener(
+$2("bakeGo").addEventListener("click", () => post({ type: "bake" }));
+$2("bakeLook").addEventListener("click", () => post({ type: "bake.refresh" }));
+$2("bakeList").addEventListener(
   "click",
   (e) => {
     const act = e.target.closest?.("[data-act]");
@@ -2402,90 +2516,90 @@ ${b.dir}`;
   return lines.join("\n");
 }
 function renderLibraryBake(s, b) {
-  $("lbakeRow").hidden = !b;
-  $("lbakeScenes").hidden = $("lbakeScenesHead").hidden = !b || !b.scenes.length;
-  $("lbakeAsk").hidden = !b || !lbakeAsking;
+  $2("lbakeRow").hidden = !b;
+  $2("lbakeScenes").hidden = $2("lbakeScenesHead").hidden = !b || !b.scenes.length;
+  $2("lbakeAsk").hidden = !b || !lbakeAsking;
   if (!b) {
     lbakeAsking = false;
     lbakeDropping = void 0;
     return;
   }
   const inIt = !!s.scene.file && b.scenes.some((x) => sameFile(x.file, s.scene.file));
-  $("lbakeAdd").textContent = inIt ? "Bake open scene again" : "Add open scene";
-  $("lbakeAdd").toggleAttribute("disabled", !s.scene.file || !!b.error);
-  $("lbakeRebake").toggleAttribute("disabled", !b.scenes.length || !!b.error);
-  $("lbakeInclude").toggleAttribute("disabled", !s.bake.project || !b.scenes.length || !!b.error);
-  $("lbakeInclude").textContent = b.inProject !== void 0 && b.inProject < b.version ? `Update in project to v${b.version}` : "Include in project";
+  $2("lbakeAdd").textContent = inIt ? "Bake open scene again" : "Add open scene";
+  $2("lbakeAdd").toggleAttribute("disabled", !s.scene.file || !!b.error);
+  $2("lbakeRebake").toggleAttribute("disabled", !b.scenes.length || !!b.error);
+  $2("lbakeInclude").toggleAttribute("disabled", !s.bake.project || !b.scenes.length || !!b.error);
+  $2("lbakeInclude").textContent = b.inProject !== void 0 && b.inProject < b.version ? `Update in project to v${b.version}` : "Include in project";
   const html = b.scenes.map((x) => {
     const flags = `${x.stale ? '<span class="tag warn">changed</span>' : ""}${x.missing ? '<span class="tag warn">missing</span>' : ""}`;
     const end = lbakeDropping === x.slug ? `<span slot="end" class="confirm">Take it out of the bake?<button data-act="yes" data-id="${esc(x.slug)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end"><button class="act" data-act="trash" data-id="${esc(x.slug)}" title="Take this scene out of the bake. The scene stays">${TrashIcon}</button></span>`;
     return `<rn-item value="${esc(x.slug)}" title="${esc(x.file)}">${esc(x.name)}${flags}${end}</rn-item>`;
   }).join("");
-  if (html !== lbakeHtml) $("lbakeScenes").innerHTML = lbakeHtml = html;
+  if (html !== lbakeHtml) $2("lbakeScenes").innerHTML = lbakeHtml = html;
 }
 var renameTo;
 function renderLibrary(s) {
-  const name = $("sceneName");
+  const name = $2("sceneName");
   if (renameTo && renameTo.file !== s.scene.file) renameTo = void 0;
   if (document.activeElement?.id !== "sceneName" && !renameTo) name.value = s.scene.name;
-  $("renameAsk").hidden = !renameTo;
+  $2("renameAsk").hidden = !renameTo;
   if (renameTo) {
     const baked = s.bake.current || s.bake.inGame ? " Its bake keeps the old name: bake again and take the old bake out, or both stand in the world." : "";
-    $("renameText").textContent = `Rename ${s.scene.name} to ${renameTo.name}? Its file is renamed too.${baked}`;
+    $2("renameText").textContent = `Rename ${s.scene.name} to ${renameTo.name}? Its file is renamed too.${baked}`;
   }
   const where = whereLabel(s, s.scene.place, s.scene.folder);
   const noScene = !s.scene.file;
-  $("sceneWhere").textContent = noScene ? "No scene is open. Open one or make one on the Library tab." : where ? `In ${where}. Saved after every change.` : `In ${s.scene.file}. Saved after every change.`;
-  for (const id of ["sceneName", "saveScene", "saveAsScene", "closeScene", "saveAsHere"]) $(id).toggleAttribute("disabled", noScene);
-  $("sceneWhere").title = s.scene.file ?? "";
+  $2("sceneWhere").textContent = noScene ? "No scene is open. Open one or make one on the Library tab." : where ? `In ${where}. Saved after every change.` : `In ${s.scene.file}. Saved after every change.`;
+  for (const id of ["sceneName", "saveScene", "saveAsScene", "closeScene", "saveAsHere"]) $2(id).toggleAttribute("disabled", noScene);
+  $2("sceneWhere").title = s.scene.file ?? "";
   const root = s.library.root;
-  $("libraryInfo").textContent = root ? `Library: ${root}` : `No Library folder yet. Make one at ${s.library.suggested}, or pick another folder in Settings. Scenes can stay in the REDcode project or on This PC meanwhile.`;
-  $("libraryMakeRow").hidden = !!root;
-  $("libraryMake").title = s.library.suggested;
+  $2("libraryInfo").textContent = root ? `Library: ${root}` : `No Library folder yet. Make one at ${s.library.suggested}, or pick another folder in Settings. Scenes can stay in the REDcode project or on This PC meanwhile.`;
+  $2("libraryMakeRow").hidden = !!root;
+  $2("libraryMake").title = s.library.suggested;
   if (picked?.kind === "scene" && !findScene(s, picked.file)) picked = void 0;
   if (picked?.kind === "bake" && !findBake(s, picked.dir)) picked = void 0;
   if (picked?.kind === "model" && !findModel(s, picked.file) && !typedModel) picked = void 0;
-  $("shelves").innerHTML = libraryRows(s);
+  $2("shelves").innerHTML = libraryRows(s);
   renderLibraryFold(s);
   const sc = picked?.kind === "scene" ? findScene(s, picked.file) : void 0;
   const lb = picked?.kind === "bake" ? findBake(s, picked.dir) : void 0;
   const open = !!sc && sameFile(sc.file, s.scene.file ?? "");
   const on = !!sc && s.library.on.some((f) => sameFile(f, sc.file));
   const panelTitle = lb ? "Selected Bake" : picked?.kind === "folder" ? "Selected Folder" : picked?.kind === "model" ? "Selected Asset" : "Selected Scene";
-  if ($("libraryPanel").getAttribute("title") !== panelTitle) $("libraryPanel").setAttribute("title", panelTitle);
-  $("pickedName").hidden = !sc;
-  if (sc) $("pickedName").textContent = sc.name;
+  if ($2("libraryPanel").getAttribute("title") !== panelTitle) $2("libraryPanel").setAttribute("title", panelTitle);
+  $2("pickedName").hidden = !sc;
+  if (sc) $2("pickedName").textContent = sc.name;
   if (sc)
-    $("pickedText").textContent = `${open ? "Opened\n" : on ? "Shown in the world\n" : ""}${whereLabel(s, sc.place, sc.folder)}
+    $2("pickedText").textContent = `${open ? "Opened\n" : on ? "Shown in the world\n" : ""}${whereLabel(s, sc.place, sc.folder)}
 ${sc.error ? `Cannot be read: ${sc.error}` : `${open ? holds(s.scene.objects.length, editCount(s).removals, false, editCount(s).doors) : holds(sc.objects, sc.removals, false, sc.doors)}, changed ${when(sc.changed)}`}
 ${sc.file}`;
-  else if (picked?.kind === "folder") $("pickedText").textContent = `Folder: ${whereLabel(s, picked.place, picked.folder)}`;
-  else if (lb) $("pickedText").textContent = bakeText(s, lb);
+  else if (picked?.kind === "folder") $2("pickedText").textContent = `Folder: ${whereLabel(s, picked.place, picked.folder)}`;
+  else if (lb) $2("pickedText").textContent = bakeText(s, lb);
   else if (picked?.kind === "model") ;
-  else $("pickedText").textContent = "Pick a scene to open or show it, or a folder for a new scene. A double-click opens a scene.";
-  $("pickedOpen").toggleAttribute("disabled", !sc || open || !!sc.error);
-  $("pickedClose").toggleAttribute("disabled", !open);
-  $("pickedOn").toggleAttribute("disabled", !sc || open || !!sc.error);
-  $("pickedOn").textContent = on ? "Hide from world" : "Show in world";
-  for (const id of ["pickedOpen", "pickedClose", "pickedOn"]) $(id).hidden = !!lb || picked?.kind === "model";
+  else $2("pickedText").textContent = "Pick a scene to open or show it, or a folder for a new scene. A double-click opens a scene.";
+  $2("pickedOpen").toggleAttribute("disabled", !sc || open || !!sc.error);
+  $2("pickedClose").toggleAttribute("disabled", !open);
+  $2("pickedOn").toggleAttribute("disabled", !sc || open || !!sc.error);
+  $2("pickedOn").textContent = on ? "Hide from world" : "Show in world";
+  for (const id of ["pickedOpen", "pickedClose", "pickedOn"]) $2(id).hidden = !!lb || picked?.kind === "model";
   renderModel(s, picked?.kind === "model" ? picked.file : void 0);
-  $("pickedBake").hidden = !sc || !root;
-  $("pickedBake").toggleAttribute("disabled", !sc || !!sc.error || !sc.objects && !open);
+  $2("pickedBake").hidden = !sc || !root;
+  $2("pickedBake").toggleAttribute("disabled", !sc || !!sc.error || !sc.objects && !open);
   renderLibraryBake(s, lb);
-  $("pickedDelete").hidden = !sc;
-  $("pickedDelete").toggleAttribute("disabled", !!s.busy);
+  $2("pickedDelete").hidden = !sc;
+  $2("pickedDelete").toggleAttribute("disabled", !!s.busy);
   const t = target(s);
-  $("newWhere").textContent = `In ${whereLabel(s, t.place, t.folder)}`;
-  $("createScene").hidden = saveAsAsked;
-  $("createFolder").hidden = saveAsAsked;
-  $("createFolder").toggleAttribute("disabled", t.place !== "library");
-  $("createFolder").title = t.place === "library" ? "A folder inside this one" : "Folders are made in the Library";
-  const rootField = $("libraryRoot");
+  $2("newWhere").textContent = `In ${whereLabel(s, t.place, t.folder)}`;
+  $2("createScene").hidden = saveAsAsked;
+  $2("createFolder").hidden = saveAsAsked;
+  $2("createFolder").toggleAttribute("disabled", t.place !== "library");
+  $2("createFolder").title = t.place === "library" ? "A folder inside this one" : "Folders are made in the Library";
+  const rootField = $2("libraryRoot");
   if (document.activeElement?.id !== "libraryRoot") rootField.value = root ?? "";
   rootField.setAttribute("placeholder", s.library.suggested);
 }
 var mainTabs = () => document.getElementById("mainTabs");
-var newName = () => $("newName");
+var newName = () => $2("newName");
 function toLibrary(name, asCopy = false) {
   saveAsAsked = asCopy;
   mainTabs().select?.(TabLabels.library);
@@ -2500,8 +2614,8 @@ function leaveSaveAs() {
   saveAsAsked = false;
   newName().value = "";
 }
-$("mainTabs").addEventListener("change", (e) => {
-  if (e.target !== $("mainTabs")) return;
+$2("mainTabs").addEventListener("change", (e) => {
+  if (e.target !== $2("mainTabs")) return;
   const label = e.detail.label;
   if (label === "Library") {
     post({ type: "library.refresh" });
@@ -2514,7 +2628,7 @@ $("mainTabs").addEventListener("change", (e) => {
   if (label === "Bake") post({ type: "bake.refresh" });
   if (label === "World") post({ type: "world.refresh" });
 });
-$("shelves").addEventListener(
+$2("shelves").addEventListener(
   "click",
   (e) => {
     const fold = e.target.closest?.(".fold");
@@ -2538,7 +2652,7 @@ var ExpandIcon = `<svg viewBox="0 0 16 16"><path d="M4.5 5.5L8 2l3.5 3.5M4.5 10.
 function renderLibraryFold(s) {
   const keys = folderKeys(s);
   const allClosed = keys.length > 0 && keys.every((k) => closedFolders.has(k));
-  const b = $("libraryFold");
+  const b = $2("libraryFold");
   const html = allClosed ? ExpandIcon : CollapseIcon;
   if (b.dataset.shows !== (allClosed ? "expand" : "collapse")) {
     b.innerHTML = html;
@@ -2547,18 +2661,18 @@ function renderLibraryFold(s) {
   b.title = allClosed ? "Expand all: every folder of the tree open" : "Collapse all: every folder of the tree closed, the places at the top";
   b.toggleAttribute("disabled", !keys.length);
 }
-$("messageClose").addEventListener("click", () => {
-  $("message").textContent = "";
-  $("message").className = "message";
+$2("messageClose").addEventListener("click", () => {
+  $2("message").textContent = "";
+  $2("message").className = "message";
 });
-$("libraryFold").addEventListener("click", () => {
+$2("libraryFold").addEventListener("click", () => {
   if (!state) return;
   const keys = folderKeys(state);
   if (keys.every((k) => closedFolders.has(k))) closedFolders.clear();
   else for (const k of keys) closedFolders.add(k);
   render(state);
 });
-$("shelves").addEventListener("select", (e) => {
+$2("shelves").addEventListener("select", (e) => {
   const value = e.detail.value;
   lbakeAsking = false;
   if (libraryOut) mainTabs().select?.(TabLabels.library);
@@ -2576,7 +2690,7 @@ $("shelves").addEventListener("select", (e) => {
   if (state) render(state);
 });
 var lastRow = { value: "", at: 0 };
-$("shelves").addEventListener(
+$2("shelves").addEventListener(
   "click",
   (e) => {
     const value = e.target.closest?.("rn-item")?.getAttribute("value") ?? "";
@@ -2586,21 +2700,21 @@ $("shelves").addEventListener(
   },
   true
 );
-$("pickedClose").addEventListener("click", () => post({ type: "scene.close" }));
-$("closeScene").addEventListener("click", () => post({ type: "scene.close" }));
-$("pickedOpen").addEventListener("click", () => picked?.kind === "scene" && post({ type: "scene.open", file: picked.file }));
+$2("pickedClose").addEventListener("click", () => post({ type: "scene.close" }));
+$2("closeScene").addEventListener("click", () => post({ type: "scene.close" }));
+$2("pickedOpen").addEventListener("click", () => picked?.kind === "scene" && post({ type: "scene.open", file: picked.file }));
 var lastShow = 0;
-$("pickedOn").addEventListener("click", () => {
+$2("pickedOn").addEventListener("click", () => {
   if (picked?.kind !== "scene" || !state || performance.now() - lastShow < 600) return;
   lastShow = performance.now();
   const file = picked.file;
   post({ type: "scene.on", file, on: !state.library.on.some((f) => sameFile(f, file)) });
 });
-$("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
+$2("libraryRefresh").addEventListener("click", () => post({ type: "library.refresh" }));
 ui.onAppKey((shown, panels) => {
   if (panels) document.body.classList.toggle("panelsHidden", !shown);
 });
-$("pickedDelete").addEventListener("click", async () => {
+$2("pickedDelete").addEventListener("click", async () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);
   if (!sc) return;
@@ -2618,10 +2732,10 @@ ${first}Its file goes to Windows' Recycle Bin, where it can be put back. Bakes m
   if (yes) post({ type: "scene.delete", file });
 });
 function askModal(q) {
-  const modal = $("modal");
-  $("modalTitle").textContent = q.title;
-  $("modalText").textContent = q.text;
-  $("modalYes").textContent = q.yes;
+  const modal = $2("modal");
+  $2("modalTitle").textContent = q.title;
+  $2("modalText").textContent = q.text;
+  $2("modalYes").textContent = q.yes;
   modal.hidden = false;
   holdEscape("modal", true);
   document.activeElement?.blur?.();
@@ -2629,8 +2743,8 @@ function askModal(q) {
     const done = (answer) => {
       modal.hidden = true;
       holdEscape("modal", false);
-      $("modalYes").removeEventListener("click", onYes);
-      $("modalNo").removeEventListener("click", onNo);
+      $2("modalYes").removeEventListener("click", onYes);
+      $2("modalNo").removeEventListener("click", onNo);
       modal.removeEventListener("pointerdown", onBeside);
       window.removeEventListener("keydown", onKey, true);
       resolve(answer);
@@ -2645,13 +2759,13 @@ function askModal(q) {
       e.preventDefault();
       if (e.key === "Escape") done(false);
     };
-    $("modalYes").addEventListener("click", onYes);
-    $("modalNo").addEventListener("click", onNo);
+    $2("modalYes").addEventListener("click", onYes);
+    $2("modalNo").addEventListener("click", onNo);
     modal.addEventListener("pointerdown", onBeside);
     window.addEventListener("keydown", onKey, true);
   });
 }
-$("pickedBake").addEventListener("click", () => {
+$2("pickedBake").addEventListener("click", () => {
   if (!state || picked?.kind !== "scene") return;
   const sc = findScene(state, picked.file);
   if (!sc) return;
@@ -2661,40 +2775,40 @@ $("pickedBake").addEventListener("click", () => {
 var typedModel = false;
 var Collisions = ["physical", "box", "none"];
 var collision = "physical";
-$("importCollision").addEventListener("change", (e) => {
+$2("importCollision").addEventListener("change", (e) => {
   collision = Collisions[e.detail.index] ?? "physical";
 });
 function pickTyped() {
-  const file = ($("importPath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
+  const file = ($2("importPath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
   if (!file) return;
   typedModel = true;
   picked = { kind: "model", file };
   if (state) render(state);
 }
-$("importPathGo").addEventListener("click", pickTyped);
-$("importPath").addEventListener("submit", pickTyped);
-$("importGo").addEventListener("click", () => {
+$2("importPathGo").addEventListener("click", pickTyped);
+$2("importPath").addEventListener("submit", pickTyped);
+$2("importGo").addEventListener("click", () => {
   if (picked?.kind !== "model") return;
-  const height = Number(($("importHeight").value ?? "").replace(",", "."));
-  post({ type: "import", file: picked.file, name: ($("importName").value ?? "").trim() || void 0, height: height > 0 ? height : void 0, collision });
+  const height = Number(($2("importHeight").value ?? "").replace(",", "."));
+  post({ type: "import", file: picked.file, name: ($2("importName").value ?? "").trim() || void 0, height: height > 0 ? height : void 0, collision });
 });
-$("lbakeInclude").addEventListener("click", () => picked?.kind === "bake" && post({ type: "lbake.include", dir: picked.dir }));
-$("lbakeAdd").addEventListener("click", () => picked?.kind === "bake" && state?.scene.file && post({ type: "lbake.add", dir: picked.dir, file: state.scene.file }));
-$("lbakeRebake").addEventListener("click", () => picked?.kind === "bake" && post({ type: "lbake.rebake", dir: picked.dir }));
-$("lbakeDelete").addEventListener("click", () => {
+$2("lbakeInclude").addEventListener("click", () => picked?.kind === "bake" && post({ type: "lbake.include", dir: picked.dir }));
+$2("lbakeAdd").addEventListener("click", () => picked?.kind === "bake" && state?.scene.file && post({ type: "lbake.add", dir: picked.dir, file: state.scene.file }));
+$2("lbakeRebake").addEventListener("click", () => picked?.kind === "bake" && post({ type: "lbake.rebake", dir: picked.dir }));
+$2("lbakeDelete").addEventListener("click", () => {
   lbakeAsking = true;
   if (state) render(state);
 });
-$("lbakeNo").addEventListener("click", () => {
+$2("lbakeNo").addEventListener("click", () => {
   lbakeAsking = false;
   if (state) render(state);
 });
-$("lbakeYes").addEventListener("click", () => {
+$2("lbakeYes").addEventListener("click", () => {
   lbakeAsking = false;
   if (picked?.kind === "bake") post({ type: "lbake.delete", dir: picked.dir });
   if (state) render(state);
 });
-$("lbakeScenes").addEventListener(
+$2("lbakeScenes").addEventListener(
   "click",
   (e) => {
     const act = e.target.closest?.("[data-act]");
@@ -2710,19 +2824,19 @@ $("lbakeScenes").addEventListener(
   },
   true
 );
-$("libraryMake").addEventListener("click", () => state && post({ type: "library.root", root: state.library.suggested }));
-$("setLibrary").addEventListener("click", () => {
+$2("libraryMake").addEventListener("click", () => state && post({ type: "library.root", root: state.library.suggested }));
+$2("setLibrary").addEventListener("click", () => {
   if (!state) return;
-  post({ type: "library.root", root: $("libraryRoot").value?.trim() || state.library.suggested });
+  post({ type: "library.root", root: $2("libraryRoot").value?.trim() || state.library.suggested });
 });
-$("createScene").addEventListener("click", () => {
+$2("createScene").addEventListener("click", () => {
   if (!state) return;
   const name = newName().value?.trim();
   if (!name) return status("Type a name for the new scene first.");
   post({ type: "scene.new", name, ...target(state) });
   newName().value = "";
 });
-$("saveAsHere").addEventListener("click", () => {
+$2("saveAsHere").addEventListener("click", () => {
   if (!state) return;
   const name = newName().value?.trim();
   if (!name) return status("Type a name for the copy first.");
@@ -2730,7 +2844,7 @@ $("saveAsHere").addEventListener("click", () => {
   newName().value = "";
   saveAsAsked = false;
 });
-$("createFolder").addEventListener("click", () => {
+$2("createFolder").addEventListener("click", () => {
   if (!state) return;
   const name = newName().value?.trim();
   const t = target(state);
@@ -2739,35 +2853,35 @@ $("createFolder").addEventListener("click", () => {
   post({ type: "library.folder", folder: t.folder, name });
   newName().value = "";
 });
-$("sceneName").addEventListener("submit", () => {
+$2("sceneName").addEventListener("submit", () => {
   if (!state?.scene.file) return;
-  const name = ($("sceneName").value ?? "").trim();
+  const name = ($2("sceneName").value ?? "").trim();
   renameTo = name && name !== state.scene.name ? { file: state.scene.file, name } : void 0;
   document.activeElement?.blur();
   render(state);
 });
-$("sceneName").addEventListener("input", () => {
+$2("sceneName").addEventListener("input", () => {
   if (!renameTo) return;
   renameTo = void 0;
   if (state) render(state);
 });
-$("renameYes").addEventListener("click", () => {
+$2("renameYes").addEventListener("click", () => {
   if (!renameTo) return;
   post({ type: "scene.rename", name: renameTo.name });
   renameTo = void 0;
   if (state) render(state);
 });
-$("renameNo").addEventListener("click", () => {
+$2("renameNo").addEventListener("click", () => {
   renameTo = void 0;
   if (state) render(state);
 });
-$("saveScene").addEventListener("click", () => post({ type: "scene.save" }));
-$("saveAsScene").addEventListener("click", () => state && toLibrary(`${state.scene.name} copy`, true));
-$("newScene").addEventListener("click", () => {
+$2("saveScene").addEventListener("click", () => post({ type: "scene.save" }));
+$2("saveAsScene").addEventListener("click", () => state && toLibrary(`${state.scene.name} copy`, true));
+$2("newScene").addEventListener("click", () => {
   leaveSaveAs();
   toLibrary("");
 });
-$("openScene").addEventListener("click", () => mainTabs().select?.(TabLabels.library));
+$2("openScene").addEventListener("click", () => mainTabs().select?.(TabLabels.library));
 var drawerOpen = false;
 var peekAsked = "";
 var confirming;
@@ -2787,8 +2901,8 @@ function renderDrawer(s) {
     pendingGo = void 0;
     goToObject(s, id);
   }
-  $("drawer").classList.toggle("open", drawerOpen);
-  $("drawerIn").hidden = !(objectsOut && drawerScene === "open");
+  $2("drawer").classList.toggle("open", drawerOpen);
+  $2("drawerIn").hidden = !(objectsOut && drawerScene === "open");
   if (!drawerOpen) return;
   const file = drawerFile(s);
   const isOpen = sameFile(file, s.scene.file ?? "");
@@ -2799,15 +2913,15 @@ function renderDrawer(s) {
     post({ type: "scene.peek", file });
   }
   const shown = isOpen ? s.scene : peeked;
-  $("drawerTitle").textContent = shown ? `Objects: ${shown.name}` : "Objects";
-  $("drawerTitle").title = file;
+  $2("drawerTitle").textContent = shown ? `Objects: ${shown.name}` : "Objects";
+  $2("drawerTitle").title = file;
   if (!shown) {
-    $("drawerInfo").textContent = "Reading the scene...";
-    $("drawerList").innerHTML = drawerHtml = "";
+    $2("drawerInfo").textContent = "Reading the scene...";
+    $2("drawerList").innerHTML = drawerHtml = "";
     return;
   }
   const n = shown.objects.length;
-  $("drawerInfo").textContent = `${n} object${n === 1 ? "" : "s"}. ${isOpen ? "Two clicks fly the camera to an object and select it." : "Not the open scene: two clicks open it and fly there. A delete here has no Undo."}`;
+  $2("drawerInfo").textContent = `${n} object${n === 1 ? "" : "s"}. ${isOpen ? "Two clicks fly the camera to an object and select it." : "Not the open scene: two clicks open it and fly there. A delete here has no Undo."}`;
   const groupName = (id) => shown.groups.find((g) => g.id === id)?.name;
   const html = shown.objects.map((o) => {
     const end = confirming === o.id ? `<span slot="end" class="confirm">${isOpen ? "Delete?" : "Delete for good?"}<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${o.group ? `<span class="grouptag">${esc(groupName(o.group) ?? "")}</span>` : ""}${o.resource || o.record ? `<button class="icon" data-act="eye" data-id="${esc(o.id)}" aria-pressed="${objectPreview && objectLike?.id === o.id}" title="Its preview beside this drawer, with Drop a copy">${EyeIcon}</button>` : ""}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
@@ -2815,13 +2929,13 @@ function renderDrawer(s) {
     return `<rn-item value="${esc(o.id)}" title="${esc(`${o.resource}
 ${x}, ${y}, ${z}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
   }).join("");
-  if (html !== drawerHtml) $("drawerList").innerHTML = drawerHtml = html;
+  if (html !== drawerHtml) $2("drawerList").innerHTML = drawerHtml = html;
 }
 function goToObject(s, id) {
   const o = s.scene.objects.find((x) => x.id === id);
   if (!o) return;
   if (s.world === "ready") {
-    const edit = $("edit");
+    const edit = $2("edit");
     if (!edit.checked) {
       edit.checked = true;
       viewport.setEdit(true);
@@ -2830,7 +2944,7 @@ function goToObject(s, id) {
   }
   post({ type: "scene.goTo", id });
 }
-$("pickedObjects").addEventListener("click", () => {
+$2("pickedObjects").addEventListener("click", () => {
   const same = drawerOpen && drawerScene === "picked";
   drawerScene = "picked";
   openLeft(same ? "none" : "objects");
@@ -2838,12 +2952,12 @@ $("pickedObjects").addEventListener("click", () => {
   confirming = void 0;
   if (state) render(state);
 });
-$("drawerClose").addEventListener("click", () => {
+$2("drawerClose").addEventListener("click", () => {
   drawerOpen = false;
   objectPreview = false;
   if (state) render(state);
 });
-$("drawerList").addEventListener(
+$2("drawerList").addEventListener(
   "click",
   (e) => {
     if (!state) return;
@@ -2921,16 +3035,16 @@ function renderWorld(s) {
     pickWaitFrom = void 0;
     viewport.setWorking(void 0);
   }
-  for (const [id, k] of KindToggles) $(id).checked = wo.kinds.includes(k);
+  for (const [id, k] of KindToggles) $2(id).checked = wo.kinds.includes(k);
   const n = wo.things.length;
   const what = s.world !== "ready" ? "Load a save: the doors near V are listed here." : wo.status === "looking" ? "Looking for the doors near V..." : !wo.kinds.length ? "Switch a kind on to pick the game's own objects." : `${n} near V, within 30 m${n ? ", nearest first" : ""}. With Edit on, a click on one in the world picks it.`;
-  $("worldInfo").textContent = [wo.note ?? "", what].filter(Boolean).join("\n");
+  $2("worldInfo").textContent = [wo.note ?? "", what].filter(Boolean).join("\n");
   const picked2 = wo.picked;
   const rows = wo.things.map((t) => {
     const end = [t.removedBy ? '<span class="tag warn">removed</span>' : "", t.stateBy ? '<span class="tag">kept</span>' : "", esc(doorText(t.door)), t.distance !== void 0 ? `${t.distance.toFixed(1)} m` : ""].filter(Boolean).join(" ");
     return `<rn-item value="${esc(t.key)}" title="${esc([t.resource, t.appearance].filter(Boolean).join("\n"))}"${picked2?.key === t.key ? " selected" : ""}>${esc(t.label)}<span slot="end">${end}</span></rn-item>`;
   }).join("");
-  if (rows !== worldHtml) $("worldList").innerHTML = worldHtml = rows;
+  if (rows !== worldHtml) $2("worldList").innerHTML = worldHtml = rows;
   if (picked2?.key !== lastPickedKey) {
     lastPickedKey = picked2?.key;
     if (picked2 && performance.now() - worldClickAt < 5e3) {
@@ -2940,21 +3054,21 @@ function renderWorld(s) {
   }
   if (!picked2) {
     previewWorld = false;
-    $("worldPicked").textContent = "Nothing picked. With Edit on, click a door, or pick one in the list.";
-    $("worldWarnings").hidden = true;
-    $("worldRemove").setAttribute("disabled", "");
-    $("worldRemove").hidden = false;
-    $("worldRestore").hidden = true;
-    for (const id of DoorButtons) $(id).hidden = true;
-    $("worldGo").setAttribute("disabled", "");
-    $("worldRedcode").hidden = true;
+    $2("worldPicked").textContent = "Nothing picked. With Edit on, click a door, or pick one in the list.";
+    $2("worldWarnings").hidden = true;
+    $2("worldRemove").setAttribute("disabled", "");
+    $2("worldRemove").hidden = false;
+    $2("worldRestore").hidden = true;
+    for (const id of DoorButtons) $2(id).hidden = true;
+    $2("worldGo").setAttribute("disabled", "");
+    $2("worldRedcode").hidden = true;
     return;
   }
   const node = picked2.node;
   const d = picked2.door;
   const kept = picked2.stateBy ? s.scene.worldEdits.find((e) => e.id === picked2.stateBy) : void 0;
   const where = node ? `${node.type}, entry ${node.entry} (node ${node.node}) in ${node.sector ? shortName(node.sector) : node.sectorHash}` : "";
-  $("worldPicked").textContent = [
+  $2("worldPicked").textContent = [
     picked2.label,
     picked2.resource ?? "",
     picked2.appearance ? `appearance ${picked2.appearance}` : "",
@@ -2968,27 +3082,27 @@ function renderWorld(s) {
     picked2.removedBy ? `Removed by this scene (${picked2.removedBy}).` : "",
     kept ? `Kept ${doorStateText(kept.door)} by this scene (${kept.id}).` : ""
   ].filter(Boolean).join("\n");
-  $("worldWarnings").textContent = picked2.warnings.join("\n");
-  $("worldWarnings").hidden = !picked2.warnings.length;
+  $2("worldWarnings").textContent = picked2.warnings.join("\n");
+  $2("worldWarnings").hidden = !picked2.warnings.length;
   const removed = !!picked2.removedBy;
-  $("worldRemove").hidden = removed;
-  $("worldRemove").toggleAttribute("disabled", removed || !s.scene.file || wo.status === "unavailable" || !node && !!picked2.note && !picked2.note.startsWith("Looking"));
-  $("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
-  $("worldRestore").hidden = !removed;
+  $2("worldRemove").hidden = removed;
+  $2("worldRemove").toggleAttribute("disabled", removed || !s.scene.file || wo.status === "unavailable" || !node && !!picked2.note && !picked2.note.startsWith("Looking"));
+  $2("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
+  $2("worldRestore").hidden = !removed;
   const canSet = picked2.what === "door" && !!d && (d.open !== void 0 || d.locked !== void 0) && !removed;
   const off = !s.scene.file || s.world !== "ready" || !node && !!picked2.note && !picked2.note.startsWith("Looking");
   const want = kept?.door ?? {};
-  for (const id of DoorButtons) $(id).hidden = !canSet;
-  $("doorOpen").toggleAttribute("disabled", off || want.open === true && d?.open === true);
-  $("doorClose").toggleAttribute("disabled", off || want.open === false && d?.open === false);
+  for (const id of DoorButtons) $2(id).hidden = !canSet;
+  $2("doorOpen").toggleAttribute("disabled", off || want.open === true && d?.open === true);
+  $2("doorClose").toggleAttribute("disabled", off || want.open === false && d?.open === false);
   const locked = want.locked ?? d?.locked ?? false;
-  $("doorLock").textContent = locked ? "Unlock" : "Lock";
-  $("doorLock").title = locked ? "Unlock the door, and keep it unlocked while this scene is open" : "Lock the door, and keep it locked while this scene is open";
-  $("doorLock").toggleAttribute("disabled", off || d?.locked === void 0);
-  $("doorRestore").hidden = !canSet || !kept;
-  for (const id of ["doorOpen", "doorClose", "doorLock"]) if (!s.scene.file) $(id).title = "Open a scene first: a door's state is kept in the open scene";
-  $("worldGo").toggleAttribute("disabled", s.world !== "ready");
-  $("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
+  $2("doorLock").textContent = locked ? "Unlock" : "Lock";
+  $2("doorLock").title = locked ? "Unlock the door, and keep it unlocked while this scene is open" : "Lock the door, and keep it locked while this scene is open";
+  $2("doorLock").toggleAttribute("disabled", off || d?.locked === void 0);
+  $2("doorRestore").hidden = !canSet || !kept;
+  for (const id of ["doorOpen", "doorClose", "doorLock"]) if (!s.scene.file) $2(id).title = "Open a scene first: a door's state is kept in the open scene";
+  $2("worldGo").toggleAttribute("disabled", s.world !== "ready");
+  $2("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
 }
 function redcodePlace(s) {
   const picked2 = s.worldObjects.picked;
@@ -2999,9 +3113,9 @@ function redcodePlace(s) {
 }
 function renderEdits(s) {
   const edits = s.scene.worldEdits;
-  $("editsTitle").hidden = $("worldEdits").hidden = !edits.length;
+  $2("editsTitle").hidden = $2("worldEdits").hidden = !edits.length;
   const c = editCount(s);
-  $("editsTitle").textContent = `World edits, while this scene is open: ${[c.removals ? `${c.removals} of the game's own objects removed` : "", c.doors ? `${c.doors} door${c.doors === 1 ? "" : "s"} kept as set` : ""].filter(Boolean).join(", ")}`;
+  $2("editsTitle").textContent = `World edits, while this scene is open: ${[c.removals ? `${c.removals} of the game's own objects removed` : "", c.doors ? `${c.doors} door${c.doors === 1 ? "" : "s"} kept as set` : ""].filter(Boolean).join(", ")}`;
   const html = edits.map((e) => {
     const door = e.action === "door";
     const end = door ? `<span class="tag">${esc(doorStateText(e.door))}</span> ` : "";
@@ -3009,11 +3123,11 @@ function renderEdits(s) {
     return `<rn-item value="${esc(e.id)}" title="${esc(`${e.node.sector || e.node.sectorHash}, entry ${e.node.entry}${e.ref ? `
 ${e.ref}` : ""}`)}">${esc(e.label)}<span slot="end">${end}<button data-restore="${esc(e.id)}" title="${tip}">Restore</button></span></rn-item>`;
   }).join("");
-  if (html !== editsHtml) $("worldEdits").innerHTML = editsHtml = html;
+  if (html !== editsHtml) $2("worldEdits").innerHTML = editsHtml = html;
 }
 function flyToThing(t) {
   if (!state || state.world !== "ready" || state.settings.editorCamera === false) return;
-  const edit = $("edit");
+  const edit = $2("edit");
   if (!edit.checked) {
     edit.checked = true;
     viewport.setEdit(true);
@@ -3022,7 +3136,7 @@ function flyToThing(t) {
   viewport.flyTo(box);
 }
 for (const [id, k] of KindToggles) {
-  $(id).addEventListener("change", (e) => {
+  $2(id).addEventListener("change", (e) => {
     if (!state) return;
     const on = !!e.detail.checked;
     const kinds = new Set(state.worldObjects.kinds);
@@ -3031,42 +3145,42 @@ for (const [id, k] of KindToggles) {
     post({ type: "world.kinds", kinds: KindToggles.map(([, x]) => x).filter((x) => kinds.has(x)) });
   });
 }
-$("worldRefresh").addEventListener("click", () => post({ type: "world.refresh" }));
-$("worldList").addEventListener("select", (e) => {
+$2("worldRefresh").addEventListener("click", () => post({ type: "world.refresh" }));
+$2("worldList").addEventListener("select", (e) => {
   const key = e.detail.value;
   const t = state?.worldObjects.things.find((x) => x.key === key);
   if (!t) return;
   post({ type: "world.select", key });
   flyToThing(t);
 });
-$("worldList").addEventListener("mouseover", (e) => {
+$2("worldList").addEventListener("mouseover", (e) => {
   const key = e.target.closest?.("rn-item")?.getAttribute("value") ?? null;
   if (key === hoverKey) return;
   hoverKey = key;
   post({ type: "world.hover", key });
 });
-$("worldList").addEventListener("mouseleave", () => {
+$2("worldList").addEventListener("mouseleave", () => {
   if (hoverKey === null) return;
   hoverKey = null;
   post({ type: "world.hover", key: null });
 });
-$("worldRemove").addEventListener("click", () => post({ type: "world.remove" }));
-$("doorOpen").addEventListener("click", () => post({ type: "world.door", act: "open" }));
-$("doorClose").addEventListener("click", () => post({ type: "world.door", act: "close" }));
-$("doorLock").addEventListener("click", () => post({ type: "world.door", act: $("doorLock").textContent === "Unlock" ? "unlock" : "lock" }));
-$("doorRestore").addEventListener("click", () => {
+$2("worldRemove").addEventListener("click", () => post({ type: "world.remove" }));
+$2("doorOpen").addEventListener("click", () => post({ type: "world.door", act: "open" }));
+$2("doorClose").addEventListener("click", () => post({ type: "world.door", act: "close" }));
+$2("doorLock").addEventListener("click", () => post({ type: "world.door", act: $2("doorLock").textContent === "Unlock" ? "unlock" : "lock" }));
+$2("doorRestore").addEventListener("click", () => {
   const id = state?.worldObjects.picked?.stateBy;
   if (id) post({ type: "world.restore", id });
 });
-$("worldRestore").addEventListener("click", () => {
+$2("worldRestore").addEventListener("click", () => {
   const id = state?.worldObjects.picked?.removedBy;
   if (id) post({ type: "world.restore", id });
 });
-$("worldGo").addEventListener("click", () => {
+$2("worldGo").addEventListener("click", () => {
   const p = state?.worldObjects.picked;
   if (p) flyToThing(p);
 });
-$("worldEdits").addEventListener(
+$2("worldEdits").addEventListener(
   "click",
   (e) => {
     const id = e.target.closest?.("[data-restore]")?.dataset.restore;
@@ -3096,10 +3210,10 @@ var sectorFiltered;
 var EyeIcon = `<svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
 var EyeOffIcon = `<svg viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8zM2.5 13.5l11-11"/></svg>`;
 function sectorKinds() {
-  return SectorToggles.filter(([id]) => $(id).checked).map(([, k]) => k);
+  return SectorToggles.filter(([id]) => $2(id).checked).map(([, k]) => k);
 }
 function findSectors(around) {
-  const text2 = ($("sectorsText").value ?? "").trim();
+  const text2 = ($2("sectorsText").value ?? "").trim();
   const at = around === "camera" ? viewport.cameraAt() : void 0;
   post({ type: "sectors.find", around, ...at ? { at } : {}, ...around === "text" ? { text: text2 } : {}, kinds: sectorKinds(), level: sectorLevel });
 }
@@ -3107,11 +3221,11 @@ function renderSectors(s) {
   const sx = s.sectors;
   if (!sectorKindsShown) {
     sectorKindsShown = true;
-    for (const [id, k] of SectorToggles) $(id).checked = sx.kinds.includes(k);
+    for (const [id, k] of SectorToggles) $2(id).checked = sx.kinds.includes(k);
   }
   const n = sx.found.length;
   const where = sx.around === "text" ? `matching "${sx.text}"` : sx.around === "camera" ? "at the camera's place" : "at V's place";
-  $("sectorsInfo").textContent = sx.status === "looking" ? "Looking for sectors... (the first time, REDbridge reads the game's list: a few seconds)" : sx.note ? sx.note : sx.around ? `${sx.total} sector${sx.total === 1 ? "" : "s"} ${where}${sx.total > n ? `, the first ${n} shown` : ""}. Finest level first. A click opens one beside this window.` : "Near V lists the sectors the game streams at V's place. Or type part of a name, or a grid cell.";
+  $2("sectorsInfo").textContent = sx.status === "looking" ? "Looking for sectors... (the first time, REDbridge reads the game's list: a few seconds)" : sx.note ? sx.note : sx.around ? `${sx.total} sector${sx.total === 1 ? "" : "s"} ${where}${sx.total > n ? `, the first ${n} shown` : ""}. Finest level first. A click opens one beside this window.` : "Near V lists the sectors the game streams at V's place. Or type part of a name, or a grid cell.";
   const html = sx.found.map((r) => {
     const end = [
       r.streamed ? '<span class="tag streamed" title="Streamed in now">in</span>' : "",
@@ -3122,7 +3236,7 @@ function renderSectors(s) {
     ].filter(Boolean).join(" ");
     return `<rn-item value="${esc(r.path)}" title="${esc(r.path)}"${s.sectors.open?.path === r.path ? " selected" : ""}>${esc(r.name)}<span slot="end">${end}</span></rn-item>`;
   }).join("");
-  if (html !== sectorsHtml) $("sectorsList").innerHTML = sectorsHtml = html;
+  if (html !== sectorsHtml) $2("sectorsList").innerHTML = sectorsHtml = html;
   if (lastFly < 0) lastFly = sx.fly?.seq ?? 0;
   if (sx.fly && sx.fly.seq !== lastFly) {
     lastFly = sx.fly.seq;
@@ -3133,7 +3247,7 @@ function renderSectors(s) {
 }
 function renderSectorDrawer(s) {
   const v2 = s.sectors.open;
-  $("sectorDrawer").classList.toggle("open", !!v2);
+  $2("sectorDrawer").classList.toggle("open", !!v2);
   if (!v2) {
     lastSector = "";
     return;
@@ -3142,14 +3256,14 @@ function renderSectorDrawer(s) {
     lastSector = v2.path;
     drawerOpen = libraryDrawerOpen = previewsOpen = explorerOpen = previewAlone = previewWorld = filesOpen = objectPreview = false;
     renderLeft();
-    $("sectorFilter").value = v2.filter;
+    $2("sectorFilter").value = v2.filter;
   }
   const name = shortName(v2.path).replace(/\.streamingsector$/i, "");
-  $("sectorTitle").textContent = `Sector: ${name}`;
-  $("sectorTitle").title = v2.path;
-  $("sectorRedcode").hidden = !Features.openInRedcode || !s.sources.redcode;
+  $2("sectorTitle").textContent = `Sector: ${name}`;
+  $2("sectorTitle").title = v2.path;
+  $2("sectorRedcode").hidden = !Features.openInRedcode || !s.sources.redcode;
   const streamed = v2.loaded === true ? "streamed in now" : v2.loaded === false ? "not streamed in now: go near it for its nodes to be in the game" : "";
-  $("sectorInfo").textContent = v2.status === "reading" ? "Reading the sector through REDbridge..." : v2.status === "error" ? v2.error ?? "It could not be read." : [
+  $2("sectorInfo").textContent = v2.status === "reading" ? "Reading the sector through REDbridge..." : v2.status === "error" ? v2.error ?? "It could not be read." : [
     `${v2.kind}${v2.kind ? ", " : ""}level ${v2.level}. ${v2.total} entr${v2.total === 1 ? "y" : "ies"}${streamed ? `, ${streamed}` : ""}.`,
     v2.matching > v2.nodes.length ? `${v2.matching} match; the first ${v2.nodes.length} shown: the filter narrows them.` : v2.filter ? `${v2.matching} match.` : "",
     "A click picks one (Selected Node, on the World tab); two clicks fly there. The eye hides one until EDGEbuilder stops."
@@ -3161,16 +3275,16 @@ function renderSectorDrawer(s) {
     const tip = [r.resource ?? "", r.ref ?? "", r.appearance ? `appearance ${r.appearance}` : "", `node ${r.node}, at ${r.position.map((x) => x.toFixed(1)).join(", ")}`].filter(Boolean).join("\n");
     return `<rn-item value="${r.entry}" title="${esc(tip)}"${v2.selected === r.entry ? " selected" : ""}>${esc(label)}<span slot="end">${end}</span></rn-item>`;
   }).join("");
-  if (html !== sectorRowsHtml) $("sectorList").innerHTML = sectorRowsHtml = html;
+  if (html !== sectorRowsHtml) $2("sectorList").innerHTML = sectorRowsHtml = html;
   const sel = `${v2.path}:${v2.selected ?? ""}`;
   if (sel !== sectorSelShown) {
     sectorSelShown = sel;
-    if (v2.selected !== void 0) $("sectorList").querySelector("rn-item[selected]")?.scrollIntoView({ block: "center" });
+    if (v2.selected !== void 0) $2("sectorList").querySelector("rn-item[selected]")?.scrollIntoView({ block: "center" });
   }
 }
 function flyToPoint(position) {
   if (!state || state.world !== "ready" || state.settings.editorCamera === false) return;
-  const edit = $("edit");
+  const edit = $2("edit");
   if (!edit.checked) {
     edit.checked = true;
     viewport.setEdit(true);
@@ -3178,40 +3292,40 @@ function flyToPoint(position) {
   const box = { id: "sector-node", kind: "entity", transform: { position, rotation: [0, 0, 0, 1], scale: [1, 1, 1] }, bounds: { min: [-1, -1, 0], max: [1, 1, 2] } };
   viewport.flyTo(box);
 }
-$("sectorsNearV").addEventListener("click", () => findSectors("V"));
-$("sectorsNearCamera").addEventListener("click", () => findSectors("camera"));
-$("sectorsText").addEventListener("input", () => {
+$2("sectorsNearV").addEventListener("click", () => findSectors("V"));
+$2("sectorsNearCamera").addEventListener("click", () => findSectors("camera"));
+$2("sectorsText").addEventListener("input", () => {
   clearTimeout(sectorsTyped);
   sectorsTyped = setTimeout(() => findSectors("text"), 350);
 });
-for (const [id] of SectorToggles) $(id).addEventListener("change", () => state?.sectors.around && findSectors(state.sectors.around));
-$("sectorLevel").addEventListener("change", (e) => {
+for (const [id] of SectorToggles) $2(id).addEventListener("change", () => state?.sectors.around && findSectors(state.sectors.around));
+$2("sectorLevel").addEventListener("change", (e) => {
   e.stopPropagation();
   sectorLevel = SectorLevels[e.detail.index] ?? null;
   if (state?.sectors.around) findSectors(state.sectors.around);
 });
-$("worldTabs").addEventListener("change", (e) => {
+$2("worldTabs").addEventListener("change", (e) => {
   e.stopPropagation();
   requestAnimationFrame(fitObjects);
 });
-$("sectorsList").addEventListener("select", (e) => {
+$2("sectorsList").addEventListener("select", (e) => {
   const p = e.detail.value;
   if (p) post({ type: "sectors.open", path: p });
 });
-$("sectorClose").addEventListener("click", () => post({ type: "sectors.close" }));
-$("sectorRedcode").addEventListener("click", () => {
+$2("sectorClose").addEventListener("click", () => post({ type: "sectors.close" }));
+$2("sectorRedcode").addEventListener("click", () => {
   const v2 = state?.sectors.open;
   if (v2) post({ type: "redcode.openSector", sector: v2.path, entry: v2.selected ?? void 0 });
 });
-$("worldRedcode").addEventListener("click", () => {
+$2("worldRedcode").addEventListener("click", () => {
   const place = state && redcodePlace(state);
   if (place) post({ type: "redcode.openSector", ...place });
 });
-$("sectorFilter").addEventListener("input", () => {
+$2("sectorFilter").addEventListener("input", () => {
   clearTimeout(sectorFiltered);
-  sectorFiltered = setTimeout(() => post({ type: "sectors.filter", text: $("sectorFilter").value ?? "" }), 250);
+  sectorFiltered = setTimeout(() => post({ type: "sectors.filter", text: $2("sectorFilter").value ?? "" }), 250);
 });
-$("sectorList").addEventListener(
+$2("sectorList").addEventListener(
   "click",
   (e) => {
     const target2 = e.target;
@@ -3241,15 +3355,15 @@ $("sectorList").addEventListener(
 var projectsHtml = {};
 function renderProjects(id, s) {
   const list = s.sources.projects ?? [];
-  $(id).hidden = list.length < 2;
+  $2(id).hidden = list.length < 2;
   if (list.length < 2) return;
   const picked2 = s.sources.picked ?? null;
   const button = (dir, label, tip) => `<rn-button data-dir="${esc(dir ?? "")}"${dir === picked2 || dir && picked2 && sameFile(dir, picked2) ? "" : ' variant="ghost"'} title="${esc(tip)}">${esc(label)}</rn-button>`;
   const html = [`<span class="count">Project:</span>`, button(null, "Follow REDcode", "The project in the VS Code window used last"), ...list.map((p) => button(p.dir, p.name, p.dir))].join("");
-  if (html !== projectsHtml[id]) $(id).innerHTML = projectsHtml[id] = html;
+  if (html !== projectsHtml[id]) $2(id).innerHTML = projectsHtml[id] = html;
 }
 for (const id of ["bakeProjects", "importProjects"]) {
-  $(id).addEventListener("click", (e) => {
+  $2(id).addEventListener("click", (e) => {
     const b = e.target.closest?.("rn-button");
     if (!b) return;
     post({ type: "project.pick", dir: b.dataset.dir || null });
@@ -3260,8 +3374,8 @@ var previewsOpen = false;
 var filesOpen = false;
 var toolOpen = false;
 var toolDrawer = new ToolDrawer({
-  body: $("toolBody"),
-  status: $("toolStatus"),
+  body: $2("toolBody"),
+  status: $2("toolStatus"),
   state: () => state,
   log: (id, text2, tone) => post({ type: "tools.log", id, text: text2, tone }),
   close: () => openLeft("none")
@@ -3296,31 +3410,31 @@ function openLeft(which) {
   else renderLeft();
 }
 function renderLeft() {
-  $("drawer").classList.toggle("open", drawerOpen);
-  $("libraryDrawer").classList.toggle("open", libraryOut && libraryDrawerOpen);
-  $("previewsDrawer").classList.toggle("open", previewsOpen);
-  $("previewsEye").setAttribute("aria-pressed", String(previewsOpen));
-  $("explorerDrawer").classList.toggle("open", explorerOpen);
+  $2("drawer").classList.toggle("open", drawerOpen);
+  $2("libraryDrawer").classList.toggle("open", libraryOut && libraryDrawerOpen);
+  $2("previewsDrawer").classList.toggle("open", previewsOpen);
+  $2("previewsEye").setAttribute("aria-pressed", String(previewsOpen));
+  $2("explorerDrawer").classList.toggle("open", explorerOpen);
   const worldOpen = previewWorld && !!state?.worldObjects.picked;
   const besideTiles = tileDetail && previewsOpen && !explorerOpen;
   const besideObjects = objectPreview && drawerOpen && !explorerOpen;
   const objectAlone = objectPreview && !drawerOpen && !explorerOpen;
   const exOpen2 = worldOpen || (explorerOpen || previewAlone || besideTiles || besideObjects || objectAlone) && !!exPicked;
-  $("exPreview").classList.toggle("open", exOpen2);
+  $2("exPreview").classList.toggle("open", exOpen2);
   if (exOpen2) {
     const edge = objectAlone && objectAtEdge && !previewWorld && !previewAlone && !besideTiles;
-    $("exPreview").classList.toggle("edge", edge);
-    $("exPreview").classList.toggle("alone", !explorerOpen && !previewWorld && !besideTiles && !besideObjects && !edge);
-    $("exPreview").classList.toggle("besidePreviews", besideTiles);
-    $("exPreview").classList.toggle("besideObjects", besideObjects);
-    $("exPreview").style.right = explorerOpen && !previewWorld ? `${656 + exWidth + 8}px` : "";
-    $("exPreview").classList.toggle("world", previewWorld);
+    $2("exPreview").classList.toggle("edge", edge);
+    $2("exPreview").classList.toggle("alone", !explorerOpen && !previewWorld && !besideTiles && !besideObjects && !edge);
+    $2("exPreview").classList.toggle("besidePreviews", besideTiles);
+    $2("exPreview").classList.toggle("besideObjects", besideObjects);
+    $2("exPreview").style.right = explorerOpen && !previewWorld ? `${656 + exWidth + 8}px` : "";
+    $2("exPreview").classList.toggle("world", previewWorld);
   }
   for (const t of tiles.values()) t.el.classList.toggle("picked", besideTiles && t.el.dataset.path === exPicked?.path);
-  $("explorerOpen").setAttribute("aria-pressed", String(explorerOpen));
-  $("fileDrawer").classList.toggle("open", filesOpen);
-  $("toolDrawer").classList.toggle("open", toolOpen);
-  $("importBrowse").setAttribute("aria-pressed", String(filesOpen));
+  $2("explorerOpen").setAttribute("aria-pressed", String(explorerOpen));
+  $2("fileDrawer").classList.toggle("open", filesOpen);
+  $2("toolDrawer").classList.toggle("open", toolOpen);
+  $2("importBrowse").setAttribute("aria-pressed", String(filesOpen));
   if (!worldOpen && (!explorerOpen && !previewAlone && !besideTiles && !besideObjects && !objectAlone || !exPicked)) stopExView();
 }
 var libraryOut = false;
@@ -3329,12 +3443,12 @@ try {
 } catch {
 }
 function placeLibrary() {
-  const list = $("shelves");
-  const home = libraryOut ? $("libraryDrawerBody") : $("libraryHome");
+  const list = $2("shelves");
+  const home = libraryOut ? $2("libraryDrawerBody") : $2("libraryHome");
   if (list.parentElement !== home) home.appendChild(list);
-  $("libraryLabel").hidden = libraryOut;
-  $("libraryOpenRow").hidden = !libraryOut;
-  const icon = $("libraryOut");
+  $2("libraryLabel").hidden = libraryOut;
+  $2("libraryOpenRow").hidden = !libraryOut;
+  const icon = $2("libraryOut");
   icon.setAttribute("aria-pressed", String(libraryOut));
   icon.title = libraryOut ? "Back into the window: the Library here again, and no drawer" : "Out of the window: the Library in a drawer to the left, with more room";
   renderLeft();
@@ -3349,7 +3463,7 @@ function setLibraryOut(on) {
   placeLibrary();
   openLeft(on ? "library" : drawerOpen ? "objects" : previewsOpen ? "previews" : "none");
 }
-$("libraryOut").addEventListener("click", () => setLibraryOut(!libraryOut));
+$2("libraryOut").addEventListener("click", () => setLibraryOut(!libraryOut));
 var objectsOut = false;
 try {
   objectsOut = localStorage.getItem("edgebuilder.objectsOut") === "1";
@@ -3363,13 +3477,13 @@ function openObjectsDrawer() {
   openLeft("objects");
 }
 function placeObjects() {
-  $("objects").hidden = objectsOut;
-  $("objectsLabel").hidden = objectsOut;
-  $("objectsOpenRow").hidden = !objectsOut;
-  const icon = $("objectsOut");
+  $2("objects").hidden = objectsOut;
+  $2("objectsLabel").hidden = objectsOut;
+  $2("objectsOpenRow").hidden = !objectsOut;
+  const icon = $2("objectsOut");
   icon.setAttribute("aria-pressed", String(objectsOut));
   icon.title = objectsOut ? "Back into the window: the objects here again, and no drawer" : "Out of the window: the objects in a drawer to the left, with more room";
-  $("drawerIn").hidden = !(objectsOut && drawerScene === "open");
+  $2("drawerIn").hidden = !(objectsOut && drawerScene === "open");
   requestAnimationFrame(fitObjects);
 }
 function setObjectsOut(on) {
@@ -3382,10 +3496,10 @@ function setObjectsOut(on) {
   if (on) openObjectsDrawer();
   else if (drawerOpen && drawerScene === "open") openLeft("none");
 }
-$("objectsOut").addEventListener("click", () => setObjectsOut(!objectsOut));
-$("drawerIn").addEventListener("click", () => setObjectsOut(false));
-$("objectsOpen").addEventListener("click", () => drawerOpen && drawerScene === "open" ? openLeft("none") : openObjectsDrawer());
-$("bringV").addEventListener("click", () => post({ type: "bringV" }));
+$2("objectsOut").addEventListener("click", () => setObjectsOut(!objectsOut));
+$2("drawerIn").addEventListener("click", () => setObjectsOut(false));
+$2("objectsOpen").addEventListener("click", () => drawerOpen && drawerScene === "open" ? openLeft("none") : openObjectsDrawer());
+$2("bringV").addEventListener("click", () => post({ type: "bringV" }));
 var MinimizeIcon = `<svg viewBox="0 0 16 16"><path d="M3.5 12.5h9"/></svg>`;
 var RestoreIcon = `<svg viewBox="0 0 16 16"><path d="M3.5 3.5h9v9h-9z"/></svg>`;
 for (const panel of document.querySelectorAll(".collapsible")) {
@@ -3414,7 +3528,7 @@ for (const panel of document.querySelectorAll(".collapsible")) {
 function fitObjects() {
   for (const panel of document.querySelectorAll(".collapsible")) {
     const tab = panel.closest("rn-tab");
-    const lists = (panel.dataset.grows ?? "").split(" ").filter(Boolean).map((id) => $(id));
+    const lists = (panel.dataset.grows ?? "").split(" ").filter(Boolean).map((id) => $2(id));
     const shown = lists.find((l) => !l.hidden && tab?.contains(l) && l.getClientRects().length > 0);
     const on = panel.classList.contains("collapsed");
     for (const l of lists) {
@@ -3429,9 +3543,9 @@ function fitObjects() {
   }
 }
 window.addEventListener("resize", () => requestAnimationFrame(fitObjects));
-$("libraryDrawerIn").addEventListener("click", () => setLibraryOut(false));
-$("libraryDrawerClose").addEventListener("click", () => openLeft("none"));
-$("libraryOpen").addEventListener("click", () => openLeft(libraryDrawerOpen ? "none" : "library"));
+$2("libraryDrawerIn").addEventListener("click", () => setLibraryOut(false));
+$2("libraryDrawerClose").addEventListener("click", () => openLeft("none"));
+$2("libraryOpen").addEventListener("click", () => openLeft(libraryDrawerOpen ? "none" : "library"));
 function drawerWidths(drawer, shrink, grow, widths, key, changed) {
   let step = 0;
   try {
@@ -3440,17 +3554,17 @@ function drawerWidths(drawer, shrink, grow, widths, key, changed) {
   }
   const size = (n) => {
     step = Math.max(0, Math.min(widths.length - 1, n));
-    $(drawer).style.width = `${widths[step]}px`;
-    $(shrink).toggleAttribute("disabled", step === 0);
-    $(grow).toggleAttribute("disabled", step === widths.length - 1);
+    $2(drawer).style.width = `${widths[step]}px`;
+    $2(shrink).toggleAttribute("disabled", step === 0);
+    $2(grow).toggleAttribute("disabled", step === widths.length - 1);
     try {
       localStorage.setItem(key, String(step));
     } catch {
     }
     changed?.(widths[step]);
   };
-  $(grow).addEventListener("click", () => size(step + 1));
-  $(shrink).addEventListener("click", () => size(step - 1));
+  $2(grow).addEventListener("click", () => size(step + 1));
+  $2(shrink).addEventListener("click", () => size(step - 1));
   size(step);
 }
 placeObjects();
@@ -3465,7 +3579,7 @@ var files;
 var fileChosen;
 var fileFilter = "";
 function fileStart() {
-  const typed = ($("importPath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
+  const typed = ($2("importPath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
   if (typed) return typed.toLowerCase().endsWith(".glb") || typed.toLowerCase().endsWith(".prop.asset") ? typed.replace(/[\\/][^\\/]*$/, "") : typed;
   try {
     return localStorage.getItem("edgebuilder.fileDir") ?? void 0;
@@ -3479,15 +3593,15 @@ function askFiles(dir) {
 function filesCame(m) {
   if (m.seq !== fileSeq) return;
   if (m.why && files && !m.folders.length && !m.files.length) {
-    $("fileInfo").textContent = m.why;
+    $2("fileInfo").textContent = m.why;
     return;
   }
   if (files?.dir !== m.dir) {
     fileFilter = "";
-    $("fileFilter").value = "";
+    $2("fileFilter").value = "";
   }
   files = m;
-  $("filePath").value = m.dir;
+  $2("filePath").value = m.dir;
   if (!m.why) {
     try {
       localStorage.setItem("edgebuilder.fileDir", m.dir);
@@ -3509,14 +3623,14 @@ function renderFiles() {
   const lower = (f?.dir ?? "").toLowerCase();
   const inPlace = places.filter((p) => lower === p.dir.toLowerCase().replace(/[\\/]$/, "") || lower.startsWith(p.dir.toLowerCase().replace(/[\\/]?$/, "\\")) || lower === p.dir.toLowerCase()).sort((a, b) => b.dir.length - a.dir.length)[0];
   const kinds = { known: "", user: "", drive: "drive" };
-  $("filePlaces").innerHTML = places.map((p, i) => {
+  $2("filePlaces").innerHTML = places.map((p, i) => {
     const gap = i > 0 && places[i - 1].kind !== p.kind ? ' style="margin-top:8px"' : "";
     return `<rn-item value="${esc(p.dir)}" title="${esc(p.dir)}"${p === inPlace ? " selected" : ""}${gap}>${esc(p.label)}<span slot="end">${esc(kinds[p.kind] ?? "")}</span></rn-item>`;
   }).join("");
-  $("fileUp").toggleAttribute("disabled", !f?.parent);
+  $2("fileUp").toggleAttribute("disabled", !f?.parent);
   if (!f) {
-    $("fileList").innerHTML = `<rn-item disabled>reading...</rn-item>`;
-    $("fileInfo").textContent = "";
+    $2("fileList").innerHTML = `<rn-item disabled>reading...</rn-item>`;
+    $2("fileInfo").textContent = "";
     return;
   }
   const text2 = fileFilter.toLowerCase();
@@ -3529,26 +3643,26 @@ function renderFiles() {
   for (const d of props) rows.push(`<rn-item value="f:${esc(d.path)}" title="${esc(d.path)}"${fileChosen === d.path ? " selected" : ""}><span class="fold"></span>${esc(d.prop ?? d.name)}<span slot="end">prop<span class="when">${esc(fileWhen(d.changed))}</span></span></rn-item>`);
   for (const x of glbs) rows.push(`<rn-item value="f:${esc(x.path)}" title="${esc(x.path)}"${fileChosen === x.path ? " selected" : ""}><span class="fold"></span>${esc(x.name)}<span slot="end"><span class="size">${esc(fileSize(x.bytes))}</span><span class="when">${esc(fileWhen(x.changed))}</span></span></rn-item>`);
   if (!rows.length) rows.push(`<rn-item disabled>${esc(f.why ?? (text2 ? "nothing here matches" : "no folders or GLB files here"))}</rn-item>`);
-  $("fileList").innerHTML = rows.join("");
+  $2("fileList").innerHTML = rows.join("");
   const n = (k, one, many) => `${k.toLocaleString()} ${k === 1 ? one : many}`;
-  $("fileInfo").textContent = f.why ?? `${n(folders.length, "folder", "folders")}, ${n(glbs.length, "GLB file", "GLB files")}${props.length ? `, ${n(props.length, "prop", "props")}` : ""}${text2 ? " match" : ""}${f.more ? " (a very big folder: only the first 3,000 entries)" : ""}. A click opens a folder or picks a file; a double-click on a file uses it.`;
-  $("fileChosen").textContent = fileChosen ?? "Pick a .glb file, or a prop from EDGEfab's Desk";
-  $("fileUse").toggleAttribute("disabled", !fileChosen);
+  $2("fileInfo").textContent = f.why ?? `${n(folders.length, "folder", "folders")}, ${n(glbs.length, "GLB file", "GLB files")}${props.length ? `, ${n(props.length, "prop", "props")}` : ""}${text2 ? " match" : ""}${f.more ? " (a very big folder: only the first 3,000 entries)" : ""}. A click opens a folder or picks a file; a double-click on a file uses it.`;
+  $2("fileChosen").textContent = fileChosen ?? "Pick a .glb file, or a prop from EDGEfab's Desk";
+  $2("fileUse").toggleAttribute("disabled", !fileChosen);
 }
 function useFile(file) {
-  $("importPath").value = file;
+  $2("importPath").value = file;
   openLeft("none");
   pickTyped();
 }
 function renderTools(s) {
   const tools = s.tools ?? [];
-  $("toolsBox").hidden = !tools.length;
+  $2("toolsBox").hidden = !tools.length;
   const html = tools.map(
     (t) => `<div class="toolRow" title="${esc(`${t.description}${t.wants.length ? `
 Wants: ${t.wants.join(", ")}` : ""}
 ${t.dir}`)}"><span class="name">${esc(t.label)} <span class="dim">${esc(t.version)}</span>${t.problem ? `<br><span class="why">${esc(t.problem)}</span>` : ""}</span><rn-button variant="ghost" data-tool="${esc(t.id)}"${toolOpen && toolDrawer.id === t.id ? ' aria-pressed="true"' : ""}>${toolOpen && toolDrawer.id === t.id ? "Close" : "Open"}</rn-button></div>`
   ).join("");
-  const list = $("toolsList");
+  const list = $2("toolsList");
   if (list.dataset.html !== html) {
     list.innerHTML = html;
     list.dataset.html = html;
@@ -3559,36 +3673,36 @@ function openTool(id) {
   const t = state?.tools.find((x) => x.id === id);
   if (!t) return;
   if (toolOpen && toolDrawer.id === id) return openLeft("none");
-  $("toolTitle").textContent = t.label;
-  $("toolTitle").title = `${t.name} ${t.version}: ${t.description}`;
-  $("toolDrawer").style.width = `${t.width}px`;
+  $2("toolTitle").textContent = t.label;
+  $2("toolTitle").title = `${t.name} ${t.version}: ${t.description}`;
+  $2("toolDrawer").style.width = `${t.width}px`;
   openLeft("tool");
   void toolDrawer.open(t);
   if (state) renderTools(state);
 }
-$("toolsList").addEventListener("click", (e) => {
+$2("toolsList").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tool]");
   if (b?.dataset.tool) openTool(b.dataset.tool);
 });
-$("toolsScan").addEventListener("click", () => post({ type: "tools.scan" }));
-$("toolReload").addEventListener("click", () => toolDrawer.reload());
-$("toolClose").addEventListener("click", () => openLeft("none"));
-$("importBrowse").addEventListener("click", () => openLeft(filesOpen ? "none" : "files"));
-$("fileClose").addEventListener("click", () => openLeft("none"));
-$("fileUp").addEventListener("click", () => files?.parent && askFiles(files.parent));
-$("filePath").addEventListener("submit", () => {
-  const dir = ($("filePath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
+$2("toolsScan").addEventListener("click", () => post({ type: "tools.scan" }));
+$2("toolReload").addEventListener("click", () => toolDrawer.reload());
+$2("toolClose").addEventListener("click", () => openLeft("none"));
+$2("importBrowse").addEventListener("click", () => openLeft(filesOpen ? "none" : "files"));
+$2("fileClose").addEventListener("click", () => openLeft("none"));
+$2("fileUp").addEventListener("click", () => files?.parent && askFiles(files.parent));
+$2("filePath").addEventListener("submit", () => {
+  const dir = ($2("filePath").value ?? "").trim().replace(/^"(.*)"$/, "$1");
   if (dir) askFiles(dir);
 });
-$("fileFilter").addEventListener("input", () => {
-  fileFilter = ($("fileFilter").value ?? "").trim();
+$2("fileFilter").addEventListener("input", () => {
+  fileFilter = ($2("fileFilter").value ?? "").trim();
   renderFiles();
 });
-$("filePlaces").addEventListener("select", (e) => {
+$2("filePlaces").addEventListener("select", (e) => {
   const dir = e.detail.value;
   if (dir) askFiles(dir);
 });
-$("fileList").addEventListener("select", (e) => {
+$2("fileList").addEventListener("select", (e) => {
   const value = e.detail.value ?? "";
   if (value.startsWith("d:")) return askFiles(value.slice(2));
   if (!value.startsWith("f:")) return;
@@ -3596,7 +3710,7 @@ $("fileList").addEventListener("select", (e) => {
   renderFiles();
 });
 var lastFileClick = { value: "", at: 0 };
-$("fileList").addEventListener(
+$2("fileList").addEventListener(
   "click",
   (e) => {
     const value = e.target.closest?.("rn-item")?.getAttribute("value") ?? "";
@@ -3606,7 +3720,7 @@ $("fileList").addEventListener(
   },
   true
 );
-$("fileUse").addEventListener("click", () => fileChosen && useFile(fileChosen));
+$2("fileUse").addEventListener("click", () => fileChosen && useFile(fileChosen));
 var previews;
 var previewsWhy = "";
 var previewsLoading;
@@ -3626,18 +3740,18 @@ function loadPreviews() {
   })();
   return previewsLoading;
 }
-$("previewsEye").addEventListener("click", () => {
+$2("previewsEye").addEventListener("click", () => {
   openLeft(previewsOpen ? "none" : "previews");
   if (previewsOpen) void loadPreviews().then(() => askVisible());
 });
-$("previewsClose").addEventListener("click", () => openLeft("none"));
+$2("previewsClose").addEventListener("click", () => openLeft("none"));
 function renderPreviews(s) {
-  $("previewsEye").disabled = !s.results.length;
+  $2("previewsEye").disabled = !s.results.length;
   if (!s.results.length && previewsOpen) previewsOpen = false;
   if (!previewsOpen) return;
   const people = s.results.filter((r) => r.kind === "npc").length;
-  $("previewsTitle").textContent = s.query.text ? `Previews: ${s.query.text}` : "Previews";
-  $("previewsInfo").textContent = [
+  $2("previewsTitle").textContent = s.query.text ? `Previews: ${s.query.text}` : "Previews";
+  $2("previewsInfo").textContent = [
     `${s.results.length} result${s.results.length === 1 ? "" : "s"}${people ? ` (NPCs by name for now)` : ""}. The mouse on a picture turns it; a click ${tileDetails ? "shows its details beside this, with Drop" : "starts Drop at click"}.`,
     previewsWhy,
     s.bridge.status !== "ready" && !previewsWhy ? "New pictures need REDbridge: those kept from before still show." : ""
@@ -3646,7 +3760,7 @@ function renderPreviews(s) {
   if (key === tilesKey) return;
   tilesKey = key;
   stopSpin();
-  const grid = $("previewGrid");
+  const grid = $2("previewGrid");
   for (const t of tiles.values()) seen.unobserve(t.el);
   inView.clear();
   grid.innerHTML = "";
@@ -3758,7 +3872,7 @@ function stopSpin() {
   spinning?.stop?.();
   spinning = void 0;
 }
-$("previewGrid").addEventListener("mouseover", (e) => {
+$2("previewGrid").addEventListener("mouseover", (e) => {
   const tile = e.target.closest?.(".tile");
   const path = tile?.dataset.path;
   if (!path || spinning?.path === path) return;
@@ -3768,8 +3882,8 @@ $("previewGrid").addEventListener("mouseover", (e) => {
     void startSpin(path);
   }
 });
-$("previewGrid").addEventListener("mouseleave", () => stopSpin());
-$("previewGrid").addEventListener("click", (e) => {
+$2("previewGrid").addEventListener("mouseleave", () => stopSpin());
+$2("previewGrid").addEventListener("click", (e) => {
   const path = e.target.closest?.(".tile")?.dataset.path;
   if (!path) return;
   lookedAt = path;
@@ -3792,8 +3906,8 @@ try {
   tileDetails = localStorage.getItem("edgebuilder.tileDetails") !== "0";
 } catch {
 }
-$("tileDetails").checked = tileDetails;
-$("tileDetails").addEventListener("change", (e) => {
+$2("tileDetails").checked = tileDetails;
+$2("tileDetails").addEventListener("change", (e) => {
   tileDetails = !!e.detail.checked;
   try {
     localStorage.setItem("edgebuilder.tileDetails", tileDetails ? "1" : "0");
@@ -3809,8 +3923,8 @@ try {
   pickCards = localStorage.getItem("edgebuilder.pickCards") === "1";
 } catch {
 }
-$("pickCards").checked = pickCards;
-$("pickCards").addEventListener("change", (e) => {
+$2("pickCards").checked = pickCards;
+$2("pickCards").addEventListener("change", (e) => {
   pickCards = !!e.detail.checked;
   try {
     localStorage.setItem("edgebuilder.pickCards", pickCards ? "1" : "0");
@@ -3827,8 +3941,8 @@ try {
   freePick = localStorage.getItem("edgebuilder.freePick") === "1";
 } catch {
 }
-$("freePick").checked = freePick;
-$("freePick").addEventListener("change", (e) => {
+$2("freePick").checked = freePick;
+$2("freePick").addEventListener("change", (e) => {
   freePick = !!e.detail.checked;
   try {
     localStorage.setItem("edgebuilder.freePick", freePick ? "1" : "0");
@@ -3845,8 +3959,8 @@ try {
   worldTip = localStorage.getItem("edgebuilder.worldTip") === "1";
 } catch {
 }
-$("worldTip").checked = worldTip;
-$("worldTip").addEventListener("change", (e) => {
+$2("worldTip").checked = worldTip;
+$2("worldTip").addEventListener("change", (e) => {
   worldTip = !!e.detail.checked;
   try {
     localStorage.setItem("edgebuilder.worldTip", worldTip ? "1" : "0");
@@ -3917,8 +4031,8 @@ function renderWorldPreview(s) {
     return;
   }
   const res = p.resource && kindOfPath(p.resource) ? p.resource : void 0;
-  $("exTitle").textContent = p.label;
-  $("exTitle").title = p.resource ?? "";
+  $2("exTitle").textContent = p.label;
+  $2("exTitle").title = p.resource ?? "";
   if (res) {
     void showExView(res);
     if (worldLookAsked !== res) {
@@ -3927,7 +4041,7 @@ function renderWorldPreview(s) {
     }
   } else {
     stopExView();
-    $("exCanvas").getContext("2d")?.clearRect(0, 0, 378, 400);
+    $2("exCanvas").getContext("2d")?.clearRect(0, 0, 378, 400);
     exSay(p.resource ? "No 3D preview for this kind of file." : "Its file is not known, so there is no 3D preview.");
   }
   const info = res && s.looked?.path === res ? s.looked.info : void 0;
@@ -3954,19 +4068,19 @@ function renderWorldPreview(s) {
   if (p.ref) lines.push(["Ref", p.ref]);
   if (p.proxies?.length) lines.push(["Proxy", p.proxies.map((x) => `entry ${x.entry} in ${x.sector ? shortName(x.sector) : x.sectorHash}`).join(", ")]);
   if (p.removedBy) lines.push(["Scene", `removed by this scene (${p.removedBy})`]);
-  $("exProps").innerHTML = lines.map(([k, v2]) => `<div class="prop"><span class="k">${esc(k)}</span><span class="v">${esc(v2)}</span></div>`).join("");
-  $("exAppearances").hidden = true;
-  $("exAppLabel").hidden = true;
-  $("exDrop").textContent = "Drop a copy";
+  $2("exProps").innerHTML = lines.map(([k, v2]) => `<div class="prop"><span class="k">${esc(k)}</span><span class="v">${esc(v2)}</span></div>`).join("");
+  $2("exAppearances").hidden = true;
+  $2("exAppLabel").hidden = true;
+  $2("exDrop").textContent = "Drop a copy";
   const noScene = !state?.scene.file;
-  $("exDrop").toggleAttribute("disabled", !res || noScene);
-  setTip($("exDrop"), !res ? "Its file is not known" : noScene ? NoSceneTip : "A copy of it in the open scene: Drop at click starts with its outline under the cursor");
+  $2("exDrop").toggleAttribute("disabled", !res || noScene);
+  setTip($2("exDrop"), !res ? "Its file is not known" : noScene ? NoSceneTip : "A copy of it in the open scene: Drop at click starts with its outline under the cursor");
 }
 try {
   previewPick = localStorage.getItem("edgebuilder.previewPick") === "1";
 } catch {
 }
-$("previewPick").checked = previewPick;
+$2("previewPick").checked = previewPick;
 function previewResult(path) {
   const r = state?.results.find((x) => x.path === path);
   if (!r) return;
@@ -3980,7 +4094,7 @@ function previewResult(path) {
     if (state) render(state);
   } else openLeft("preview");
 }
-$("previewPick").addEventListener("change", (e) => {
+$2("previewPick").addEventListener("change", (e) => {
   previewPick = !!e.detail.checked;
   try {
     localStorage.setItem("edgebuilder.previewPick", previewPick ? "1" : "0");
@@ -4041,7 +4155,7 @@ function renderExplorer() {
   const pad = (depth) => ` style="padding-left:${8 + depth * 16}px"`;
   const itemRow = (e, depth, label) => `<rn-item value="i:${esc(e.path)}" title="${esc(rowTitle(e))}"${exPicked?.path === e.path ? " selected" : ""}${pad(depth)}><span class="fold"></span>${esc(label)}<span slot="end">${esc(e.kind === "npc" ? "NPC" : e.kind)}</span></rn-item>`;
   const folderLabel = exFolder.dir ? `${exRoots.find((r) => r.id === exFolder.root)?.label ?? exFolder.root} > ${exFolder.dir.replace(/\\/g, " > ")}` : exRoots.find((r) => r.id === exFolder.root)?.label ?? "";
-  $("exFilter").setAttribute("placeholder", `Filter in ${folderLabel || "the game"}, e.g. crate`);
+  $2("exFilter").setAttribute("placeholder", `Filter in ${folderLabel || "the game"}, e.g. crate`);
   if (exFilter) {
     const f = exFound;
     if (!f) rows.push(`<rn-item disabled${pad(0)}>looking...</rn-item>`);
@@ -4049,7 +4163,7 @@ function renderExplorer() {
       for (const e of f.items) rows.push(itemRow(e, 0, e.kind === "npc" ? labelOf(e) : f.dir && e.path.toLowerCase().startsWith(`${f.dir.toLowerCase()}\\`) ? e.path.slice(f.dir.length + 1) : e.path));
       if (!f.items.length) rows.push(`<rn-item disabled${pad(0)}>nothing here matches</rn-item>`);
     }
-    $("exInfo").textContent = f ? `${f.total.toLocaleString()} match${f.total === 1 ? "" : "es"} in ${folderLabel}${f.total > f.items.length ? `, the first ${f.items.length} shown` : ""}` : "";
+    $2("exInfo").textContent = f ? `${f.total.toLocaleString()} match${f.total === 1 ? "" : "es"} in ${folderLabel}${f.total > f.items.length ? `, the first ${f.items.length} shown` : ""}` : "";
   } else {
     const walk = (root, dir, depth) => {
       const got = exCache.get(exKey(root, dir));
@@ -4078,11 +4192,11 @@ function renderExplorer() {
       rows.push(`<rn-item value="d:${esc(r.id)}|"${here ? ' class="here"' : ""}${pad(0)}><span class="fold">${exOpen.has(key) ? "\u25BE" : "\u25B8"}</span><span class="section">${esc(r.label)}</span><span slot="end">${r.count.toLocaleString()}</span></rn-item>`);
       if (exOpen.has(key)) walk(r.id, "", 1);
     }
-    $("exInfo").textContent = exRoots.length ? "A click opens a folder; a pick shows it beside this, in 3D. Typing filters in the folder clicked last." : "";
+    $2("exInfo").textContent = exRoots.length ? "A click opens a folder; a pick shows it beside this, in 3D. Typing filters in the folder clicked last." : "";
   }
-  $("exList").innerHTML = rows.join("");
+  $2("exList").innerHTML = rows.join("");
   if (exReveal) {
-    const row = [...$("exList").querySelectorAll("rn-item")].find((x) => x.getAttribute("value") === `i:${exReveal}`);
+    const row = [...$2("exList").querySelectorAll("rn-item")].find((x) => x.getAttribute("value") === `i:${exReveal}`);
     if (row) {
       row.scrollIntoView({ block: "center" });
       exReveal = void 0;
@@ -4101,15 +4215,15 @@ function revealInExplorer(e) {
   exFolder = { root, dir };
   if (exFilter) {
     exFilter = "";
-    $("exFilter").value = "";
+    $2("exFilter").value = "";
     exFound = void 0;
   }
   exReveal = e.path;
   renderExplorer();
 }
-$("explorerOpen").addEventListener("click", () => openLeft(explorerOpen ? "none" : "explorer"));
-$("explorerClose").addEventListener("click", () => openLeft("none"));
-$("exPreviewClose").addEventListener("click", () => {
+$2("explorerOpen").addEventListener("click", () => openLeft(explorerOpen ? "none" : "explorer"));
+$2("explorerClose").addEventListener("click", () => openLeft("none"));
+$2("exPreviewClose").addEventListener("click", () => {
   if (previewAlone || previewWorld) return openLeft("none");
   if (objectPreview) {
     objectPreview = false;
@@ -4127,16 +4241,16 @@ $("exPreviewClose").addEventListener("click", () => {
   renderExplorer();
 });
 var exTyping;
-$("exFilter").addEventListener("input", () => {
+$2("exFilter").addEventListener("input", () => {
   clearTimeout(exTyping);
   exTyping = setTimeout(() => {
-    exFilter = ($("exFilter").value ?? "").trim();
+    exFilter = ($2("exFilter").value ?? "").trim();
     exFound = void 0;
     if (exFilter) askExFilter();
     renderExplorer();
   }, 200);
 });
-$("exList").addEventListener("select", (e) => {
+$2("exList").addEventListener("select", (e) => {
   const value = e.detail.value ?? "";
   if (value.startsWith("d:")) {
     const [root, ...rest] = value.slice(2).split("|");
@@ -4167,8 +4281,8 @@ function stopExView() {
   exView = void 0;
 }
 function exSay(text2, busy = false) {
-  const o = $("exOverlay");
-  $("exNote").textContent = text2;
+  const o = $2("exOverlay");
+  $2("exNote").textContent = text2;
   o.hidden = !text2;
   o.classList.toggle("busy", busy && !!text2);
 }
@@ -4177,7 +4291,7 @@ async function showExView(path) {
   stopExView();
   const view = { path };
   exView = view;
-  const canvas = $("exCanvas");
+  const canvas = $2("exCanvas");
   canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
   if (!kindOfPath(path)) {
     exSay("People have no 3D preview yet. Drop places one in the world, where you can see them.");
@@ -4224,10 +4338,10 @@ var kindOfPath = (p) => /\.(mesh|ent)$/i.test(p);
 function renderExPreview(s) {
   if (previewWorld) return renderWorldPreview(s);
   const copying = objectPreview && !explorerOpen;
-  $("exDrop").textContent = copying ? "Drop a copy" : "Drop";
-  $("exDrop").toggleAttribute("disabled", !s.scene.file);
+  $2("exDrop").textContent = copying ? "Drop a copy" : "Drop";
+  $2("exDrop").toggleAttribute("disabled", !s.scene.file);
   setTip(
-    $("exDrop"),
+    $2("exDrop"),
     !s.scene.file ? NoSceneTip : copying ? "A copy of this object, with its look, scale, Solid and Seen from: the drawers close and Drop at click starts with its outline" : "Closes the drawers and starts Drop at click: the object's outline follows the cursor, a click puts it there, Esc cancels"
   );
   const e = exPicked;
@@ -4235,8 +4349,8 @@ function renderExPreview(s) {
     stopExView();
     return;
   }
-  $("exTitle").textContent = labelOf(e);
-  $("exTitle").title = e.path;
+  $2("exTitle").textContent = labelOf(e);
+  $2("exTitle").title = e.path;
   void showExView(e.path);
   const info = s.looked?.path === e.path ? s.looked.info : void 0;
   const parts = models.get(e.path);
@@ -4266,14 +4380,14 @@ function renderExPreview(s) {
   if (e.kind === "npc" && e.template) lines.push(["Template", e.template]);
   if (e.size) lines.push(["File", `${(e.size / 1024).toFixed(e.size < 10240 ? 1 : 0)} KB`]);
   if (e.source) lines.push(["Archive", e.source.file]);
-  $("exProps").innerHTML = lines.map(([k, v2]) => `<div class="prop"><span class="k">${esc(k)}</span><span class="v">${esc(v2)}</span></div>`).join("");
+  $2("exProps").innerHTML = lines.map(([k, v2]) => `<div class="prop"><span class="k">${esc(k)}</span><span class="v">${esc(v2)}</span></div>`).join("");
   const apps = info?.appearances ?? [];
-  const list = $("exAppearances");
+  const list = $2("exAppearances");
   if (apps.length > 1) {
     if (!appearance || !apps.includes(appearance)) appearance = apps[0];
     list.innerHTML = apps.map((a) => `<rn-item value="${esc(a)}"${a === appearance ? " selected" : ""}>${esc(a)}</rn-item>`).join("");
     list.hidden = false;
-    $("exAppLabel").hidden = false;
+    $2("exAppLabel").hidden = false;
     if (exFitFor !== e.path) {
       exFitFor = e.path;
       list.style.setProperty("--rn-list-height", "72px");
@@ -4282,22 +4396,22 @@ function renderExPreview(s) {
   } else {
     if (lookedAt === e.path) appearance = apps[0];
     list.hidden = true;
-    $("exAppLabel").hidden = true;
+    $2("exAppLabel").hidden = true;
   }
 }
 var exFitFor = "";
 function fitAppearances() {
-  const list = $("exAppearances");
+  const list = $2("exAppearances");
   if (list.hidden) return;
   const top = list.getBoundingClientRect().top;
-  const bottom = $("exDrop").closest(".row").getBoundingClientRect().top;
+  const bottom = $2("exDrop").closest(".row").getBoundingClientRect().top;
   const h = Math.max(72, Math.floor(bottom - top - 10));
   if (list.style.getPropertyValue("--rn-list-height") !== `${h}px`) list.style.setProperty("--rn-list-height", `${h}px`);
 }
-$("exAppearances").addEventListener("select", (e) => {
+$2("exAppearances").addEventListener("select", (e) => {
   appearance = e.detail.value;
 });
-$("exDrop").addEventListener("click", () => {
+$2("exDrop").addEventListener("click", () => {
   if (previewWorld) {
     const p = state?.worldObjects.picked;
     if (!p?.resource || !kindOfPath(p.resource)) return;
@@ -4358,11 +4472,11 @@ async function makeEdges(path) {
   while (edgeCache.size > 20) edgeCache.delete(edgeCache.keys().next().value);
 }
 function status(text2) {
-  $("message").textContent = text2;
-  $("message").className = "message warn";
+  $2("message").textContent = text2;
+  $2("message").className = "message warn";
 }
 var showSceneTab = () => document.getElementById("mainTabs").select?.(1);
-var viewport = new Viewport($("view"), {
+var viewport = new Viewport($2("view"), {
   pick(id, opts, ray) {
     if (!state) return;
     const ids = pickSelection(id, state.selected, state.scene.objects, state.scene.groups, opts);
@@ -4408,8 +4522,8 @@ var viewport = new Viewport($("view"), {
     if (!hoverSent) viewport.setWorldTip(void 0);
   },
   status(text2) {
-    $("message").textContent = text2;
-    $("message").className = "message warn";
+    $2("message").textContent = text2;
+    $2("message").className = "message warn";
   }
 });
 window.addEventListener("keydown", (e) => {
@@ -4434,15 +4548,15 @@ window.addEventListener("keydown", (e) => {
   e.preventDefault();
 });
 for (const id of ["editorCamera", "hideHud"]) {
-  $(id).addEventListener("change", (e) => post({ type: "settings", [id]: !!e.detail.checked }));
+  $2(id).addEventListener("change", (e) => post({ type: "settings", [id]: !!e.detail.checked }));
 }
-$("edit").addEventListener("change", (e) => viewport.setEdit(!!e.detail.checked));
+$2("edit").addEventListener("change", (e) => viewport.setEdit(!!e.detail.checked));
 var closeAsked;
-$("main").addEventListener("close", (e) => {
-  if (e.target !== $("main")) return;
+$2("main").addEventListener("close", (e) => {
+  if (e.target !== $2("main")) return;
   e.preventDefault();
   if (closeAsked) return;
-  const edit = $("edit");
+  const edit = $2("edit");
   if (edit.checked) {
     edit.checked = false;
     viewport.setEdit(false);
@@ -4453,23 +4567,24 @@ $("main").addEventListener("close", (e) => {
     closeAsked = void 0;
     const rn = window.rednode;
     if (rn?.close) rn.close();
-    else $("main").hidden = true;
+    else $2("main").hidden = true;
   });
 });
-$("solid").addEventListener("change", (e) => {
+$2("solid").addEventListener("change", (e) => {
   if (!state) return;
   const ids = state.scene.objects.filter((o) => o.kind === "mesh" && state.selected.includes(o.id)).map((o) => o.id);
   post({ type: "solid", ids, on: !!e.detail.checked });
 });
-$("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
-$("clear").addEventListener("click", () => post({ type: "clear" }));
-$("buildIndex").addEventListener("click", () => post({ type: "index.build" }));
-$("restartBridge").addEventListener("click", () => post({ type: "bridge.restart" }));
-$("saveSettings").addEventListener(
+$2("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
+$2("clear").addEventListener("click", () => post({ type: "clear" }));
+$2("buildIndex").addEventListener("click", () => post({ type: "index.build" }));
+$2("restartBridge").addEventListener("click", () => post({ type: "bridge.restart" }));
+$2("saveSettings").addEventListener(
   "click",
-  () => post({ type: "settings", bridgePath: $("bridgePath").value?.trim() || void 0, gameDir: $("gameDir").value?.trim() || void 0 })
+  () => post({ type: "settings", bridgePath: $2("bridgePath").value?.trim() || void 0, gameDir: $2("gameDir").value?.trim() || void 0 })
 );
-$("help").innerHTML = help_default;
+$2("help").innerHTML = help_default;
+setupWiki(post);
 channel.on((m) => {
   if (m?.type === "state" && m.state) render(m.state);
   else if (m?.type === "preview") void previewCame(m).then(() => modelCame(m));

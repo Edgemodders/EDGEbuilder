@@ -50,6 +50,7 @@ Last updated 2026-10-30.
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
+| [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-13 (1, 2, 4, 5 checked in the host, not as the test) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1353,6 +1354,27 @@ Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawe
 | 4 | With Pick under the cursor on (World tab), pick something whose file is not a mesh or an entity, or a node with no file | The reason ("No 3D preview for this kind of file." or "Its file is not known...") is in the middle of the picture |
 
 **Steps 1 to 3 ran by script on 2026-12-08 (EDGEweb's session, main 77a20e3), all as expected**, in REDnode's host with REDbridge 0.23.0 and the game's files, the game not running. Step 1: the words centred over the empty picture, no spinner, unchanged 2.5 s later. Step 2: "Loading the 3D viewer..." with the spinner for 0.10 s (the first model of a session), "Reading the model from its file..." for 0.34 s, "Drawing..." for 0.02 s, then the crate turning with nothing over it. Step 3: the words came back for the person, the crate drew again with nothing left over it. Pictures were taken for the Look steps, which the owner answers on EDGEweb's results page; **the owner answered all three Looks (1, 2a, 2b) "Looks good" on 2026-12-09**, from the pictures of that run. After the run, step 2 was split into 2a and 2b, so each Look asks one question, and step 1 says NPCs, the tab's name. **Step 4, in game, waits for the owner (EB5).**
+
+### The wiki from each tab and drawer (Unreleased)
+
+Asked for in [#14](https://github.com/Edgemodders/EDGEbuilder/issues/14) (REDcode's round of wiki buttons, at the owner's ask). The owner chose the form on 2026-12-12: the page shows in a drawer in the game, with Open in browser. A book button beside **Edit** opens the page on the open tab; each drawer has a book of its own. The map is `src/wikiPages.ts`; `npm run check:wiki` fetches every page and heading it names from the live wiki (all passed on 2026-12-13). `Features.wiki` is on for this test: a release before it passes switches it off.
+
+Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Assets tab: press the book left of **Edit** in the window's title bar | Look: does a drawer open at the screen's left edge showing the wiki page "Browsing and dropping", with the book lit yellow? |
+| 2 | Scene tab, then the book | The drawer's top line reads `scenes.html#the-scene-tab`. Look: is "The Scene tab" heading at the top of the page? |
+| 3 | World tab, Sectors, then the book | The top line reads `sectors.html#finding-sectors`; on Nearby it reads `doors.html#finding-a-door` |
+| 4 | Open the Explorer (the folder beside the search), then the book in its head | The top line reads `browsing.html#the-explorer`. Look: is the Explorer still open, with the wiki drawer over its left side? |
+| 5 | Press the same book again | The wiki drawer closes; the Explorer stays |
+| 6 | The book in each other drawer: Objects (Scene tab, the out-of-window icon), Sector (World, Sectors, a sector), Library (out of the window), Previews (the eye), Preview (the Preview switch, a result), Find a model to import (Library tab, the folder by the Import path) | Each opens its page: `scenes.html#the-objects-drawer`, `sectors.html#the-sector-drawer`, `scenes.html#the-library-tab`, `browsing.html#seeing-it-in-3d`, `browsing.html#pick-an-asset`, `importing.html#find-your-model` |
+| 7 | In the game, F10 so the overlay takes the mouse: in the wiki drawer, scroll with the wheel, then click a link in the page's "On this page" table | The page scrolls, and the link goes to its heading inside the drawer. No window opens; the game stays in front |
+| 8 | Click **GitHub** in the page's top bar, then the house icon (Home) at the drawer's top | GitHub shows blank or refused inside the drawer, with no window opening; Home brings back the page the book opened |
+| 9 | Press **Open in browser** (the arrow icon at the drawer's top) | Your browser opens that page; the game leaves the front. EDGEbuilder's message line says "Opened in your browser: ..." |
+| 10 | Back in the game, with the wiki open, press REDnode's key for EDGEbuilder twice | The wiki drawer hides with the window, and comes back with it |
+
+**Checked in REDnode's host on 2026-12-13** (this session, the game not running): steps 1, 2, 4 and 5 by script through the DevTools port. The page paints inside the host's off-screen window, the Scene tab's book lands on its heading, the Explorer stays open beside the wiki, and the same book closes it. Not yet run as the test.
 
 ### The scene's name in Selected Scene (0.14.1)
 

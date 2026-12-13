@@ -19,6 +19,8 @@ The three pills at the top say whether everything is ready:
 | REDbridge | **REDbridge** and its version, in green | Hover it for why. It reads the game's files and bakes |
 | Index | About **31,600 assets** | It says **Indexing...** for a few seconds the first time |
 
+The **book** beside **Edit** opens the EDGE wiki's page on the tab you are on, in a drawer at the left of the screen; each drawer has a book of its own. **Open in browser** at the drawer's top shows the page in your browser instead.
+
 ## First scene in five steps
 
 1. **Library** tab: type a name in **Name**, pick a folder in the tree, press **New scene here**. The scene is saved after every change from now on.

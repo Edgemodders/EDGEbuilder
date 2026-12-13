@@ -10,7 +10,12 @@ export type { ToolInfo };
  * `"calls": ["redcode.openSector"]` in edgebuilder/rednode-app.json. Both passed in game on 2026-12-03 and are on
  * from 0.14.1; a feature built later starts here as false.
  */
-export const Features = { openInRedcode: true, tools: true } as const;
+export const Features = {
+  openInRedcode: true,
+  tools: true,
+  /** The book buttons and the wiki drawer (#14, built 2026-12-13): on for their test; off for a release until it passes. */
+  wiki: true,
+} as const;
 
 /** `npc`: a `Character` record from TweakDB (B3c); its `path` is the record, such as `Character.Judy`. */
 export type AssetKind = "mesh" | "entity" | "npc";
@@ -610,6 +615,8 @@ export type PageMessage =
   | { type: "sectors.hide"; entry: number; hidden: boolean }
   /** EDGEbuilder #11: REDcode's openSector (its `redcode` package 0.4.0, REDcode 0.10.18): the sector in its 3D view, the entry picked. */
   | { type: "redcode.openSector"; sector: string; entry?: number }
+  /** #14: the wiki drawer's page in the player's browser. Only the wiki's own pages (`isWikiUrl`). */
+  | { type: "wiki.browser"; url: string }
   /** Take a world edit out of the scene: what it removed is back. One undo step. */
   | { type: "world.restore"; id: string }
   | { type: "undo" }

@@ -12,6 +12,7 @@ import { ToolDrawer } from "./tools";
 import { doorStateText } from "../worldedits";
 import { exploreSegments } from "../explore";
 import helpHtml from "./help.md";
+import { setupWiki } from "./wiki";
 
 declare const RednodeUI: { notify(text: string, options?: Record<string, unknown>): void } | undefined;
 
@@ -3431,6 +3432,8 @@ $("saveSettings").addEventListener("click", () =>
 
 // The About tab: the quickstart in src/app/help.md, made into HTML by build.mjs.
 $("help").innerHTML = helpHtml;
+// #14: the book buttons and the wiki drawer.
+setupWiki(post);
 
 channel.on<ModMessage>((m) => {
   if (m?.type === "state" && m.state) render(m.state);
