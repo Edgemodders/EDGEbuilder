@@ -51,6 +51,7 @@ Last updated 2026-10-30.
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-13 (1, 2, 4, 5 checked in the host, not as the test) | Not run |
+| [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-13 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: waits on REDnode's registry on 2.51 |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1377,6 +1378,18 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 | 10 | Back in the game, with the wiki open, press REDnode's key for EDGEbuilder twice | The wiki drawer hides with the window, and comes back with it |
 
 **Checked in REDnode's host on 2026-12-13** (this session, the game not running): steps 1, 2, 4 and 5 by script through the DevTools port. The page paints inside the host's off-screen window, the Scene tab's book lands on its heading, the Explorer stays open beside the wiki, and the same book closes it. Not yet run as the test.
+
+### Pick with REDnode's collision groups (Unreleased)
+
+[REDnode #60](https://github.com/Edgemodders/REDnode/issues/60): `world.pick` now casts its physics line over the floor groups EDGEbuilder passes (Static, Terrain, PlayerBlocker, Dynamic), so EDGEbuilder no longer casts four lines of its own when REDnode's passed through a baked object (a bake's solid objects are in Dynamic, which a Static line misses). The check closes #60. Needs a save with an EDGEbuilder bake in the game that has a solid object (any earlier bake with a crate or keg, or G0's club map).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Stand near a solid object from an EDGEbuilder bake. Edit on, World tab, Pick under the cursor on; aim at the baked object and click | Look: is the baked object picked (its outline and its mesh named in Selected Node), not the floor behind it? |
+| 2 | In Selected Node, read Solid | Solid: Yes |
+| 3 | Aim at a game prop that is not from a bake (a bench, a wall) and click | It is picked as before, Solid: Yes |
+| 4 | Aim at open sky and click | Nothing is picked |
+| 5 | EDGEbuilder's log (REDnode's Mod Manager) | No `Mesh pick:` lines |
 
 ### The scene's name in Selected Scene (0.14.1)
 

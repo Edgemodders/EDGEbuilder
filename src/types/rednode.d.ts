@@ -122,7 +122,7 @@ declare module "rednode" {
     /** Starts the world node registry (#24) and answers its state; it knows sectors that load after it starts (REDnode 0.67.3 and later, experimental). */
     nodeRegistry?(options?: { instances?: boolean }): Promise<NodeRegistryState>;
     /** The world's nodes along a ray, nearest first (experimental). */
-    pick?(options?: PickOptions): Promise<{ hits: WorldNode[]; found: number; physicsHit: { point: [number, number, number]; distance: number } | null; looked: number; ms: number }>;
+    pick?(options?: PickOptions): Promise<{ hits: WorldNode[]; found: number; physicsHit: { point: [number, number, number]; distance: number; group?: string } | null; looked: number; ms: number }>;
     /** One node again by its id, or null when its sector is not loaded. */
     node?(id: string): Promise<WorldNode | null>;
     /** Outlines a node, or takes the outline off with null. */
@@ -182,6 +182,8 @@ declare module "rednode" {
     kinds?: string[];
     all?: boolean;
     physics?: boolean;
+    /** The collision groups the physics line is cast over, the nearest hit across them wins (REDnode 0.71.0 and later). */
+    groups?: string[];
     order?: "fit" | "nearest";
     helpers?: boolean;
   }
