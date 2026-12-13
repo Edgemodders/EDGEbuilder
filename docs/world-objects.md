@@ -135,6 +135,39 @@ The four choices: the World tab looks around the camera through REDnode's regist
 
 
 
+## Remove anything (R0, R1)
+
+Draft 5, 2026-12-13. Status: **a proposal, not yet agreed with the owner.** The owner asked on 2026-12-13 (through EDGEweb's comparison with another world editor) for a thin "remove anything" step before B4b, as doors were done. Moving and replacing stay in B4b. Designed from the game's data and D0/D1's findings only; nothing comes from other editors' source.
+
+**What already works.** Remove from world is not limited to doors. Any picked node can be removed live: a mesh picked with **Meshes** on (D1a step 11), and a sector entry from the Sector drawer (S1 step 7). The removal is kept in the scene, and the bake writes it as an ArchiveXL node deletion (D1b). The panel already warns when one entry holds several meshes. What was never checked is what else goes with a removed mesh, or stays behind:
+
+| | Question | Why it matters |
+|---|---|---|
+| R-1 | Per node kind (`worldMeshNode`, `worldInstancedMeshNode`, `worldInstancedDestructibleMeshNode`, `worldCookedStaticMeshNode`, foliage, decals): does a live hide take one copy or the whole entry, and its collision with it? | What the panel says before Remove |
+| R-2 | Collision kept apart: the game's static props draw from cooked mesh nodes while their collision sits in `worldCookedCollisionNode`s (B4's survey, 2026-11-05). After a removal, does V still bump into an invisible shape, live and baked? | Whether a removal must take a collision actor along, or warn |
+| R-3 | Far stand-ins: coarser-level sectors draw merged meshes for far views. Does a removed object still show from a distance? | Whether a removal must find those too, or say so |
+| R-4 | Occluders (`worldStaticOccluderMeshNode`) and navigation: does removing a wall leave a hole that hides what is behind it, and do people walk through the gap? | Warnings, or more nodes to take along |
+| R-5 | The bake: does the ArchiveXL in the game delete each kind cleanly, with no crash, on 2.5 and 2.51? Another editor's page claims ArchiveXL 1.28.0 crashes on some deleted objects and loses their collision. Not verified: D1b passed on doors and a painted-on door mesh | Which kinds may be baked |
+| R-6 | One copy of many: can a bake remove one placement of a many-copy entry, or only the whole entry? Read from ArchiveXL's own sector-edit options (its source is MIT) and tried in game | Whether the panel offers one copy or the whole entry |
+
+**The plan.**
+
+| Part | What | Waits on |
+|---|---|---|
+| **R0 Probe** | First outside the game: REDbridge reads the sectors around a sample street and counts, per kind, entries with several copies, collision kept apart near them, occluders, and far stand-ins (part of R-1 to R-4, R-6). Then in game, with EDGEbuilder as it is: remove one of each kind live, then bake, deploy and look (R-1 to R-5). Test steps in testing.md | The in-game half: REDnode's world node registry on game 2.51, which Pick under the cursor needs (reported off on REDnode 0.92.x) |
+| **R1 Remove anything** | From R0's answers: the panel says what Remove does for the picked kind (the whole entry of N copies, collision left behind, far views); a removal takes along what belongs to it when it can be found per object (its collision actor, its occluder, its far stand-in), as a door takes its proxy; kinds that misbehave are refused, with the reason. A REDbridge request only if the bake needs more than whole-entry deletions. Changelog, and the wiki at the release | R0 |
+
+**Recommendations (to agree together).**
+
+1. **Build it as R0 then R1**, a thin slice of B4b as Doors were. Moving and replacing stay in B4b.
+2. **R0's outside-the-game half now**, beside B4c-0 (whose in-game test waits on EDGEquest #13). The in-game half runs when REDnode's registry works on 2.51.
+3. **R1 right after R0, then B4c-1.** B4-4 and B5-4 stay after B4c, as agreed on 2026-12-13.
+4. **Whole entries first.** One copy of a many-copy entry only if R-6 finds ArchiveXL can do it.
+5. **Nothing removed silently half-way:** whatever a removal cannot take along (collision, far stand-ins, occluders) the panel says before Remove, and the Bake tab says again.
+6. **Kinds that crash or misbehave in R0 are not offered.** The button stays, disabled, with why.
+
+The assistant tools the owner agreed in the same reply (place, move, duplicate, remove, pattern, ground height, measure, each with a dry run and one undo step) are for later planning, with the service's rule for change in scene.md.
+
 ## Sector Tools (S1 to S3, EDGEbuilder #9)
 
 REDcode's request ([EDGEbuilder #9](https://github.com/Edgemodders/EDGEbuilder/issues/9), 2026-11-20), answered with the owner's agreement and confirmed by REDcode the same day: Sector Tools live inside EDGEbuilder, under the **World** tab, since they need its camera, Edit, picking, outlines and hiding. The owner's rule for the panel: one tree, **world, sector, node**, with nothing beside a thing that contains it, and big views in a drawer to the left of the window.
