@@ -167,13 +167,13 @@ So a removal must be **found again, not kept by number**: by the id hash where t
 
 | Part | What | Waits on |
 |---|---|---|
-| **R0 Probe** | First outside the game: REDbridge reads the sectors around a sample street and counts, per kind, entries with several copies, collision kept apart near them, occluders, and far stand-ins (part of R-1 to R-4, R-6). Then in game, with EDGEbuilder as it is: remove one of each kind live, then bake, deploy and look (R-1 to R-5). Test steps in testing.md | The in-game half: REDnode's world node registry on game 2.51, which Pick under the cursor needs (reported off on REDnode 0.92.x) |
+| **R0 Probe** | First outside the game: REDbridge reads the sectors around a sample street and counts, per kind, entries with several copies, collision kept apart near them, occluders, and far stand-ins (part of R-1 to R-4, R-6). Then in game, with EDGEbuilder as it is: remove one of each kind live, then bake, deploy and look (R-1 to R-5). Test steps in testing.md | The in-game half: REDnode's world node registry on game 2.51, which Pick under the cursor needs: in REDnode 0.97.0, released 2026-12-14 |
 | **R1 Remove anything** | From R0's answers: the panel says what Remove does for the picked kind (the whole entry of N copies, collision left behind, far views); a removal takes along what belongs to it when it can be found per object (its collision actor, its occluder, its far stand-in), as a door takes its proxy; kinds that misbehave are refused, with the reason. A REDbridge request only if the bake needs more than whole-entry deletions. Changelog, and the wiki at the release | R0 |
 
 **Recommendations (to agree together).**
 
 1. **Build it as R0 then R1**, a thin slice of B4b as Doors were. Moving and replacing stay in B4b.
-2. **R0's outside-the-game half now**, beside B4c-0 (whose in-game test waits on EDGEquest #13). The in-game half runs when REDnode's registry works on 2.51.
+2. **R0's outside-the-game half now**, beside B4c-0 (whose in-game test waits on EDGEquest #13). The in-game half runs when REDnode's registry works on 2.51 (it does in REDnode 0.97.0, released 2026-12-14).
 3. **R1 right after R0, then B4c-1.** B4-4 and B5-4 stay after B4c, as agreed on 2026-12-13.
 4. **Whole entries first.** One copy of a many-copy entry only if R-6 finds ArchiveXL can do it.
 5. **Nothing removed silently half-way:** whatever a removal cannot take along (collision, far stand-ins, occluders) the panel says before Remove, and the Bake tab says again.
