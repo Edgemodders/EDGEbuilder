@@ -149,6 +149,19 @@ Draft 5, 2026-12-13. Status: **agreed with the owner on 2026-12-13; R0's half ou
 | R-4 | Occluders (`worldStaticOccluderMeshNode`) and navigation: does removing a wall leave a hole that hides what is behind it, and do people walk through the gap? | Warnings, or more nodes to take along |
 | R-5 | The bake: does the ArchiveXL in the game delete each kind cleanly, with no crash, on 2.5 and 2.51? Another editor's page claims ArchiveXL 1.28.0 crashes on some deleted objects and loses their collision. Not verified: D1b passed on doors and a painted-on door mesh | Which kinds may be baked |
 | R-6 | One copy of many: can a bake remove one placement of a many-copy entry, or only the whole entry? Read from ArchiveXL's own sector-edit options (its source is MIT) and tried in game | Whether the panel offers one copy or the whole entry |
+| R-7 | A game patch renumbers a sector's entries (added 2026-12-14, see below). Does ArchiveXL refuse a bake whose `expectedNodes` no longer match, rather than delete the wrong entry? | Whether an old bake is only useless after a patch, or harmful |
+
+**A game patch renumbers entries (REDbridge's finding, 2026-12-14).** The game's own files of 2.5 and 2.51 compared: V's door sector `exterior_-22_19_1_0` went from 853 node-data entries to 895, the door from entry 288 to 238, and only 21 entries kept their index; the proxy's sector did not change. What EDGEbuilder does with that today:
+
+| Where | Today | On a renumbered sector |
+|---|---|---|
+| The scene | Each removal keeps the entry number, the node's id hash (`node.globalId`, when it has one) and a fingerprint (file, appearance, place), meant for finding it again | Enough to find it again, but nothing does yet |
+| Live hide (`hideEdit`) | Hides the registry's node `0x<sector>:<entry>` by number alone | **Hides whatever entry now has that number**: the wrong object |
+| The bake | REDbridge's `sector.build` refuses a removal whose entry's id is not the hash given, and checks the kind | Refused, with the reason, when the node has an id; a node with no id (many cooked meshes) and of the same kind is not caught |
+| A bake made before the patch | `expectedNodes` is the old count | ArchiveXL should refuse the whole sector's edits (R-7) |
+
+So a removal must be **found again, not kept by number**: by the id hash where there is one, else by the fingerprint (same file and appearance within a few centimetres), and refused with "not found after a game update" when neither finds it. This goes before every live hide and every bake, and the scene keeps the new number once found. Bakes have to be made again after a patch. REDcode's `removals` commands (#15) take an entry number from its view of the game's files as they are, so they are not affected, but the stored number is only a hint.
+**Recommendation:** build this "find again" before the first EDGEbuilder that runs on 2.51 is released (0.14.1 waits on 2.51 support anyway), as a fix, since a scene made on 2.5 with a door removed would hide the wrong thing there. The in-game half of R0 adds a step for it.
 
 **The plan.**
 
