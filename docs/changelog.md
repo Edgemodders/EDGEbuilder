@@ -19,6 +19,10 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - The Preview drawer says in the middle of an empty 3D picture why it is empty (people have no 3D preview yet), and while a model loads, a spinner turns there with what is being done.
 - Picking a mesh in the world asks REDnode for one line over every floor group (https://github.com/Edgemodders/REDnode/issues/60), where it used to cast four more of its own when REDnode's line passed through a baked object: a pick costs fewer ray casts and picks the same thing.
 
+**Fixed**
+
+- With **Pick under the cursor** on, an object of the game's own picked and then unpicked (a right-click, or a click on the sky) could keep its outline while **Selected Node** said nothing was picked.
+
 ## 0.14.1 (2026-12-03)
 
 <!-- nexus

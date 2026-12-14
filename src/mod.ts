@@ -1438,8 +1438,7 @@ async function pauseBuilder(): Promise<void> {
   // green outline through F10); resumeBuilder puts them back.
   for (const id of state.selected) await highlight(scene.get(id), false);
   outlinesOff = true;
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, 0);
-  if (hovered) await hoverThing(null);
+  await worldOutlinesOff();
   console.log("Builder mode paused (the overlay is not interactive): V's camera and HUD are back");
   publishCamera();
 }
@@ -1459,7 +1458,8 @@ async function resumeBuilder(): Promise<void> {
   if (settings.hideHud !== false) await hudOff();
   outlinesOff = false;
   for (const id of state.selected) await highlight(scene.get(id), true);
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, WorldOutline);
+  pickedOutlined = true;
+  await syncOutlines();
   console.log("Builder mode resumed");
   publishCamera();
 }
@@ -1488,6 +1488,9 @@ async function builderStart(pose: Pose): Promise<void> {
   if (note) say(note, "info");
   outlinesOff = false;
   for (const id of state.selected) await highlight(scene.get(id), true);
+  // The thing still picked in Selected Node shows its outline again, as after F10.
+  pickedOutlined = true;
+  await syncOutlines();
   publishCamera();
 }
 
@@ -1530,8 +1533,7 @@ async function builderStop(): Promise<void> {
   if (wasOn) console.log("Builder mode off");
   for (const id of state.selected) await highlight(scene.get(id), false);
   outlinesOff = true;
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, 0);
-  if (hovered) await hoverThing(null);
+  await worldOutlinesOff();
   publish();
 }
 
@@ -1696,11 +1698,54 @@ async function outlineThing(key: string, colour: number): Promise<void> {
   }
 }
 
+/** The outlines on the game's own things as last sent to the game, by key. */
+const outlined = new Map<string, number>();
+/** Whether the picked thing shows its outline: not after Edit off or F10 until it is picked again or Edit comes back. */
+let pickedOutlined = true;
+let outlineRun: Promise<void> = Promise.resolve();
+
+/** The outlines wanted now: the thing under the cursor, and the picked thing over it. */
+function wantedOutlines(): Map<string, number> {
+  const want = new Map<string, number>();
+  if (hovered) want.set(hovered, HoverOutline);
+  const picked = state.worldObjects.picked?.key;
+  if (picked && pickedOutlined) want.set(picked, WorldOutline);
+  return want;
+}
+
+/**
+ * Brings the game's outlines to what is wanted now, one change at a time, each from the newest state. Hover, pick and
+ * unpick used to outline on their own, and when two overlapped an outline was left on with nothing to take it off
+ * (found in game on 2026-12-14: rocks picked by mistake kept their outline after an unpick).
+ */
+function syncOutlines(): Promise<void> {
+  outlineRun = outlineRun.then(async () => {
+    const want = wantedOutlines();
+    for (const key of [...outlined.keys()]) {
+      if (want.has(key)) continue;
+      outlined.delete(key);
+      await outlineThing(key, 0);
+    }
+    for (const [key, colour] of want) {
+      if (outlined.get(key) === colour) continue;
+      outlined.set(key, colour);
+      await outlineThing(key, colour);
+    }
+  });
+  return outlineRun;
+}
+
+/** Edit off or F10: the world outlines go, the picked thing stays picked. */
+async function worldOutlinesOff(): Promise<void> {
+  pickedOutlined = false;
+  hovered = undefined;
+  await syncOutlines();
+}
+
 async function clearPicked(): Promise<void> {
-  const p = state.worldObjects.picked;
-  if (!p) return;
+  if (!state.worldObjects.picked) return;
   state.worldObjects.picked = undefined;
-  await outlineThing(p.key, 0);
+  await syncOutlines();
 }
 
 /** A node of the registry as a world edit names it. */
@@ -1797,14 +1842,17 @@ async function pickThing(t: WorldThing, late?: Promise<Partial<WorldThing> | und
   const seq = ++pickSeq;
   await clearPicked();
   if (state.selected.length) await select([]);
+  // A newer pick came while this one waited: it is the picked thing, not this one.
+  if (seq !== pickSeq) return;
   const p: WorldPicked = { ...t, warnings: [], note: "Looking for its node..." };
   state.worldObjects.picked = p;
+  pickedOutlined = true;
   void late?.then((x) => {
     if (!x || seq !== pickSeq || state.worldObjects.picked !== p) return;
     Object.assign(p, x);
     publish();
   });
-  await outlineThing(t.key, WorldOutline);
+  await syncOutlines();
   publish();
   await findNode(p, seq);
   if (seq === pickSeq) publish();
@@ -1944,10 +1992,8 @@ async function tellHover(t: { door?: WorldThing; node?: WorldNode } | undefined 
 }
 
 async function hoverThing(key: string | null): Promise<void> {
-  const picked = state.worldObjects.picked?.key;
-  if (hovered && hovered !== key) await outlineThing(hovered, hovered === picked ? WorldOutline : 0);
   hovered = key ?? undefined;
-  if (key && key !== picked) await outlineThing(key, HoverOutline);
+  await syncOutlines();
 }
 
 /** How many times a removal saved without its entity's proxy looks for it (every 10 s while the world is in). */
@@ -4341,6 +4387,8 @@ game.on("PlayerPuppet.OnGameAttached", () => {
   hovered = undefined;
   state.worldObjects.things = [];
   state.worldObjects.picked = undefined;
+  // Whatever was outlined went with the old session: told off anyway, so nothing is left on record.
+  void syncOutlines();
   publish();
   void checkWorld().then(() => {
     // The registry keeps running across loads; the removals are hidden again once V is in, and the

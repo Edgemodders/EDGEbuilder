@@ -51,7 +51,8 @@ Last updated 2026-10-30.
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Partly run: 1 to 6 as expected, their Looks with the owner; 7 to 10 in game wait (EB7) |
-| [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-13 (built) | Not run |
+| [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
+| [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: waits on REDnode's registry on 2.51 |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1392,6 +1393,23 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 | 3 | Aim at a game prop that is not from a bake (a bench, a wall) and click | It is picked as before, Solid: Yes |
 | 4 | Aim at open sky and click | Nothing is picked |
 | 5 | EDGEbuilder's log (REDnode's Mod Manager) | No `Mesh pick:` lines |
+
+**Passed in game on 2026-12-14 on test 35, all five steps** (the owner, game 2.51, REDnode 0.97.0), on a crate of `box_scene` (baked that morning into the `EDGEbuilder_Testing` project, packed and deployed for it; the log shows its `cargo_crate_a.mesh` picked as an `InstancedDestructibleMesh`): so a bake with Solid on is still solid on 2.51. The arena's three maps deployed then were the plain bake, with no solid node, so they could not serve. Found on the way:
+
+- **An outline left behind.** Rocks picked by mistake (a `worldCookedStaticMeshNode`) kept their outline after a right-click and a click on the sky, while Selected Node said nothing was picked. REDnode's `world_highlight` with `on: false` took it off, so EDGEbuilder had lost track of it: the outline under the cursor and the pick and unpick each read what was outlined, waited on the game and then wrote, and two that overlapped left an outline on record nowhere. Fixed after the run: one record of what is outlined, brought to what is wanted one change at a time (`syncOutlines` in mod.ts). Test: "Outlines after an unpick", below.
+- **The baked crate's sector record was not read** ("'edgebuilder\box_scene\box_scene.streamingsector' is not in the loaded archives" in the log): REDbridge's `sector.nodes` reads the game's archives, and the bake is in a mod's. Selected Node still showed the crate; only its reference from the sector record was missing. Not fixed yet.
+
+### Outlines after an unpick (Unreleased)
+
+Found in the run above. With Edit on, World tab, Pick under the cursor on.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Click a rock or a wall, then right-click briefly | Look: is the outline gone, with Selected Node saying nothing is picked? |
+| 2 | Click it again, then click the sky | The outline goes |
+| 3 | Move the cursor quickly back and forth across two or three objects for a few seconds, clicking now and then, then move it onto the sky and right-click | Look: is there no outline left anywhere? |
+| 4 | Pick a rock, press F10, then F10 again | The outline goes with the first F10 and comes back with the second |
+| 5 | Pick a rock, turn Edit off, then on | The outline goes with Edit off and comes back with Edit on, the rock still in Selected Node |
 
 ### The scene's name in Selected Scene (0.14.1)
 

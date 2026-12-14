@@ -3059,8 +3059,7 @@ async function pauseBuilder() {
   await hudOn();
   for (const id of state.selected) await highlight(scene.get(id), false);
   outlinesOff = true;
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, 0);
-  if (hovered) await hoverThing(null);
+  await worldOutlinesOff();
   console.log("Builder mode paused (the overlay is not interactive): V's camera and HUD are back");
   publishCamera();
 }
@@ -3078,7 +3077,8 @@ async function resumeBuilder() {
   if (settings.hideHud !== false) await hudOff();
   outlinesOff = false;
   for (const id of state.selected) await highlight(scene.get(id), true);
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, WorldOutline);
+  pickedOutlined = true;
+  await syncOutlines();
   console.log("Builder mode resumed");
   publishCamera();
 }
@@ -3104,6 +3104,8 @@ async function builderStart(pose) {
   if (note) say(note, "info");
   outlinesOff = false;
   for (const id of state.selected) await highlight(scene.get(id), true);
+  pickedOutlined = true;
+  await syncOutlines();
   publishCamera();
 }
 async function builderSwitches() {
@@ -3141,8 +3143,7 @@ async function builderStop() {
   if (wasOn) console.log("Builder mode off");
   for (const id of state.selected) await highlight(scene.get(id), false);
   outlinesOff = true;
-  if (state.worldObjects.picked) await outlineThing(state.worldObjects.picked.key, 0);
-  if (hovered) await hoverThing(null);
+  await worldOutlinesOff();
   publish();
 }
 var NearRadius = 30;
@@ -3266,11 +3267,41 @@ async function outlineThing(key, colour) {
     if (!/no longer exists/.test(err.message)) console.log(`Outline ${key}: ${err.message}`);
   }
 }
+var outlined = /* @__PURE__ */ new Map();
+var pickedOutlined = true;
+var outlineRun = Promise.resolve();
+function wantedOutlines() {
+  const want = /* @__PURE__ */ new Map();
+  if (hovered) want.set(hovered, HoverOutline);
+  const picked = state.worldObjects.picked?.key;
+  if (picked && pickedOutlined) want.set(picked, WorldOutline);
+  return want;
+}
+function syncOutlines() {
+  outlineRun = outlineRun.then(async () => {
+    const want = wantedOutlines();
+    for (const key of [...outlined.keys()]) {
+      if (want.has(key)) continue;
+      outlined.delete(key);
+      await outlineThing(key, 0);
+    }
+    for (const [key, colour] of want) {
+      if (outlined.get(key) === colour) continue;
+      outlined.set(key, colour);
+      await outlineThing(key, colour);
+    }
+  });
+  return outlineRun;
+}
+async function worldOutlinesOff() {
+  pickedOutlined = false;
+  hovered = void 0;
+  await syncOutlines();
+}
 async function clearPicked() {
-  const p = state.worldObjects.picked;
-  if (!p) return;
+  if (!state.worldObjects.picked) return;
   state.worldObjects.picked = void 0;
-  await outlineThing(p.key, 0);
+  await syncOutlines();
 }
 function refOfNode(n, sector) {
   const id = idText(n.nodeId);
@@ -3341,14 +3372,16 @@ async function pickThing(t, late) {
   const seq = ++pickSeq;
   await clearPicked();
   if (state.selected.length) await select([]);
+  if (seq !== pickSeq) return;
   const p = { ...t, warnings: [], note: "Looking for its node..." };
   state.worldObjects.picked = p;
+  pickedOutlined = true;
   void late?.then((x) => {
     if (!x || seq !== pickSeq || state.worldObjects.picked !== p) return;
     Object.assign(p, x);
     publish();
   });
-  await outlineThing(t.key, WorldOutline);
+  await syncOutlines();
   publish();
   await findNode(p, seq);
   if (seq === pickSeq) publish();
@@ -3468,10 +3501,8 @@ async function tellHover(t) {
   }
 }
 async function hoverThing(key) {
-  const picked = state.worldObjects.picked?.key;
-  if (hovered && hovered !== key) await outlineThing(hovered, hovered === picked ? WorldOutline : 0);
   hovered = key ?? void 0;
-  if (key && key !== picked) await outlineThing(key, HoverOutline);
+  await syncOutlines();
 }
 var ProxyLooks = 30;
 var proxyLooks = /* @__PURE__ */ new Map();
@@ -5488,6 +5519,7 @@ game.on("PlayerPuppet.OnGameAttached", () => {
   hovered = void 0;
   state.worldObjects.things = [];
   state.worldObjects.picked = void 0;
+  void syncOutlines();
   publish();
   void checkWorld().then(() => {
     setTimeout(
