@@ -50,7 +50,7 @@ Last updated 2026-10-30.
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
-| [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-13 (1, 2, 4, 5 checked in the host, not as the test) | Not run |
+| [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Partly run: 1 to 6 as expected, their Looks with the owner; 7 to 10 in game wait (EB7) |
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-13 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: waits on REDnode's registry on 2.51 |
@@ -1378,6 +1378,8 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 | 10 | Back in the game, with the wiki open, press REDnode's key for EDGEbuilder twice | The wiki drawer hides with the window, and comes back with it |
 
 **Checked in REDnode's host on 2026-12-13** (this session, the game not running): steps 1, 2, 4 and 5 by script through the DevTools port. The page paints inside the host's off-screen window, the Scene tab's book lands on its heading, the Explorer stays open beside the wiki, and the same book closes it. Not yet run as the test.
+
+**Steps 1 to 6 ran by script on the night of 2026-12-13 to 14** (EDGEweb's session, main ca1a333, REDnode's host, REDbridge 0.23.0, the game not running): all six as expected; the Looks in 1, 2 and 4 go to the owner. Seen in step 4's picture: the Explorer's text showed faintly through the wiki drawer's top right, behind its buttons, since REDnode's theme background is 86 to 90 % opaque and the wiki drawer is the one drawer that lies over another. Fixed after the run: the wiki drawer has a solid backing under the theme colour. Steps 7 to 10 wait for the owner in game (EB7).
 
 ### Pick with REDnode's collision groups (Unreleased)
 

@@ -17,7 +17,7 @@
   /* The app's key hides the window (REDnode's kit) and, here, the drawers and the dialog beside it. */
   body.panelsHidden :is(#drawer, #sectorDrawer, #libraryDrawer, #toolDrawer, #fileDrawer, #previewsDrawer, #explorerDrawer, #exPreview, #wikiDrawer, #modal) { display: none !important; }
   /* #14: the wiki page for a tab or drawer (its book button), at the screen's left edge, over the other drawers. */
-  #wikiDrawer { position: absolute; left: 24px; top: 70px; width: 860px; height: 920px; z-index: 50; box-sizing: border-box; padding: 10px; background: var(--rn-bg, #08090d); border: 1px solid var(--rn-line, #333); border-top: 2px solid var(--rn-accent, #fcee0a); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); opacity: 0; visibility: hidden; transform: translateX(-60px); transition: transform .16s ease-out, opacity .16s, visibility .16s; display: flex; flex-direction: column; }
+  #wikiDrawer { position: absolute; left: 24px; top: 70px; width: 860px; height: 920px; z-index: 50; box-sizing: border-box; padding: 10px; background: linear-gradient(var(--rn-bg, #08090d), var(--rn-bg, #08090d)), #08090d; border: 1px solid var(--rn-line, #333); border-top: 2px solid var(--rn-accent, #fcee0a); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); opacity: 0; visibility: hidden; transform: translateX(-60px); transition: transform .16s ease-out, opacity .16s, visibility .16s; display: flex; flex-direction: column; }
   #wikiDrawer.open { opacity: 1; visibility: visible; transform: none; }
   #wikiWhere { margin: 0 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #wikiFrame { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--rn-line, #333); background: var(--rn-bg, #08090d); }
