@@ -1809,7 +1809,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
     p.note = undefined;
     if (bridge?.running && sector) {
       try {
-        const r = await bridge.call<{ items?: { index?: number; ref?: string | null; resource?: string | null; appearance?: string | null }[] }>("sector.nodes", { path: sector });
+        const r = await bridge.call<{ items?: { index?: number; ref?: string | null; resource?: string | null; appearance?: string | null }[] }>("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
         const item = (r.items ?? []).find((i) => i.index === found.instance);
         if (item?.ref) p.ref = item.ref;
         // REDnode's registry names no file for some kinds (a worldCookedStaticMeshNode, found in game on
@@ -2555,7 +2555,7 @@ async function openSector(depotPath: string): Promise<SectorView> {
   }
   try {
     const started = Date.now();
-    const r = await bridge.call<{ kind?: string; level?: number; items: SectorItem[]; warnings?: string[] }>("sector.nodes", { path: depotPath });
+    const r = await bridge.call<{ kind?: string; level?: number; items: SectorItem[]; warnings?: string[] }>("sector.nodes", { path: depotPath, ...sources.sectorSource(depotPath) });
     if (seq !== sectorOpenSeq) return view;
     sectorItems = r.items ?? [];
     if (r.kind) view.kind = r.kind;

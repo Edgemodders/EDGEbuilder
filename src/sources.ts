@@ -14,6 +14,8 @@ interface CachedArchive {
   size: number;
   mtime: number;
   entries: AssetEntry[];
+  /** Its streaming sectors' paths, lowercased (a bake's), so a pick in one is read from this archive. Absent in caches before 0.14.1's test 36: read again. */
+  sectors?: string[];
   /** What mesh.info said about its files, by path; forgotten with the archive's old version. */
   info?: Record<string, AssetInfo>;
 }
@@ -48,6 +50,16 @@ export function modArchives(gameDir: string): ModArchiveFile[] {
 /** The folders modArchives reads, for watching. */
 export function modFolders(gameDir: string): string[] {
   return [path.join(gameDir, "archive", "pc", "mod"), path.join(gameDir, "mods")];
+}
+
+/** Whether a file is a streaming sector. */
+export function isSectorPath(p: string): boolean {
+  return p.toLowerCase().endsWith(".streamingsector");
+}
+
+/** A sector path as the index keeps it: backslashes, lowercased. */
+export function sectorKey(p: string): string {
+  return p.replace(/\//g, "\\").toLowerCase();
 }
 
 function list(dir: string): string[] {
@@ -128,12 +140,14 @@ export class ModSources {
         continue;
       }
       const known = this.archives[file];
-      if (known && known.size === stat.size && known.mtime === stat.mtimeMs && known.mod === mod) continue;
+      if (known && known.size === stat.size && known.mtime === stat.mtimeMs && known.mod === mod && known.sectors) continue;
       progress?.(`Reading ${path.basename(file)}`);
       try {
         const archive = await bridge.openMod(file);
         const entries: AssetEntry[] = [];
+        const sectors: string[] = [];
         for (const item of archive.items) {
+          if (isSectorPath(item.name)) sectors.push(sectorKey(item.name));
           const kind = kindOf(item.name);
           if (!kind) continue;
           const entry: AssetEntry = { path: item.name, kind, size: item.size, source: { kind: "mod", name: mod, file } };
@@ -141,7 +155,7 @@ export class ModSources {
           entries.push(entry);
         }
         entries.sort((a, b) => a.path.localeCompare(b.path));
-        this.archives[file] = { mod, size: stat.size, mtime: stat.mtimeMs, entries };
+        this.archives[file] = { mod, size: stat.size, mtime: stat.mtimeMs, entries, sectors };
         changed = true;
       } catch (err) {
         failed.push(`${path.basename(file)}: ${(err as Error).message}`);
@@ -160,6 +174,7 @@ export class ModSources {
   /** Reads the meshes and entities among the project's loose files, as the game paths they will have once packed. */
   scanProject(project: { name: string; modName?: string; archive: string } | null, isGamePath: (p: string) => boolean): void {
     this.project = [];
+    this.projectSectors.clear();
     if (project?.archive !== this.projectRoot) this.projectInfo.clear();
     this.projectRoot = project?.archive;
     this.projectNames = new Set([project?.name, project?.modName].filter((n): n is string => !!n).map((n) => n.toLowerCase()));
@@ -176,6 +191,7 @@ export class ModSources {
         const gamePath = rel ? `${rel}\\${d.name}` : d.name;
         if (d.isDirectory()) walk(full, gamePath);
         else {
+          if (isSectorPath(d.name)) this.projectSectors.add(sectorKey(gamePath));
           const kind = kindOf(d.name);
           if (!kind) continue;
           let size = 0;
@@ -192,6 +208,22 @@ export class ModSources {
     };
     walk(project.archive, "");
     this.project.sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  /** The project's streaming sectors (its bakes), as game paths lowercased. */
+  private projectSectors = new Set<string>();
+
+  /**
+   * Where REDbridge reads a sector that is not the game's own: the mod archive that holds it (what the game
+   * loads), else the project's loose files (a bake not packed yet); undefined for the game's sectors. Without
+   * it, sector.nodes looks in the game's archives only and a bake's sector "is not in the loaded archives"
+   * (found in game on 2026-12-14).
+   */
+  sectorSource(sectorPath: string): { archive: string } | { root: string } | undefined {
+    const key = sectorKey(sectorPath);
+    for (const [file, a] of Object.entries(this.archives)) if (a.sectors?.includes(key)) return { archive: file };
+    if (this.projectRoot && this.projectSectors.has(key)) return { root: this.projectRoot };
+    return undefined;
   }
 
   /**

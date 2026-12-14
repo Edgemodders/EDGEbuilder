@@ -898,6 +898,31 @@ assert.deepEqual(yawToQuaternion(0), [0, 0, 0, 1]);
   assert.equal((await fresh.lookAt(older, fresh.project[0])).error, NeedsNewerBridge, "an older REDbridge says what is needed");
   const refuses = { meshInfoMany: async () => { throw new Error("Unexpected parameter: archive"); } };
   assert.equal((await fresh.lookAt(refuses, fresh.project[0])).error, NeedsNewerBridge);
+
+  // A bake's sector: read from the mod archive that holds it, else the project's loose files, else the game's.
+  const bakeDir = path.join(tmp, "bake-mods");
+  fs.mkdirSync(bakeDir, { recursive: true });
+  const bakeFile = path.join(bakeDir, "Testing.archive");
+  fs.writeFileSync(bakeFile, "b");
+  const bakeFake = { openMod: async (file) => ({ path: file, name: path.basename(file), count: 2, items: [{ hash: "7", name: "edgebuilder\\box_scene\\box_scene.streamingsector", size: 1 }, { hash: "8", name: "edgebuilder\\box_scene\\box_scene.streamingblock", size: 1 }] }) };
+  const baked = new ModSources(path.join(tmp, "sources-bake", "mods.json"));
+  await baked.refreshMods(bakeFake, [{ file: bakeFile, mod: "Testing" }], isGame);
+  assert.deepEqual(baked.sectorSource("edgebuilder/Box_Scene/box_scene.streamingsector"), { archive: bakeFile }, "a mod's sector is read from its archive, whatever the case and slashes");
+  fs.mkdirSync(path.join(archive, "edgebuilder", "crates"), { recursive: true });
+  fs.writeFileSync(path.join(archive, "edgebuilder", "crates", "crates.streamingsector"), "s");
+  baked.scanProject({ name: "FabChair", archive }, isGame);
+  assert.deepEqual(baked.sectorSource("edgebuilder\\crates\\crates.streamingsector"), { root: archive }, "a bake not packed yet is read from the project");
+  assert.equal(baked.sectorSource("base\\worlds\\03_night_city\\_compiled\\default\\exterior_-22_19_1_0.streamingsector"), undefined, "the game's own sectors need nothing");
+  assert.ok(!baked.project.some((e) => e.path.endsWith(".streamingsector")), "sectors are not assets to drop");
+  // A cache from before sectors were kept is read again once.
+  let bakeReads = 0;
+  const cached = JSON.parse(fs.readFileSync(baked.cacheFile, "utf8"));
+  for (const a of Object.values(cached.archives)) delete a.sectors;
+  fs.writeFileSync(baked.cacheFile, JSON.stringify(cached));
+  const older2 = new ModSources(baked.cacheFile);
+  await older2.refreshMods({ openMod: async (f) => (bakeReads++, bakeFake.openMod(f)) }, [{ file: bakeFile, mod: "Testing" }], isGame);
+  assert.equal(bakeReads, 1, "an archive cached without its sectors is read again");
+  assert.deepEqual(older2.sectorSource("edgebuilder\\box_scene\\box_scene.streamingsector"), { archive: bakeFile });
   console.log("mods and project: ok");
 }
 

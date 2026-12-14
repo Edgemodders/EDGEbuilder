@@ -22,6 +22,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 **Fixed**
 
 - With **Pick under the cursor** on, an object of the game's own picked and then unpicked (a right-click, or a click on the sky) could keep its outline while **Selected Node** said nothing was picked.
+- A picked object from a bake (yours or another mod's) has its sector read from the mod that holds it, or from your REDcode project before it is packed. Its record was looked for in the game's own files only, so it came without its details, and the Sector drawer could not open its sector.
 
 ## 0.14.1 (2026-12-03)
 

@@ -53,6 +53,7 @@ Last updated 2026-10-30.
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Partly run: 1 to 6 as expected, their Looks with the owner; 7 to 10 in game wait (EB7) |
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
+| [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: waits on REDnode's registry on 2.51 |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1397,7 +1398,7 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 **Passed in game on 2026-12-14 on test 35, all five steps** (the owner, game 2.51, REDnode 0.97.0), on a crate of `box_scene` (baked that morning into the `EDGEbuilder_Testing` project, packed and deployed for it; the log shows its `cargo_crate_a.mesh` picked as an `InstancedDestructibleMesh`): so a bake with Solid on is still solid on 2.51. The arena's three maps deployed then were the plain bake, with no solid node, so they could not serve. Found on the way:
 
 - **An outline left behind.** Rocks picked by mistake (a `worldCookedStaticMeshNode`) kept their outline after a right-click and a click on the sky, while Selected Node said nothing was picked. REDnode's `world_highlight` with `on: false` took it off, so EDGEbuilder had lost track of it: the outline under the cursor and the pick and unpick each read what was outlined, waited on the game and then wrote, and two that overlapped left an outline on record nowhere. Fixed after the run: one record of what is outlined, brought to what is wanted one change at a time (`syncOutlines` in mod.ts). Test: "Outlines after an unpick", below.
-- **The baked crate's sector record was not read** ("'edgebuilder\box_scene\box_scene.streamingsector' is not in the loaded archives" in the log): REDbridge's `sector.nodes` reads the game's archives, and the bake is in a mod's. Selected Node still showed the crate; only its reference from the sector record was missing. Not fixed yet.
+- **The baked crate's sector record was not read** ("'edgebuilder\box_scene\box_scene.streamingsector' is not in the loaded archives" in the log): REDbridge's `sector.nodes` reads the game's archives, and the bake is in a mod's. Selected Node still showed the crate; only its reference from the sector record was missing. Fixed after the run: the mod archive index keeps each archive's sectors, and `sector.nodes` gets the archive that holds a sector, else the project's `source\archive` for a bake not packed yet (`sectorSource` in sources.ts, in the smoke test; checked with REDbridge 0.23.0 on the deployed `EDGEbuilder_Testing.archive`: 3 entries, where the game's archives alone say "not in the loaded archives"). Test: "A bake's sector record", below.
 
 ### Outlines after an unpick (Unreleased)
 
@@ -1410,6 +1411,16 @@ Found in the run above. With Edit on, World tab, Pick under the cursor on.
 | 3 | Move the cursor quickly back and forth across two or three objects for a few seconds, clicking now and then, then move it onto the sky and right-click | Look: is there no outline left anywhere? |
 | 4 | Pick a rock, press F10, then F10 again | The outline goes with the first F10 and comes back with the second |
 | 5 | Pick a rock, turn Edit off, then on | The outline goes with Edit off and comes back with Edit on, the rock still in Selected Node |
+
+### A bake's sector record (Unreleased)
+
+Found in the same run: a baked crate's sector was looked for in the game's archives only. Needs a bake packed and in the game (the `box_scene` crates at x −1942, y −2768, z 80 do).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | The first start after the update: wait for EDGEbuilder's log to say "Mods: ..." | It reads the mod archives again once (they are cached from now on) |
+| 2 | Edit on, World tab, Pick under the cursor on: click a baked crate | Selected Node shows it with its sector `edgebuilder\box_scene\box_scene.streamingsector`. EDGEbuilder's log has no "its sector record was not read" line |
+| 3 | The session, through REDnode's MCP tools: `edgebuilder__select` with sector `edgebuilder\box_scene\box_scene.streamingsector`, entry 0 (as REDcode would) | The Sector drawer opens on the bake and lists its 3 entries, entry 0 picked |
 
 ### The scene's name in Selected Scene (0.14.1)
 

@@ -507,6 +507,12 @@ function modArchives(gameDir2) {
 function modFolders(gameDir2) {
   return [path4.join(gameDir2, "archive", "pc", "mod"), path4.join(gameDir2, "mods")];
 }
+function isSectorPath(p) {
+  return p.toLowerCase().endsWith(".streamingsector");
+}
+function sectorKey(p) {
+  return p.replace(/\//g, "\\").toLowerCase();
+}
 function list(dir) {
   try {
     return fs4.readdirSync(dir);
@@ -578,12 +584,14 @@ var ModSources = class {
         continue;
       }
       const known = this.archives[file];
-      if (known && known.size === stat.size && known.mtime === stat.mtimeMs && known.mod === mod) continue;
+      if (known && known.size === stat.size && known.mtime === stat.mtimeMs && known.mod === mod && known.sectors) continue;
       progress2?.(`Reading ${path4.basename(file)}`);
       try {
         const archive = await bridge2.openMod(file);
         const entries = [];
+        const sectors = [];
         for (const item of archive.items) {
+          if (isSectorPath(item.name)) sectors.push(sectorKey(item.name));
           const kind = kindOf(item.name);
           if (!kind) continue;
           const entry = { path: item.name, kind, size: item.size, source: { kind: "mod", name: mod, file } };
@@ -591,7 +599,7 @@ var ModSources = class {
           entries.push(entry);
         }
         entries.sort((a, b) => a.path.localeCompare(b.path));
-        this.archives[file] = { mod, size: stat.size, mtime: stat.mtimeMs, entries };
+        this.archives[file] = { mod, size: stat.size, mtime: stat.mtimeMs, entries, sectors };
         changed = true;
       } catch (err) {
         failed.push(`${path4.basename(file)}: ${err.message}`);
@@ -609,6 +617,7 @@ var ModSources = class {
   /** Reads the meshes and entities among the project's loose files, as the game paths they will have once packed. */
   scanProject(project2, isGamePath) {
     this.project = [];
+    this.projectSectors.clear();
     if (project2?.archive !== this.projectRoot) this.projectInfo.clear();
     this.projectRoot = project2?.archive;
     this.projectNames = new Set([project2?.name, project2?.modName].filter((n) => !!n).map((n) => n.toLowerCase()));
@@ -625,6 +634,7 @@ var ModSources = class {
         const gamePath = rel ? `${rel}\\${d.name}` : d.name;
         if (d.isDirectory()) walk(full, gamePath);
         else {
+          if (isSectorPath(d.name)) this.projectSectors.add(sectorKey(gamePath));
           const kind = kindOf(d.name);
           if (!kind) continue;
           let size = 0;
@@ -640,6 +650,20 @@ var ModSources = class {
     };
     walk(project2.archive, "");
     this.project.sort((a, b) => a.path.localeCompare(b.path));
+  }
+  /** The project's streaming sectors (its bakes), as game paths lowercased. */
+  projectSectors = /* @__PURE__ */ new Set();
+  /**
+   * Where REDbridge reads a sector that is not the game's own: the mod archive that holds it (what the game
+   * loads), else the project's loose files (a bake not packed yet); undefined for the game's sectors. Without
+   * it, sector.nodes looks in the game's archives only and a bake's sector "is not in the loaded archives"
+   * (found in game on 2026-12-14).
+   */
+  sectorSource(sectorPath) {
+    const key = sectorKey(sectorPath);
+    for (const [file, a] of Object.entries(this.archives)) if (a.sectors?.includes(key)) return { archive: file };
+    if (this.projectRoot && this.projectSectors.has(key)) return { root: this.projectRoot };
+    return void 0;
   }
   /**
    * The size and appearances of a mod's or the project's file, through REDbridge's mesh.info with
@@ -3346,7 +3370,7 @@ async function findNode(p, seq) {
     p.note = void 0;
     if (bridge?.running && sector) {
       try {
-        const r = await bridge.call("sector.nodes", { path: sector });
+        const r = await bridge.call("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
         const item = (r.items ?? []).find((i) => i.index === found.instance);
         if (item?.ref) p.ref = item.ref;
         if (!p.resource && item?.resource) {
@@ -3972,7 +3996,7 @@ async function openSector(depotPath) {
   }
   try {
     const started = Date.now();
-    const r = await bridge.call("sector.nodes", { path: depotPath });
+    const r = await bridge.call("sector.nodes", { path: depotPath, ...sources.sectorSource(depotPath) });
     if (seq !== sectorOpenSeq) return view;
     sectorItems = r.items ?? [];
     if (r.kind) view.kind = r.kind;
