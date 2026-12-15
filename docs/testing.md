@@ -55,7 +55,7 @@ Last updated 2026-10-30.
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
-| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game) | Not run: its targets to write (REDnode 0.97.0, released, has the registry on 2.51) |
+| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1570,18 +1570,29 @@ Not in this test: Mod Organizer 2 (G-6) needs an MO2 install, so it goes to the 
 
 The in-game half of R0 ([World objects, "Remove anything"](world-objects.md#remove-anything-r0-r1), agreed with the owner on 2026-12-13). Its half outside the game ran the same day (`scripts/remove-probe.mjs`; results on that page). This half answers R-1 to R-6 in the game, with EDGEbuilder as it is: Remove from world already works on any picked node.
 
-**Needs:** REDnode 0.97.0 or later, released for game 2.51 on 2026-12-14 (with RED4ext 1.32.0 or later): it has the world node registry on 2.51 ([REDnode #24](https://github.com/Edgemodders/REDnode/issues/24), #51, #52), which Pick under the cursor and the World tab need, and 0.97.0 is in the owner's game. Steps 1 to 6 can run now; steps 7 to 9 also need ArchiveXL working on 2.51 (the owner's game has a 2.51 build of it, which loaded EDGEbuilder's bakes on 2026-12-14). Before the test, the session picks the objects from the probe's report, one of each kind on the Watson street, and writes their places here. It also writes a hand-made `.xl` for steps 7 and 8, because EDGEbuilder's bake writes whole-entry removals only. That `.xl` deletes one copy of an instanced entry (`instanceDeletions`) and one cooked collision actor (`actorDeletions`).
+**Needs:** REDnode 0.97.0 or later, released for game 2.51 on 2026-12-14 (with RED4ext 1.32.0 or later): it has the world node registry on 2.51 ([REDnode #24](https://github.com/Edgemodders/REDnode/issues/24), #51, #52), which Pick under the cursor and the World tab need, and 0.97.0 is in the owner's game. Steps 1 to 6 can run now; steps 7 to 9 also need ArchiveXL working on 2.51 (the owner's game has a 2.51 build of it, which loaded EDGEbuilder's bakes on 2026-12-14).
+
+**The targets** (written 2026-12-15, read from game 2.51's sector `exterior_-23_18_0_0` through REDbridge 0.24.0 from its main). They stand at the foot of the stairs on the Watson street of the bake probes, within 20 m of x −1439, y 1214. None of them has a global id, so each is known by its entry number, file and place:
+
+| | Entry | Kind | What | Where (x, y, z) |
+|---|---|---|---|---|
+| T1 | 2614 | `worldCookedStaticMeshNode` | A cargo crate, `cargo_crate_b.mesh`. Its lid is another entry (2580) and stays. Its collision is kept apart, as actor 24 of collision entry 3579 | −1457.4, 1204.8, 19.1 |
+| T2 | 3232 | `worldInstancedMeshNode` | Three trash cans side by side, `industrial_trash_can_a.mesh`, copies 0 to 2 | −1445.0, 1204.4, 19.0 (copy 0, the middle one) |
+| T3 | 1410 | `worldInstancedDestructibleMeshNode` | Four soda cans on the ground, `soda_can_f_trash.mesh`, copies 0 to 3 | −1439.6, 1212.6, 19.1 (copy 0) to −1440.3, 1214.0 |
+| T4 | 2578, and actor 4 of collision entry 3581 | `worldCookedStaticMeshNode`, `worldCookedCollisionNode` | An ad stand frame, `ad_digital_stand_frame_a.mesh`, and the collision actor at exactly its place | −1456.6, 1211.5, 19.0 |
+
+The bake for step 7 is `scripts/remove-probe-bake.mjs`: REDbridge's `sector.build` writes the ArchiveXL edits (checked outside the game on 2026-12-15: `expectedNodes` 3712; T1 whole; T2 and T3 copy 0, `expectedInstances` 3 and 4; T4's actor alone, `expectedActors` 23). EDGEbuilder itself cannot bake one copy or one actor until R1.
 
 | # | Do | Expect | Answers |
 |---|---|---|---|
-| 1 | Load a save, go to the Watson street (x −1439, y 1214). Open a scene, Edit on, World tab, **Meshes** on | | |
-| 2 | Pick the cooked static mesh the session names, **Remove from world**. Walk into where it stood | Look: is it gone, and can V walk through where it stood? | R-1, R-2 live |
-| 3 | Pick one copy of the instanced mesh the session names, **Remove from world** | Look: did only the copy you picked go, or every copy of its entry? | R-1, R-6 live |
-| 4 | As step 3 for the instanced destructible mesh the session names; walk into its place | Look: did only the copy you picked go, and can V walk through where it stood? | R-1, R-2 live |
+| 1 | Load a save, go to the Watson street (the session can teleport V to x −1450, y 1208, z 19). Open a scene, Edit on, World tab, **Meshes** on | | |
+| 2 | Pick the cargo crate (T1), **Remove from world**. Walk into where it stood | Look: is the crate gone (its lid may stay), and can V walk through where it stood? | R-1, R-2 live |
+| 3 | Pick the middle trash can of the three (T2), **Remove from world** | Look: did only the can you picked go, or all three? | R-1, R-6 live |
+| 4 | As step 3 for one of the four soda cans (T3) | Look: did only the can you picked go, or all four? | R-1, R-6 live |
 | 5 | Fly the editor camera about 300 m away, look back at the street | Look: are the removed objects still gone from far? | R-3 |
 | 6 | Restore all three on the Scene tab; close the scene | They are back | |
-| 7 | Game closed: the session bakes a scene with the three whole-entry removals, adds the hand-made `.xl`, and the owner deploys | | |
-| 8 | Load the save, go to the street. Walk where the removed collision actor stood | Look: are the removed objects gone, is only one copy gone where one copy was asked, and can V walk where the actor was? | R-5, R-6, R-2 baked |
+| 7 | Game closed: the session runs `scripts/remove-probe-bake.mjs`, adds its mod folder to EDGEdeck, and the owner deploys | | |
+| 8 | Load the save, go to the street. Walk into where the crate stood, and into the ad stand (T4) | Look: is the crate gone and one trash can and one soda can gone (the others still there), does V stop where the crate stood, and does V walk through the ad stand? | R-5, R-6, R-2 baked |
 | 9 | Quit. The session reads ArchiveXL's log and the game's | No errors, no crash | R-5 |
 
 ### B4c-0 Quest places probe
