@@ -368,6 +368,8 @@ export interface Snapshot {
     picks?: number;
     registry?: { sectors: number; nodes: number };
     note?: string;
+    /** R1 find again: removals (by edit id) whose node was not found after a game update, with why; not removed. */
+    lost?: Record<string, string>;
   };
   /** S1 (EDGEbuilder #9): the World tab's Sectors sub-tab and the Sector drawer. */
   sectors: Sectors;

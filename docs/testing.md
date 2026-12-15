@@ -54,6 +54,7 @@ Last updated 2026-10-30.
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
+| [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built) | Not run: checked outside the game on 2.51 |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1421,6 +1422,22 @@ Found in the same run: a baked crate's sector was looked for in the game's archi
 | 1 | The first start after the update: wait for EDGEbuilder's log to say "Mods: ..." | It reads the mod archives again once (they are cached from now on) |
 | 2 | Edit on, World tab, Pick under the cursor on: click a baked crate | Selected Node shows it with its sector `edgebuilder\box_scene\box_scene.streamingsector`. EDGEbuilder's log has no "its sector record was not read" line |
 | 3 | The session, through REDnode's MCP tools: `edgebuilder__select` with sector `edgebuilder\box_scene\box_scene.streamingsector`, entry 0 (as REDcode would) | The Sector drawer opens on the bake and lists its 3 entries, entry 0 picked |
+
+### Find again after a game update (Unreleased)
+
+R1's first part, built on 2026-12-15 at the owner's word (EB13; [World objects, "A game patch renumbers entries"](world-objects.md#remove-anything-r0-r1)). Game 2.51 renumbered sector entries, and EDGEbuilder hid a removal by its number alone. Now each removal is checked against the node at its number (REDnode's registry live, REDbridge's `sector.nodes` for a bake): by its global id where it has one, else by class, file and place within 10 cm. When it is something else, the removal is found again in its sector and keeps its new number; when nothing looks like it, it is neither hidden nor baked, and the Scene tab marks it **not found** (`looksLike`, `placeAgain` in worldedits.ts, in the smoke test; `placeEdit`, `placeEditsForBake` in the mod).
+
+Checked outside the game on 2026-12-15 with REDbridge 0.24.0 on game 2.51, on the Library's `removed_doors` scene, made on 2.5: V's door (entry 288, with its global id) is found at entry 238, where 288 is now a piece of trash packaging (`trash_packaging_b.mesh`), which EDGEbuilder before this fix would have hidden; the painted-on door `door_sliding_g.mesh` (no global id) is still at 184; the door's stand-in in `exterior_-11_9_0_1` is still at 254.
+
+Before: a save near V's apartment; the Library's **Removed Doors** scene not open, and its bake not in the game.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Load the save. Library tab: open **Removed Doors** | Look: are V's front door and the sliding door painted on the wall gone, with nothing else near V's door missing (the trash on the floor is still there)? The log says "remove_single_door: found again at entry 238 ... (it was 288)" |
+| 2 | Scene tab, World edits | Both removals listed, neither marked **not found**. The session reads the scene file: V's door now says entry 238 |
+| 3 | **Restore** V's door, then **Undo** | It comes back, then goes again |
+| 4 | The session gives a copy of the scene with the sliding door's place moved 5 m; open that copy | The sliding door is not removed; the Scene tab marks it **not found** (its tooltip says why), a message says so, and nothing else near it is missing |
+| 5 | Open **Removed Doors** again. Bake tab: bake it into the project | The bake goes through with no warning. The session reads the `.xl`: entry 238 for V's door. Step 4's copy baked: a warning that the sliding door was left out |
 
 ### The scene's name in Selected Scene (0.14.1)
 

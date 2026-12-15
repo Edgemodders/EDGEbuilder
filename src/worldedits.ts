@@ -193,6 +193,80 @@ export function readableEdits(edits: unknown): WorldEdit[] {
   );
 }
 
+// ---- find again (R1, world-objects.md "A game patch renumbers entries") ----
+// A removal names a node-data entry by its number, and a game patch renumbers a sector's entries (2.51 did:
+// V's door went from 288 to 238). So before a removal is hidden or baked, the node at its number is checked
+// against what the removal kept of it, and when it is something else, the removal's node is found again in
+// its sector: by its global id where it has one, else by its class, file and place.
+
+/** What a candidate node shows of itself: from REDnode's registry (live) or REDbridge's sector.nodes (the bake). */
+export interface NodeLook {
+  entry: number;
+  node: number;
+  kind: string;
+  /** Its global node id, in any form `idText` reads. */
+  id?: string | null;
+  resource?: string | null;
+  /** Its places: the entry's own, and each copy's for an instanced node. */
+  places: V3[];
+  /** Its world box, when known: an instanced node's place is one copy's, or none. */
+  bounds?: { min: V3; max: V3 } | null;
+}
+
+/** How far, in metres, a node may be from where the removal saw it and still be the same node. */
+export const FindNear = 0.1;
+
+/** A depot path for comparing: backslashes, lower case; none when it is only a hash (a path the registry did not know). */
+function pathKey(p: string | null | undefined): string | undefined {
+  if (!p || !/[\\/]/.test(p)) return undefined;
+  return p.replace(/\//g, "\\").toLowerCase();
+}
+
+/** Metres from the removal's place to the nearest of the node's places, or Infinity. */
+function gapTo(e: Pick<WorldEdit, "fingerprint">, n: NodeLook): number {
+  const at = e.fingerprint.position;
+  let best = Infinity;
+  for (const p of n.places) best = Math.min(best, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
+  return best;
+}
+
+/**
+ * Whether a node is the one a removal names. Its class must match. A global id decides alone where the removal
+ * kept one; else the file must match when both are known, and the node must be within `FindNear` of the removal's
+ * place (an instanced node also when its box holds that place: which copy's place the removal kept is not known).
+ */
+export function looksLike(e: Pick<WorldEdit, "node" | "fingerprint">, n: NodeLook): boolean {
+  if (n.kind !== e.node.type) return false;
+  if (e.node.globalId) return sameId(n.id, e.node.globalId);
+  const a = pathKey(e.fingerprint.resource);
+  const b = pathKey(n.resource);
+  if (a && b && a !== b) return false;
+  if (gapTo(e, n) <= FindNear) return true;
+  const at = e.fingerprint.position;
+  return /Instanced/.test(n.kind) && !!n.bounds && at.every((v, i) => v >= n.bounds!.min[i] - FindNear && v <= n.bounds!.max[i] + FindNear);
+}
+
+/** The removal's node among a sector's nodes: by its global id, else the nearest that looks like it. */
+export function findAgain(e: Pick<WorldEdit, "node" | "fingerprint">, nodes: NodeLook[]): NodeLook | undefined {
+  const same = nodes.filter((n) => looksLike(e, n));
+  if (same.length <= 1 || e.node.globalId) return same[0];
+  return same.reduce((x, y) => (gapTo(e, y) < gapTo(e, x) ? y : x));
+}
+
+/** What the removal's place in a sector says: still at its number, at another one now, or not found. */
+export type FoundAgain = { at: "same" } | { at: "moved"; entry: number; node: number } | { at: "lost" };
+
+/** Checks a removal against its sector's nodes (all of them, or those near its place): see `looksLike`. */
+export function placeAgain(e: Pick<WorldEdit, "node" | "fingerprint">, nodes: NodeLook[]): FoundAgain {
+  const there = nodes.find((n) => n.entry === e.node.entry);
+  if (there && looksLike(e, there)) return { at: "same" };
+  const found = findAgain(e, nodes);
+  return found ? { at: "moved", entry: found.entry, node: found.node } : { at: "lost" };
+}
+
+/** What a removal not found says, on the Scene tab and in the log. */
+export const LostText = "not found after a game update: its sector changed and nothing in it looks like it any more, so it is not removed. Remove it again from where it is now, then Restore this one.";
+
 /** How many of a scene's edits remove something, and how many keep a door's state. */
 export function editCounts(edits: WorldEdit[]): { removals: number; doors: number } {
   return { removals: edits.filter((e) => e.action === "remove").length, doors: edits.filter((e) => e.action === "door").length };

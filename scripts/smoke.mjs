@@ -671,6 +671,30 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   const onlyDoors = m.checkBake({ file: "f", name: "Doors", objects: [], project, bridgeReady: true, needs: [], worldEdits: [kept] });
   assert.ok(onlyDoors.some((x) => x.tone === "error" && /nothing to bake/.test(x.text)), "door states alone are nothing to bake");
   assert.ok(onlyDoors.some((x) => x.tone === "info" && /state is kept/.test(x.text)), "and the bake says why");
+
+  // R1 find again: a game patch renumbers entries (2.51: V's door from 288 to 238).
+  {
+  const vDoor = { entry: 238, node: 222, kind: "worldEntityNode", id: "0x551A9A360DBD17CB", places: [[-1388.56, 1271.94, 123.07]] };
+  const notIt = { entry: 288, node: 271, kind: "worldEntityNode", id: "123", places: [[-1300, 1200, 20]] };
+  assert.ok(m.looksLike(door, vDoor), "a global id decides, in any form");
+  assert.ok(!m.looksLike(door, notIt), "another entity at the old number is not it");
+  assert.deepEqual(m.placeAgain(door, [notIt, vDoor]), { at: "moved", entry: 238, node: 222 }, "found again by its id at its new number");
+  assert.deepEqual(m.placeAgain(door, [{ ...vDoor, entry: 288, node: 271 }]), { at: "same" }, "still at its number");
+  assert.deepEqual(m.placeAgain(door, [notIt]), { at: "lost" }, "not found: lost, not the wrong node");
+  const crate = { id: "c", action: "remove", what: "mesh", label: "CookedStaticMesh cargo_crate_b.mesh", node: { sector: "s", sectorHash: "0x1", entry: 2614, node: 902, type: "worldCookedStaticMeshNode" }, fingerprint: { resource: "base\\environment\\decoration\\containers\\cargo\\cargo_crate\\cargo_crate_b.mesh", position: [-1457.4, 1204.79, 19.05] } };
+  const crateLook = (entry, at, resource = crate.fingerprint.resource) => ({ entry, node: 902, kind: "worldCookedStaticMeshNode", resource, places: [at] });
+  assert.ok(m.looksLike(crate, crateLook(2600, [-1457.43, 1204.8, 19.05], "base/Environment/decoration/containers/cargo/cargo_crate/cargo_crate_b.mesh")), "no id: the file (any slashes and case) and the place within 10 cm");
+  assert.ok(!m.looksLike(crate, crateLook(2600, [-1457.4, 1204.79, 19.3])), "25 cm off is something else");
+  assert.ok(!m.looksLike(crate, crateLook(2600, [-1457.4, 1204.79, 19.05], "base\\environment\\decoration\\containers\\cargo\\cargo_crate\\cargo_crate_a.mesh")), "another file at the same place is not it");
+  assert.ok(m.looksLike(crate, crateLook(2600, [-1457.4, 1204.79, 19.05], "0x1234abcd")), "a file known only by its hash is not compared");
+  assert.ok(!m.looksLike(crate, { ...crateLook(2600, [-1457.4, 1204.79, 19.05]), kind: "worldInstancedMeshNode" }), "the class must match");
+  assert.deepEqual(m.placeAgain(crate, [crateLook(2614, [-1457.4, 1204.79, 19.06], "base\\environment\\decoration\\containers\\cargo\\cargo_crate\\cargo_crate_b_lid_a.mesh"), crateLook(2601, [-1457.42, 1204.79, 19.05]), crateLook(2602, [-1457.48, 1204.79, 19.05])]), { at: "moved", entry: 2601, node: 902 }, "the lid at its old number is not it; the nearest crate is");
+  const cans = { ...crate, node: { ...crate.node, entry: 3232, type: "worldInstancedMeshNode" }, fingerprint: { position: [-1444.9, 1204.3, 21] } };
+  const cansLook = { entry: 3240, node: 903, kind: "worldInstancedMeshNode", places: [[0, 0, 0], [-1444.99, 1204.37, 19.03], [-1445.3, 1204.81, 19.03]], bounds: { min: [-1446, 1203, 19], max: [-1444, 1206, 22] } };
+  assert.ok(!m.looksLike(cans, { ...cansLook, bounds: null }), "an instanced node far from every copy, with no box, is not it");
+  assert.ok(m.looksLike(cans, cansLook), "but is when its box holds the place");
+  assert.ok(m.looksLike({ ...cans, fingerprint: { position: [-1445.3, 1204.8, 19.03] } }, { ...cansLook, bounds: null }), "or a copy is at the place");
+  }
   console.log("world edits: ok");
 }
 

@@ -1515,6 +1515,39 @@ function readableEdits(edits) {
     (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
   );
 }
+var FindNear = 0.1;
+function pathKey(p) {
+  if (!p || !/[\\/]/.test(p)) return void 0;
+  return p.replace(/\//g, "\\").toLowerCase();
+}
+function gapTo(e, n) {
+  const at = e.fingerprint.position;
+  let best = Infinity;
+  for (const p of n.places) best = Math.min(best, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
+  return best;
+}
+function looksLike(e, n) {
+  if (n.kind !== e.node.type) return false;
+  if (e.node.globalId) return sameId(n.id, e.node.globalId);
+  const a = pathKey(e.fingerprint.resource);
+  const b = pathKey(n.resource);
+  if (a && b && a !== b) return false;
+  if (gapTo(e, n) <= FindNear) return true;
+  const at = e.fingerprint.position;
+  return /Instanced/.test(n.kind) && !!n.bounds && at.every((v2, i) => v2 >= n.bounds.min[i] - FindNear && v2 <= n.bounds.max[i] + FindNear);
+}
+function findAgain(e, nodes) {
+  const same = nodes.filter((n) => looksLike(e, n));
+  if (same.length <= 1 || e.node.globalId) return same[0];
+  return same.reduce((x, y) => gapTo(e, y) < gapTo(e, x) ? y : x);
+}
+function placeAgain(e, nodes) {
+  const there = nodes.find((n) => n.entry === e.node.entry);
+  if (there && looksLike(e, there)) return { at: "same" };
+  const found = findAgain(e, nodes);
+  return found ? { at: "moved", entry: found.entry, node: found.node } : { at: "lost" };
+}
+var LostText = "not found after a game update: its sector changed and nothing in it looks like it any more, so it is not removed. Remove it again from where it is now, then Restore this one.";
 
 // src/scene.ts
 function readSceneFile(file) {
@@ -3548,6 +3581,96 @@ async function findProxies(e) {
     console.log(`${e.id}: looking for its proxy: ${err.message}`);
   }
 }
+var confirmedEdits = /* @__PURE__ */ new WeakSet();
+var sectorLooksCache = /* @__PURE__ */ new Map();
+function lookOfNode(n) {
+  return { entry: n.instance, node: n.index, kind: n.kind, id: n.nodeId, resource: n.resource, places: [n.position], bounds: n.bounds };
+}
+function sectorLooks(sector) {
+  if (!bridge?.running || !sector) return Promise.resolve([]);
+  const key = sector.toLowerCase();
+  let p = sectorLooksCache.get(key);
+  if (!p) {
+    p = bridge.call("sector.nodes", { path: sector, ...sources.sectorSource(sector) }).then((r) => (r.items ?? []).map((i) => ({ entry: i.index, node: i.node, kind: i.kind, id: i.hash, resource: i.resource, places: [i.transform.position, ...(i.instances ?? []).map((c) => c.position)] })));
+    p.catch(() => sectorLooksCache.delete(key));
+    sectorLooksCache.set(key, p);
+  }
+  return p;
+}
+function renumberEdit(e, entry, node) {
+  const was = e.node.entry;
+  pendingHides.delete(registryId(e.node));
+  e.node = { ...e.node, entry, node };
+  console.log(`${e.id}: found again at entry ${entry} of ${e.node.sector || e.node.sectorHash} (it was ${was}): the game's files changed`);
+  if (scene.worldEdits.includes(e)) scene.save();
+}
+function loseEdit(e, why) {
+  const lost = state.worldObjects.lost ??= {};
+  if (lost[e.id] === why) return;
+  lost[e.id] = why;
+  console.log(`${e.id} (${e.label}): ${why}`);
+  publish();
+}
+async function checkProxies(e) {
+  if (!e.proxies?.length || typeof world2.node !== "function") return;
+  for (const p of e.proxies) {
+    const n = await world2.node(registryId(p)).catch(() => null);
+    if (!n) continue;
+    const at = e.fingerprint.position;
+    if (n.kind !== "worldEntityProxyMeshNode" || Math.hypot(n.position[0] - at[0], n.position[1] - at[1], n.position[2] - at[2]) > 1) {
+      console.log(`${e.id}: its stand-in at ${registryId(p)} is something else now (${n.kind}); looking for it again`);
+      delete e.proxies;
+      if (scene.worldEdits.includes(e)) scene.save();
+      return;
+    }
+  }
+}
+async function placeEdit(e) {
+  if (confirmedEdits.has(e)) return "ok";
+  if (typeof world2.node !== "function") return "ok";
+  const n = await world2.node(registryId(e.node)).catch(() => null);
+  if (n && looksLike(e, lookOfNode(n))) {
+    confirmedEdits.add(e);
+    await checkProxies(e);
+    return "ok";
+  }
+  const hits = (await nodesAt(e.fingerprint.position).catch(() => [])).filter((h) => h.sector.toLowerCase() === e.node.sectorHash.toLowerCase());
+  if (!n && !hits.length) return "wait";
+  let found = placeAgain(e, hits.map(lookOfNode));
+  if (found.at !== "moved") {
+    const all = await sectorLooks(e.node.sector).catch(() => []);
+    if (all.length) found = placeAgain(e, all);
+    else if (found.at === "lost") {
+      loseEdit(e, `${LostText} (Without REDbridge only the nodes near its place were looked at.)`);
+      return "lost";
+    }
+  }
+  if (found.at === "lost") {
+    loseEdit(e, LostText);
+    return "lost";
+  }
+  if (found.at === "moved") renumberEdit(e, found.entry, found.node);
+  confirmedEdits.add(e);
+  await checkProxies(e);
+  return "ok";
+}
+async function placeEditsForBake(edits) {
+  const lost = [];
+  for (const e of edits.filter((x) => x.action === "remove" && x.node.sector)) {
+    const all = await sectorLooks(e.node.sector).catch((err) => {
+      console.log(`${e.id}: its sector was not read to check it (${err.message}); baked by its number`);
+      return [];
+    });
+    if (!all.length) continue;
+    const found = placeAgain(e, all);
+    if (found.at === "moved") renumberEdit(e, found.entry, found.node);
+    if (found.at === "lost") {
+      loseEdit(e, LostText);
+      lost.push(e);
+    } else confirmedEdits.add(e);
+  }
+  return lost;
+}
 async function hideNode(id, what) {
   try {
     return await world2.setVisible(id, false);
@@ -3558,6 +3681,16 @@ async function hideNode(id, what) {
 }
 async function hideEdit(e) {
   if (typeof world2.setVisible !== "function" || state.world !== "ready") return false;
+  const where = await placeEdit(e);
+  if (where === "lost") {
+    pendingHides.delete(registryId(e.node));
+    return false;
+  }
+  if (where === "wait") {
+    pendingHides.set(registryId(e.node), e);
+    hideAgainSoon();
+    return false;
+  }
   const id = registryId(e.node);
   let done = await hideNode(id, e.id);
   await findProxies(e);
@@ -3612,10 +3745,14 @@ async function applyEdits() {
     for (const e of removals(scene.worldEdits)) pendingHides.delete(registryId(e.node));
   }
   const all = removals([...state.bake.inGame ? [] : scene.worldEdits, ...[...onEdits.values()].flat()]);
+  state.worldObjects.lost = void 0;
   if (!all.length) return;
   let done = 0;
   for (const e of all) if (await hideEdit(e)) done++;
-  console.log(`World edits: ${done} of ${all.length} removal${all.length === 1 ? "" : "s"} in the game${done < all.length ? "; the rest when their part of the world loads" : ""}`);
+  const lost = all.filter((e) => state.worldObjects.lost?.[e.id]).length;
+  console.log(`World edits: ${done} of ${all.length} removal${all.length === 1 ? "" : "s"} in the game${lost ? `; ${lost} not found after a game update` : ""}${done + lost < all.length ? "; the rest when their part of the world loads" : ""}`);
+  const lostHere = scene.worldEdits.filter((e) => state.worldObjects.lost?.[e.id]);
+  if (lostHere.length) say(`${lostHere.length === 1 ? `${lostHere[0].label} was` : `${lostHere.length} of ${scene.name}'s removals were`} not found after a game update, so ${lostHere.length === 1 ? "it is" : "they are"} not removed: the Scene tab marks ${lostHere.length === 1 ? "it" : "them"}.`, "warn");
 }
 async function removePicked() {
   const p = state.worldObjects.picked;
@@ -3640,6 +3777,7 @@ async function removePicked() {
   };
   scene.worldEdits.push(edit);
   scene.save();
+  confirmedEdits.add(edit);
   await outlineThing(p.key, 0);
   const hidden = await hideEdit(edit);
   p.removedBy = edit.id;
@@ -3655,6 +3793,10 @@ async function restoreEdit(id) {
   step();
   scene.worldEdits = scene.worldEdits.filter((x) => x !== e);
   scene.save();
+  if (state.worldObjects.lost?.[e.id]) {
+    delete state.worldObjects.lost[e.id];
+    return say(`Restored ${e.label}: it is out of the scene. It was not removed, since it was not found after a game update. Undo puts it back in the scene.`, "ok");
+  }
   const working = await unapplyEdit(e);
   for (const t of [...state.worldObjects.things, ...state.worldObjects.picked ? [state.worldObjects.picked] : []]) {
     if (t.removedBy === id) t.removedBy = void 0;
@@ -5144,7 +5286,10 @@ async function bakeSceneInto(target, file, root) {
     const info = await sources.lookAt(b, entry);
     if (info.bounds) o.bounds = info.bounds;
   }
-  const { removals } = bakeRemovals(src.worldEdits);
+  const lost = await placeEditsForBake(src.worldEdits);
+  const { removals } = bakeRemovals(src.worldEdits.filter((e) => !lost.includes(e)));
+  for (const e of lost) console.log(`Bake ${src.name}: ${e.id} is left out: ${LostText}`);
+  if (lost.length && !removals.length && !input.objects.length) throw new Error(`${lost.length === 1 ? "its removal was" : `none of its ${lost.length} removals was`} found after a game update, so there is nothing to bake (the Scene tab marks ${lost.length === 1 ? "it" : "them"})`);
   let built;
   try {
     built = await b.sectorBuild({ project: target.dir, scene: input, ...root ? { root } : {}, ...removals.length ? { removals } : {} });
@@ -5172,7 +5317,7 @@ async function bakeSceneInto(target, file, root) {
   writeRecord(target, record);
   const removedText = built.removed?.length ? `, ${built.removed.filter((r) => !r.proxyOf).length} removals with ${built.removed.filter((r) => r.proxyOf).length} stand-ins` : "";
   console.log(`Baked ${src.name}: ${built.nodes} objects${removedText} into ${target.dir} (${built.sector ?? built.xl})${built.warnings.length ? `; ${built.warnings.length} warnings: ${built.warnings.join(" | ")}` : ""}`);
-  return { built, xl, record };
+  return { built, xl, record, lost };
 }
 async function bakeOpenScene() {
   await lookAtCollision();
@@ -5197,14 +5342,19 @@ async function bakeOpenScene() {
   state.bake.last = {
     slug: done.built.name,
     files: [done.built.sector, done.built.block, done.xl].filter((f) => !!f).map((f) => path12.relative(target.dir, f)),
-    warnings: [...done.built.warnings, ...refused.map((r) => `A removal was not written (${path12.win32.basename(r.sector)} entry ${r.index}): ${r.why}`)]
+    warnings: [
+      ...done.built.warnings,
+      ...refused.map((r) => `A removal was not written (${path12.win32.basename(r.sector)} entry ${r.index}): ${r.why}`),
+      ...done.lost.map((e) => `${e.label} was left out: ${LostText}`)
+    ]
   };
   lookAtBakes();
   const n = done.built.nodes;
   const gone2 = (done.built.removed ?? []).filter((r) => !r.proxyOf).length;
   const standIns = (done.built.removed ?? []).filter((r) => r.proxyOf).length;
+  const notWritten = refused.length + done.lost.length;
   const what = [n ? `${n} object${n === 1 ? "" : "s"}` : "", gone2 ? `${gone2} removal${gone2 === 1 ? "" : "s"} of the game's own objects${standIns ? ` (and ${standIns} stand-in${standIns === 1 ? "" : "s"})` : ""}` : ""].filter(Boolean).join(" and ");
-  say(`Baked ${scene.name}: ${what} into ${target.name}.${refused.length ? ` ${refused.length} removal${refused.length === 1 ? " was" : "s were"} not written (the Bake tab says why).` : ""} Pack and install the project, and start the game again.`, refused.length ? "warn" : "ok");
+  say(`Baked ${scene.name}: ${what || "nothing"} into ${target.name}.${notWritten ? ` ${notWritten} removal${notWritten === 1 ? " was" : "s were"} not written (the Bake tab says why).` : ""} Pack and install the project, and start the game again.`, notWritten ? "warn" : "ok");
 }
 async function removeBake2(slug) {
   const target = bakeProject();

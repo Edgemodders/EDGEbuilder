@@ -45,7 +45,7 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DefaultKinds, KindLabels, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, questWarnings, readableEdits, registryId, sameId } from "./worldedits";
+import { DefaultKinds, KindLabels, LostText, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
@@ -2020,6 +2020,138 @@ async function findProxies(e: WorldEdit): Promise<void> {
   }
 }
 
+// ---- find again (R1) ------------------------------------------------------------------------------
+// A game patch renumbers a sector's entries (2.51 did), and a removal names an entry by its number. Before a
+// removal is hidden, the node at its number is checked in REDnode's registry against what the removal kept
+// (worldedits.ts, `looksLike`); when it is something else, the node is found again near the removal's place,
+// else in its whole sector through REDbridge, and the removal keeps its new number. Before a bake, the same
+// against REDbridge's sector.nodes. Not found: not hidden, not baked, and the Scene tab says so.
+
+/** Removals checked this session: their number holds the node they name. */
+const confirmedEdits = new WeakSet<WorldEdit>();
+/** Each sector's entries as REDbridge reads them, for this session (the game's files do not change while it runs). */
+const sectorLooksCache = new Map<string, Promise<NodeLook[]>>();
+
+function lookOfNode(n: WorldNode): NodeLook {
+  return { entry: n.instance, node: n.index, kind: n.kind, id: n.nodeId, resource: n.resource, places: [n.position], bounds: n.bounds };
+}
+
+interface SectorItemLook {
+  index: number;
+  node: number;
+  kind: string;
+  hash?: string | null;
+  resource?: string | null;
+  transform: { position: [number, number, number] };
+  instances?: { position: [number, number, number] }[] | null;
+}
+
+/** A sector's entries through REDbridge, cached; empty without REDbridge or a sector name. */
+function sectorLooks(sector: string): Promise<NodeLook[]> {
+  if (!bridge?.running || !sector) return Promise.resolve([]);
+  const key = sector.toLowerCase();
+  let p = sectorLooksCache.get(key);
+  if (!p) {
+    p = bridge
+      .call<{ items?: SectorItemLook[] }>("sector.nodes", { path: sector, ...sources.sectorSource(sector) })
+      .then((r) => (r.items ?? []).map((i) => ({ entry: i.index, node: i.node, kind: i.kind, id: i.hash, resource: i.resource, places: [i.transform.position, ...(i.instances ?? []).map((c) => c.position)] })));
+    p.catch(() => sectorLooksCache.delete(key));
+    sectorLooksCache.set(key, p);
+  }
+  return p;
+}
+
+/** A removal found at another entry: it keeps the new number. Its stand-ins, in their own sector, are checked apart. */
+function renumberEdit(e: WorldEdit, entry: number, node: number): void {
+  const was = e.node.entry;
+  pendingHides.delete(registryId(e.node));
+  e.node = { ...e.node, entry, node };
+  console.log(`${e.id}: found again at entry ${entry} of ${e.node.sector || e.node.sectorHash} (it was ${was}): the game's files changed`);
+  if (scene.worldEdits.includes(e)) scene.save();
+}
+
+function loseEdit(e: WorldEdit, why: string): void {
+  const lost = (state.worldObjects.lost ??= {});
+  if (lost[e.id] === why) return;
+  lost[e.id] = why;
+  console.log(`${e.id} (${e.label}): ${why}`);
+  publish();
+}
+
+/** Its proxies, when the registry has them in: still proxy meshes at the entity's place, else looked for again. */
+async function checkProxies(e: WorldEdit): Promise<void> {
+  if (!e.proxies?.length || typeof world.node !== "function") return;
+  for (const p of e.proxies) {
+    const n = await world.node(registryId(p)).catch(() => null);
+    if (!n) continue;
+    const at = e.fingerprint.position;
+    if (n.kind !== "worldEntityProxyMeshNode" || Math.hypot(n.position[0] - at[0], n.position[1] - at[1], n.position[2] - at[2]) > 1) {
+      console.log(`${e.id}: its stand-in at ${registryId(p)} is something else now (${n.kind}); looking for it again`);
+      delete e.proxies;
+      if (scene.worldEdits.includes(e)) scene.save();
+      return;
+    }
+  }
+}
+
+/**
+ * Where a removal's node is in the running game: `ok` (at its number, or found again and renumbered), `wait`
+ * (its sector is not in yet), `lost` (its sector is in and nothing there looks like it).
+ */
+async function placeEdit(e: WorldEdit): Promise<"ok" | "wait" | "lost"> {
+  if (confirmedEdits.has(e)) return "ok";
+  // REDnode before 0.67.3 has no registry to ask: hidden by number, as before.
+  if (typeof world.node !== "function") return "ok";
+  const n = await world.node(registryId(e.node)).catch(() => null);
+  if (n && looksLike(e, lookOfNode(n))) {
+    confirmedEdits.add(e);
+    await checkProxies(e);
+    return "ok";
+  }
+  const hits = (await nodesAt(e.fingerprint.position).catch(() => [] as WorldNode[])).filter((h) => h.sector.toLowerCase() === e.node.sectorHash.toLowerCase());
+  // Neither the node at its number nor anything of its sector near its place: the sector is not in yet.
+  if (!n && !hits.length) return "wait";
+  let found = placeAgain(e, hits.map(lookOfNode));
+  if (found.at !== "moved") {
+    const all = await sectorLooks(e.node.sector).catch(() => [] as NodeLook[]);
+    if (all.length) found = placeAgain(e, all);
+    else if (found.at === "lost") {
+      loseEdit(e, `${LostText} (Without REDbridge only the nodes near its place were looked at.)`);
+      return "lost";
+    }
+  }
+  if (found.at === "lost") {
+    loseEdit(e, LostText);
+    return "lost";
+  }
+  if (found.at === "moved") renumberEdit(e, found.entry, found.node);
+  confirmedEdits.add(e);
+  await checkProxies(e);
+  return "ok";
+}
+
+/**
+ * Before a bake: each removal checked against its sector as REDbridge reads it, renumbered when it was found
+ * at another entry. Gives back the removals not found, which the bake leaves out.
+ */
+async function placeEditsForBake(edits: WorldEdit[]): Promise<WorldEdit[]> {
+  const lost: WorldEdit[] = [];
+  for (const e of edits.filter((x) => x.action === "remove" && x.node.sector)) {
+    const all = await sectorLooks(e.node.sector).catch((err) => {
+      console.log(`${e.id}: its sector was not read to check it (${(err as Error).message}); baked by its number`);
+      return [] as NodeLook[];
+    });
+    if (!all.length) continue;
+    const found = placeAgain(e, all);
+    if (found.at === "moved") renumberEdit(e, found.entry, found.node);
+    if (found.at === "lost") {
+      loseEdit(e, LostText);
+      lost.push(e);
+    } else confirmedEdits.add(e);
+  }
+  return lost;
+}
+
 /** Hides one node; true when the game took it. */
 async function hideNode(id: string, what: string): Promise<boolean> {
   try {
@@ -2036,6 +2168,17 @@ async function hideNode(id: string, what: string): Promise<boolean> {
  */
 async function hideEdit(e: WorldEdit): Promise<boolean> {
   if (typeof world.setVisible !== "function" || state.world !== "ready") return false;
+  // R1: the node at its number checked first, or found again (a game patch renumbers entries).
+  const where = await placeEdit(e);
+  if (where === "lost") {
+    pendingHides.delete(registryId(e.node));
+    return false;
+  }
+  if (where === "wait") {
+    pendingHides.set(registryId(e.node), e);
+    hideAgainSoon();
+    return false;
+  }
   const id = registryId(e.node);
   let done = await hideNode(id, e.id);
   await findProxies(e);
@@ -2102,10 +2245,15 @@ async function applyEdits(): Promise<void> {
     for (const e of removals(scene.worldEdits)) pendingHides.delete(registryId(e.node));
   }
   const all = removals([...(state.bake.inGame ? [] : scene.worldEdits), ...[...onEdits.values()].flat()]);
+  // Looked at again from the start: a scene opened, a save loaded.
+  state.worldObjects.lost = undefined;
   if (!all.length) return;
   let done = 0;
   for (const e of all) if (await hideEdit(e)) done++;
-  console.log(`World edits: ${done} of ${all.length} removal${all.length === 1 ? "" : "s"} in the game${done < all.length ? "; the rest when their part of the world loads" : ""}`);
+  const lost = all.filter((e) => state.worldObjects.lost?.[e.id]).length;
+  console.log(`World edits: ${done} of ${all.length} removal${all.length === 1 ? "" : "s"} in the game${lost ? `; ${lost} not found after a game update` : ""}${done + lost < all.length ? "; the rest when their part of the world loads" : ""}`);
+  const lostHere = scene.worldEdits.filter((e) => state.worldObjects.lost?.[e.id]);
+  if (lostHere.length) say(`${lostHere.length === 1 ? `${lostHere[0].label} was` : `${lostHere.length} of ${scene.name}'s removals were`} not found after a game update, so ${lostHere.length === 1 ? "it is" : "they are"} not removed: the Scene tab marks ${lostHere.length === 1 ? "it" : "them"}.`, "warn");
 }
 
 /** Remove from world: the picked door (or mesh) hidden now and kept in the scene. One undo step. */
@@ -2132,6 +2280,8 @@ async function removePicked(): Promise<void> {
   };
   scene.worldEdits.push(edit);
   scene.save();
+  // Just picked in the running game: its number holds it.
+  confirmedEdits.add(edit);
   await outlineThing(p.key, 0);
   const hidden = await hideEdit(edit);
   p.removedBy = edit.id;
@@ -2151,6 +2301,11 @@ async function restoreEdit(id: string): Promise<void> {
   step();
   scene.worldEdits = scene.worldEdits.filter((x) => x !== e);
   scene.save();
+  if (state.worldObjects.lost?.[e.id]) {
+    delete state.worldObjects.lost[e.id];
+    // Never hidden this session: nothing to show again.
+    return say(`Restored ${e.label}: it is out of the scene. It was not removed, since it was not found after a game update. Undo puts it back in the scene.`, "ok");
+  }
   const working = await unapplyEdit(e);
   for (const t of [...state.worldObjects.things, ...(state.worldObjects.picked ? [state.worldObjects.picked] : [])]) {
     if (t.removedBy === id) t.removedBy = undefined;
@@ -3907,7 +4062,7 @@ function bakeSceneFile(root: string, s: { path: string; id?: string }): string |
  * Bakes one scene into a project-shaped folder (a project, or a Library bake's folder) through REDbridge's
  * sector.build, and writes its record there. `root`: a project's source\archive, for the project's own files.
  */
-async function bakeSceneInto(target: BakeProject, file: string, root?: string): Promise<{ built: SectorBuilt; xl: string; record: BakeRecord }> {
+async function bakeSceneInto(target: BakeProject, file: string, root?: string): Promise<{ built: SectorBuilt; xl: string; record: BakeRecord; lost: WorldEdit[] }> {
   const src = sceneToBake(file);
   const b = bridge!;
   const { scene: input } = bakeInput(src.name, src.game, src.groups, solidForBake(src.objects, await noCollisionFor(b, src.objects)));
@@ -3920,8 +4075,12 @@ async function bakeSceneInto(target: BakeProject, file: string, root?: string): 
     const info = await sources.lookAt(b, entry);
     if (info.bounds) o.bounds = info.bounds;
   }
-  // D1b: the game's own objects the scene removes, with their stand-ins (REDbridge finds those).
-  const { removals } = bakeRemovals(src.worldEdits);
+  // D1b: the game's own objects the scene removes, with their stand-ins (REDbridge finds those). R1: each
+  // checked against its sector first, found again after a game update or left out when it is not found.
+  const lost = await placeEditsForBake(src.worldEdits);
+  const { removals } = bakeRemovals(src.worldEdits.filter((e) => !lost.includes(e)));
+  for (const e of lost) console.log(`Bake ${src.name}: ${e.id} is left out: ${LostText}`);
+  if (lost.length && !removals.length && !input.objects.length) throw new Error(`${lost.length === 1 ? "its removal was" : `none of its ${lost.length} removals was`} found after a game update, so there is nothing to bake (the Scene tab marks ${lost.length === 1 ? "it" : "them"})`);
   let built: SectorBuilt;
   try {
     built = await b.sectorBuild({ project: target.dir, scene: input, ...(root ? { root } : {}), ...(removals.length ? { removals } : {}) });
@@ -3951,7 +4110,7 @@ async function bakeSceneInto(target: BakeProject, file: string, root?: string): 
   writeRecord(target, record);
   const removedText = built.removed?.length ? `, ${built.removed.filter((r) => !r.proxyOf).length} removals with ${built.removed.filter((r) => r.proxyOf).length} stand-ins` : "";
   console.log(`Baked ${src.name}: ${built.nodes} objects${removedText} into ${target.dir} (${built.sector ?? built.xl})${built.warnings.length ? `; ${built.warnings.length} warnings: ${built.warnings.join(" | ")}` : ""}`);
-  return { built, xl, record };
+  return { built, xl, record, lost };
 }
 
 async function bakeOpenScene(): Promise<void> {
@@ -3978,14 +4137,19 @@ async function bakeOpenScene(): Promise<void> {
   state.bake.last = {
     slug: done.built.name,
     files: [done.built.sector, done.built.block, done.xl].filter((f): f is string => !!f).map((f) => path.relative(target.dir, f)),
-    warnings: [...done.built.warnings, ...refused.map((r) => `A removal was not written (${path.win32.basename(r.sector)} entry ${r.index}): ${r.why}`)],
+    warnings: [
+      ...done.built.warnings,
+      ...refused.map((r) => `A removal was not written (${path.win32.basename(r.sector)} entry ${r.index}): ${r.why}`),
+      ...done.lost.map((e) => `${e.label} was left out: ${LostText}`),
+    ],
   };
   lookAtBakes();
   const n = done.built.nodes;
   const gone = (done.built.removed ?? []).filter((r) => !r.proxyOf).length;
   const standIns = (done.built.removed ?? []).filter((r) => r.proxyOf).length;
+  const notWritten = refused.length + done.lost.length;
   const what = [n ? `${n} object${n === 1 ? "" : "s"}` : "", gone ? `${gone} removal${gone === 1 ? "" : "s"} of the game's own objects${standIns ? ` (and ${standIns} stand-in${standIns === 1 ? "" : "s"})` : ""}` : ""].filter(Boolean).join(" and ");
-  say(`Baked ${scene.name}: ${what} into ${target.name}.${refused.length ? ` ${refused.length} removal${refused.length === 1 ? " was" : "s were"} not written (the Bake tab says why).` : ""} Pack and install the project, and start the game again.`, refused.length ? "warn" : "ok");
+  say(`Baked ${scene.name}: ${what || "nothing"} into ${target.name}.${notWritten ? ` ${notWritten} removal${notWritten === 1 ? " was" : "s were"} not written (the Bake tab says why).` : ""} Pack and install the project, and start the game again.`, notWritten ? "warn" : "ok");
 }
 
 async function removeBake(slug: string): Promise<void> {

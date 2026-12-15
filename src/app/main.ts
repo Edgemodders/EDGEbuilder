@@ -1657,7 +1657,8 @@ function renderEdits(s: Snapshot): void {
   const html = edits
     .map((e) => {
       const door = e.action === "door";
-      const end = door ? `<span class="tag">${esc(doorStateText(e.door))}</span> ` : "";
+      const lost = s.worldObjects.lost?.[e.id];
+      const end = door ? `<span class="tag">${esc(doorStateText(e.door))}</span> ` : lost ? `<span class="tag warn" title="${esc(lost)}">not found</span> ` : "";
       const tip = door ? "Take it out of the scene: the door goes back as it was" : "Take it out of the scene: it is back in the world";
       return `<rn-item value="${esc(e.id)}" title="${esc(`${e.node.sector || e.node.sectorHash}, entry ${e.node.entry}${e.ref ? `\n${e.ref}` : ""}`)}">${esc(e.label)}<span slot="end">${end}<button data-restore="${esc(e.id)}" title="${tip}">Restore</button></span></rn-item>`;
     })
