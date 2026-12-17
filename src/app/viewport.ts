@@ -308,9 +308,36 @@ export class Viewport {
     this.kick();
   }
 
+  /** Settings' Remember camera position: Edit on again puts the editor camera back where it was when Edit went off. */
+  private rememberCam = false;
+  private savedCam: { pos: V3; look: Look } | undefined = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("edgebuilder.cameraPose") ?? "null");
+      return s && Array.isArray(s.pos) && s.pos.length === 3 && typeof s.look?.yaw === "number" && typeof s.look?.pitch === "number" ? s : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+
+  setRememberCamera(on: boolean): void {
+    this.rememberCam = on;
+  }
+
+  /** Where the editor camera was as its Edit session ended, kept whether the setting is on or not (it may be switched on later). */
+  private keepCameraPose(): void {
+    if (!this.camPos || !this.look) return;
+    this.savedCam = { pos: [...this.camPos] as V3, look: { ...this.look } };
+    try {
+      localStorage.setItem("edgebuilder.cameraPose", JSON.stringify(this.savedCam));
+    } catch {
+      // No storage: for this session only.
+    }
+  }
+
   /** The editor camera's entity from the mod's state, or none (V's camera). */
   setCamera(entityId: string | undefined): void {
     if (entityId === this.camEntity) return;
+    if (!entityId) this.keepCameraPose();
     this.camEntity = entityId;
     this.camComp = null;
     this.calib = undefined; // another camera: learn the screen again
@@ -484,8 +511,14 @@ export class Viewport {
       const b = basisFromMatrix((await source.GetLocalToWorld()) as GameMatrix);
       this.lastPos = b.pos;
       if (this.camEntity && this.camComp && !this.camPos) {
-        this.camPos = b.pos;
-        this.look = lookOf(b.fwd);
+        // The editor camera starts at V's view, or, with Remember camera position on, where the last Edit session left it.
+        const back = this.rememberCam ? this.savedCam : undefined;
+        this.camPos = back ? ([...back.pos] as V3) : b.pos;
+        this.look = back ? { ...back.look } : lookOf(b.fwd);
+        if (back) {
+          this.camDirty = true;
+          this.hooks.log(`Camera back where the last Edit session left it (${back.pos.map((v) => v.toFixed(0)).join(", ")})`);
+        }
       }
       if (this.frame % 30 === 0 || !this.calib) {
         const fov = (await this.camSys.GetActiveCameraFOV()) as number;

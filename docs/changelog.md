@@ -13,8 +13,11 @@ With each change a player or modder would notice, add a line under **Unreleased*
 **New**
 
 - A book button beside **Edit** opens the EDGE wiki's page on the tab you are on, and each drawer has a book for its own page. The page shows in a drawer at the left of the screen, so you stay in the game; **Open in browser** at its top shows it in your browser (https://github.com/Edgemodders/EDGEbuilder/issues/14).
+- Settings, **Remember camera position** (off by default): when you turn Edit off, the view goes back to V as before; when you turn Edit on again, EDGEbuilder's camera goes back to where you left it.
 
 **Changed**
+
+- Before you remove one of the game's own objects, **Selected Node** says what the removal takes and what it can't: how many copies of the mesh go with it when the game places several as one (three trash cans, for example), and that the game may still draw it from far off, since its far views are merged meshes of many objects. The Bake tab says both again before a bake. A cooked mesh no longer says it holds several meshes: it holds one.
 
 - The Preview drawer says in the middle of an empty 3D picture why it is empty (people have no 3D preview yet), and while a model loads, a spinner turns there with what is being done.
 - Picking a mesh in the world asks REDnode for one line over every floor group (https://github.com/Edgemodders/REDnode/issues/60), where it used to cast four more of its own when REDnode's line passed through a baked object: a pick costs fewer ray casts and picks the same thing.

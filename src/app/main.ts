@@ -3366,6 +3366,26 @@ const viewport = new Viewport($<HTMLCanvasElement>("view"), {
     $("message").className = "message warn";
   },
 });
+
+// Settings: Remember camera position (off by default). Edit on again puts EDGEbuilder's camera back where Edit off left it.
+let rememberCamera = false;
+try {
+  rememberCamera = localStorage.getItem("edgebuilder.rememberCamera") === "1";
+} catch {
+  // No storage: off.
+}
+($("rememberCamera") as HTMLElement & { checked: boolean }).checked = rememberCamera;
+viewport.setRememberCamera(rememberCamera);
+$("rememberCamera").addEventListener("change", (e) => {
+  rememberCamera = !!(e as CustomEvent<{ checked: boolean }>).detail.checked;
+  viewport.setRememberCamera(rememberCamera);
+  try {
+    localStorage.setItem("edgebuilder.rememberCamera", rememberCamera ? "1" : "0");
+  } catch {
+    // No storage: for this session only.
+  }
+});
+
 // Select all, undo, redo, duplicate, copy, cut, paste, group and save: Ctrl+A, Ctrl+Z, Ctrl+Y (or Ctrl+Shift+Z), Ctrl+D, Ctrl+C, Ctrl+X, Ctrl+V,
 // Ctrl+G, Ctrl+Shift+G, Ctrl+S, Ctrl+Shift+S. Not while
 // typing in a field (the field undoes its own text), and not in the middle of a drag or a box.

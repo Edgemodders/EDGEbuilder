@@ -368,6 +368,10 @@
         "ref": {
           "type": "string"
         },
+        "copies": {
+          "type": "integer",
+          "minimum": 2
+        },
         "door": {
           "$ref": "#/$defs/doorState"
         },

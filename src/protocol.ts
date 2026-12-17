@@ -152,6 +152,8 @@ export interface WorldEdit {
   proxies?: WorldNodeRef[];
   /** The node's reference, when it has one: a quest can address a node that has one. */
   ref?: string;
+  /** R1, `remove` only: how many copies of its mesh the entry places, when more than one; the removal takes them all. */
+  copies?: number;
   /** D2, `door` only: the state the scene keeps the door in. */
   door?: DoorState;
   /** D2, `door` only: how the door was before, which Restore and Undo put back. */
@@ -199,6 +201,8 @@ export interface WorldPicked extends WorldThing {
   node?: WorldNodeRef;
   proxies?: WorldNodeRef[];
   ref?: string;
+  /** R1: how many copies of its mesh its entry places, from its sector's record (REDbridge), when more than one. */
+  copies?: number;
   warnings: string[];
   /** Still looking for its node or its reference, or why it has none. */
   note?: string;

@@ -47,6 +47,14 @@ function refOf(sceneName, o) {
   return o.ref ?? `edgebuilder/${slugOf(sceneName)}/${o.id}`;
 }
 
+// src/worldedits.ts
+function readableEdits(edits) {
+  if (!Array.isArray(edits)) return [];
+  return edits.filter(
+    (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
+  );
+}
+
 // src/bake.ts
 var Bakeable = /* @__PURE__ */ new Set(["mesh", "entity", "light"]);
 function bakeInput(name, game, groups, objects) {
@@ -355,6 +363,7 @@ function sceneSchema(format) {
       fingerprint: { type: "object", properties: { resource: { type: "string" }, appearance: { type: "string" }, position: vec(3, "Where the node is") } },
       proxies: { type: "array", items: { $ref: "#/$defs/nodeRef" } },
       ref: { type: "string" },
+      copies: { type: "integer", minimum: 2 },
       door: { $ref: "#/$defs/doorState" },
       before: { $ref: "#/$defs/doorState" }
     },
@@ -449,14 +458,6 @@ function knownFields(format) {
   const s = sceneSchema(format);
   const object = s.$defs.object;
   return { top: Object.keys(s.properties), object: Object.keys(object.properties), group: ["id", "name", "parent"] };
-}
-
-// src/worldedits.ts
-function readableEdits(edits) {
-  if (!Array.isArray(edits)) return [];
-  return edits.filter(
-    (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
-  );
 }
 
 // src/check.ts

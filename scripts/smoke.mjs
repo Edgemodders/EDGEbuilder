@@ -695,6 +695,24 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   assert.ok(m.looksLike(cans, cansLook), "but is when its box holds the place");
   assert.ok(m.looksLike({ ...cans, fingerprint: { position: [-1445.3, 1204.8, 19.03] } }, { ...cansLook, bounds: null }), "or a copy is at the place");
   }
+
+  // R1: what Remove does, said on the panel before Remove and on the Bake tab before a bake.
+  {
+  const far = (lines) => lines.some((l) => /far views are merged/.test(l));
+  const three = m.removeNotes("worldInstancedMeshNode", 3);
+  assert.ok(three.some((l) => /places 3 copies .* takes all 3/.test(l)) && far(three), "three trash cans: all three go, and far views stay");
+  assert.ok(m.removeNotes("worldInstancedDestructibleMeshNode", undefined).some((l) => /may place several copies/.test(l)), "copies not read (no REDbridge): may be several");
+  assert.ok(!m.removeNotes("worldInstancedMeshNode", 1).some((l) => /copies/.test(l)), "one copy: no copies line");
+  const crateLines = m.removeNotes("worldCookedStaticMeshNode", 1);
+  assert.ok(crateLines.length === 1 && far(crateLines), "a cooked static mesh places one mesh: only the far line (the old 'several meshes' line was wrong for it)");
+  assert.deepEqual(m.removeNotes("worldEntityNode", 1), [], "a door: nothing more (its stand-in goes with it)");
+  const edit = (id, what, copies) => ({ id, action: "remove", what, label: id, node: { sector: "s", sectorHash: "0x1", entry: 1, node: 1, type: "worldInstancedMeshNode" }, fingerprint: { position: [0, 0, 0] }, ...(copies ? { copies } : {}) });
+  const checks = m.checkBake({ file: "f", name: "Removals", objects: [], project, bridgeReady: true, needs: [], worldEdits: [edit("cans", "mesh", 3), edit("lamps", "mesh", 6), edit("door", "door")] });
+  assert.ok(checks.some((x) => x.tone === "info" && /2 removals take several copies .*9 in all/.test(x.text)), "the Bake tab says it again, with the count");
+  assert.ok(checks.some((x) => x.tone === "info" && /Removed meshes: from far off/.test(x.text)), "and the far views");
+  const doorsOnly = m.checkBake({ file: "f", name: "Doors", objects: [], project, bridgeReady: true, needs: [], worldEdits: [edit("door", "door")] });
+  assert.ok(!doorsOnly.some((x) => /copies|far off/.test(x.text)), "a door alone: neither");
+  }
   console.log("world edits: ok");
 }
 

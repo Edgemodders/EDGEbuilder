@@ -7,6 +7,7 @@ import * as path from "node:path";
 import type { BakeCheck, BakeRecord, SceneGroup, SceneObject, WorldEdit } from "./protocol";
 import { collisionKey } from "./arrange";
 import { slugOf } from "./scenes";
+import { FarText } from "./worldedits";
 
 /** The folders of a REDcode project a bake uses. */
 export interface BakeProject {
@@ -155,6 +156,11 @@ export function checkBake(input: {
   const doorStates = (input.worldEdits ?? []).filter((e) => e.action === "door").length;
   if (doorStates) say("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
   if (removals.length) say("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions, with ${removals.length === 1 ? "its" : "their"} stand-in meshes, so the baked mod needs ArchiveXL. Finding the stand-ins can take half a minute the first time.`);
+  // R1: what the removals take beyond what was clicked, and what they cannot take, said again before the bake.
+  const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
+  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);
+  if (many.length) say("info", `${many.length === 1 ? "1 removal takes" : `${many.length} removals take`} several copies of a mesh at once (${many.reduce((n, e) => n + (e.copies ?? 1), 0)} in all): the game places them as one entry, and a removal takes the whole entry.`);
+  if (removedEdits.some((e) => e.what === "mesh")) say("info", `Removed meshes: ${FarText.charAt(0).toLowerCase()}${FarText.slice(1)}`);
   if (plain) say("info", `${plain} mesh${plain === 1 ? " is" : "es are"} set not solid: V walks through ${plain === 1 ? "it" : "them"}. The Solid switch on the Scene tab changes that.`);
   if (solid.length) say("info", `${solid.length} mesh${solid.length === 1 ? "" : "es"} will stop V, bullets and cars. Entities keep their own collision.`);
   return out;

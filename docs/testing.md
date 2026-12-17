@@ -55,6 +55,8 @@ Last updated 2026-10-30.
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built, test 37) | Not run: checked outside the game on 2.51 |
+| [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built) | Not run |
+| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built) | Not run |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1440,6 +1442,34 @@ Before: a save near V's apartment; the Library's **Removed Doors** scene not ope
 | 3 | **Restore** V's door, then **Undo** | It comes back, then goes again |
 | 4 | Library tab: open **Removed Doors moved** (the session's copy, the sliding door's place moved 5 m) | V's door is removed again; the sliding door is not removed; the Scene tab marks it **not found** (its tooltip says why), a message says so, and nothing else near it is missing |
 | 5 | Open **Removed Doors** again. Bake tab: bake it into the project (no need to pack). Then open **Removed Doors moved** and bake it too | The first bake goes through with no warning, and the session reads its `.xl`: entry 238 for V's door. The second warns that the sliding door was left out |
+
+### What Remove says (Unreleased)
+
+R1's second part, built on 2026-12-17 at the owner's word: the panel says what a removal takes beyond what was clicked, and what it cannot take ([World objects, "Remove anything"](world-objects.md#remove-anything-r0-r1), recommendation 5). From R0's half outside the game: an instanced entry places several copies, all removed with it; a cooked static mesh entry places one; far views are merged meshes of many objects. `removeNotes` and `FarText` in worldedits.ts, the copies from the node's sector record (`findNode`), kept in the removal as `copies` (scene format 3, optional) for the Bake tab (`checkBake`); in the smoke test. The old line "This node holds several meshes as one" is gone: it was wrong for cooked static meshes.
+
+Before: the Watson street of R0 (x −1450, y 1208, z 19); a scene open, Edit on, World tab, **Meshes** on. Do not remove R0's targets for good: Restore them at the end.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Click one of the three trash cans side by side | Selected Node says "Its entry places 3 copies of this mesh as one: Remove takes all 3." and the line about far views |
+| 2 | Click the cargo crate | Only the line about far views; nothing about several meshes |
+| 3 | Click a door | Neither line |
+| 4 | Remove the trash cans, then open the Bake tab | Look: does the Bake tab say that 1 removal takes several copies (3 in all), and that removed meshes may still show from far off? |
+| 5 | Scene tab: Restore the trash cans | They are back |
+
+### Remember camera position (Unreleased)
+
+Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.
+
+Before: a save loaded, EDGEbuilder's own camera on (Settings).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Settings: **Remember camera position** on. Edit on, fly about 50 m away and turn the camera to face something you will know again | |
+| 2 | Edit off | The view is V's again, as always |
+| 3 | Edit on | Look: is the camera back where you left it, facing the same way? EDGEbuilder's log says "Camera back where the last Edit session left it" |
+| 4 | Edit off; Settings: the switch off; Edit on | The camera starts at V's view |
+| 5 | The switch on again, then restart the game, load the save, Edit on | The camera goes to where the last Edit session left it |
 
 ### The scene's name in Selected Scene (0.14.1)
 

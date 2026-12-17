@@ -458,9 +458,32 @@ var Viewport = class {
     }
     this.kick();
   }
+  /** Settings' Remember camera position: Edit on again puts the editor camera back where it was when Edit went off. */
+  rememberCam = false;
+  savedCam = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("edgebuilder.cameraPose") ?? "null");
+      return s && Array.isArray(s.pos) && s.pos.length === 3 && typeof s.look?.yaw === "number" && typeof s.look?.pitch === "number" ? s : void 0;
+    } catch {
+      return void 0;
+    }
+  })();
+  setRememberCamera(on) {
+    this.rememberCam = on;
+  }
+  /** Where the editor camera was as its Edit session ended, kept whether the setting is on or not (it may be switched on later). */
+  keepCameraPose() {
+    if (!this.camPos || !this.look) return;
+    this.savedCam = { pos: [...this.camPos], look: { ...this.look } };
+    try {
+      localStorage.setItem("edgebuilder.cameraPose", JSON.stringify(this.savedCam));
+    } catch {
+    }
+  }
   /** The editor camera's entity from the mod's state, or none (V's camera). */
   setCamera(entityId) {
     if (entityId === this.camEntity) return;
+    if (!entityId) this.keepCameraPose();
     this.camEntity = entityId;
     this.camComp = null;
     this.calib = void 0;
@@ -607,8 +630,13 @@ var Viewport = class {
       const b = basisFromMatrix(await source.GetLocalToWorld());
       this.lastPos = b.pos;
       if (this.camEntity && this.camComp && !this.camPos) {
-        this.camPos = b.pos;
-        this.look = lookOf(b.fwd);
+        const back = this.rememberCam ? this.savedCam : void 0;
+        this.camPos = back ? [...back.pos] : b.pos;
+        this.look = back ? { ...back.look } : lookOf(b.fwd);
+        if (back) {
+          this.camDirty = true;
+          this.hooks.log(`Camera back where the last Edit session left it (${back.pos.map((v2) => v2.toFixed(0)).join(", ")})`);
+        }
       }
       if (this.frame % 30 === 0 || !this.calib) {
         const fov = await this.camSys.GetActiveCameraFOV();
@@ -4525,6 +4553,21 @@ var viewport = new Viewport($2("view"), {
   status(text2) {
     $2("message").textContent = text2;
     $2("message").className = "message warn";
+  }
+});
+var rememberCamera = false;
+try {
+  rememberCamera = localStorage.getItem("edgebuilder.rememberCamera") === "1";
+} catch {
+}
+$2("rememberCamera").checked = rememberCamera;
+viewport.setRememberCamera(rememberCamera);
+$2("rememberCamera").addEventListener("change", (e) => {
+  rememberCamera = !!e.detail.checked;
+  viewport.setRememberCamera(rememberCamera);
+  try {
+    localStorage.setItem("edgebuilder.rememberCamera", rememberCamera ? "1" : "0");
+  } catch {
   }
 });
 window.addEventListener("keydown", (e) => {

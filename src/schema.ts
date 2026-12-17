@@ -76,6 +76,7 @@ export function sceneSchema(format: 1 | 2 | 3): Schema {
       fingerprint: { type: "object", properties: { resource: { type: "string" }, appearance: { type: "string" }, position: vec(3, "Where the node is") } },
       proxies: { type: "array", items: { $ref: "#/$defs/nodeRef" } },
       ref: { type: "string" },
+      copies: { type: "integer", minimum: 2 },
       door: { $ref: "#/$defs/doorState" },
       before: { $ref: "#/$defs/doorState" },
     },

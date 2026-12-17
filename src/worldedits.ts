@@ -264,6 +264,26 @@ export function placeAgain(e: Pick<WorldEdit, "node" | "fingerprint">, nodes: No
   return found ? { at: "moved", entry: found.entry, node: found.node } : { at: "lost" };
 }
 
+// ---- what Remove does (R1) ----
+// The owner's rule for R1 (recommendation 5): nothing removed silently half-way. Whatever a removal takes beyond
+// what was clicked, or cannot take, the panel says before Remove, and the Bake tab says again. From R0's half
+// outside the game: an instanced entry places several copies (all go with it); a cooked static mesh entry places
+// one; far views are merged meshes of many objects (worldCookedGenericProxyMeshNode and kin), not per object.
+
+/** Far views: what the panel and the Bake tab say for a removed mesh. */
+export const FarText = "From far off the game may still draw it: far views are merged meshes of many objects, and a removal cannot change them.";
+
+/** What Remove does to a picked node of the game's, beyond taking it away: the panel's lines. `copies` from its sector's record. */
+export function removeNotes(kind: string, copies: number | undefined): string[] {
+  const out: string[] = [];
+  if (/Instanced/.test(kind)) {
+    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}.`);
+    else if (copies === undefined) out.push("Its entry may place several copies of this mesh as one: Remove takes them all.");
+  } else if (/Foliage/.test(kind)) out.push("It holds many plants as one: Remove takes them all.");
+  if (/Mesh/.test(kind) && !/Proxy|Occluder|Collision/.test(kind)) out.push(FarText);
+  return out;
+}
+
 /** What a removal not found says, on the Scene tab and in the log. */
 export const LostText = "not found after a game update: its sector changed and nothing in it looks like it any more, so it is not removed. Remove it again from where it is now, then Restore this one.";
 

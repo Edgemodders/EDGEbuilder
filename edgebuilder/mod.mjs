@@ -1103,6 +1103,156 @@ function scanShelf(root) {
   return shelf;
 }
 
+// src/worldedits.ts
+var DoorClasses = /* @__PURE__ */ new Set(["Door", "BunkerDoor", "MovableWallScreen", "Window"]);
+var MeshNodeKinds = ["worldMeshNode", "worldInstancedMeshNode", "worldInstancedDestructibleMeshNode", "worldCookedStaticMeshNode", "worldStaticMeshNode", "worldBendedMeshNode", "worldFoliageNode"];
+function kindOfClass(type) {
+  if (type === "FakeDoor") return "fakeDoor";
+  if (DoorClasses.has(type) || /door/i.test(type)) return "door";
+  return void 0;
+}
+var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes" };
+var DefaultKinds = ["door", "fakeDoor"];
+function registryId(n) {
+  return `${n.sectorHash}:${n.entry}`;
+}
+function idText(id) {
+  if (id === null || id === void 0 || id === "") return null;
+  try {
+    const n = BigInt(id);
+    return n === 0n ? null : n.toString();
+  } catch {
+    return null;
+  }
+}
+function sameId(a, b) {
+  const x = idText(a);
+  return x !== null && x === idText(b);
+}
+function questWarnings(ref, sector) {
+  const out = [];
+  if (ref && /(^|[\\/#{_])(q|sq|mq|ep1_|mws_)\d{2,3}_/i.test(ref)) out.push("A quest addresses this object (its reference names a quest): removing it may break that mission or open unfinished space.");
+  if (sector && /\\quest_[0-9a-f]+\.streamingsector$/i.test(sector)) out.push("It is in one of the game's quest sectors, which quests switch on and off: removing it may change a mission.");
+  return out;
+}
+var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+var sub2 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+function rayToSegment(origin, dir, a, b) {
+  const u = dir;
+  const v2 = sub2(b, a);
+  const w = sub2(origin, a);
+  const uu = dot(u, u);
+  const uv = dot(u, v2);
+  const vv = dot(v2, v2);
+  const uw = dot(u, w);
+  const vw = dot(v2, w);
+  const d = uu * vv - uv * uv;
+  const t = Math.max(0, Math.min(1, d > 1e-9 ? (uu * vw - uv * uw) / d : vv > 0 ? vw / vv : 0));
+  const s = Math.max(0, dot(sub2(add2(a, scale(v2, t)), origin), u) / uu);
+  const p = add2(origin, scale(u, s));
+  const q = add2(a, scale(v2, t));
+  return { gap: Math.hypot(...sub2(p, q)), along: s };
+}
+function add2(a, b) {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+function scale(a, k) {
+  return [a[0] * k, a[1] * k, a[2] * k];
+}
+var DoorHeight = 2.2;
+var DoorReach = 0.8;
+function doorUnderRay(origin, dir, doors, wallAt) {
+  let best;
+  for (const door of doors) {
+    const top = [door.position[0], door.position[1], door.position[2] + DoorHeight];
+    const r = rayToSegment(origin, dir, door.position, top);
+    if (r.gap > DoorReach || r.along <= 0) continue;
+    if (wallAt !== void 0 && r.along > wallAt + 0.75) continue;
+    const better = !best || r.along < best.along - 0.5 || Math.abs(r.along - best.along) <= 0.5 && r.gap < best.gap;
+    if (better) best = { door, ...r };
+  }
+  return best?.door;
+}
+function editId(label, edits, prefix = "remove") {
+  const base = (label.match(/([a-z0-9_]+)\.(ent|mesh)\b/i)?.[1] ?? label).toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "edit";
+  const taken = new Set(edits.map((e) => e.id));
+  let id = `${prefix}_${base}`;
+  for (let n = 2; taken.has(id); n++) id = `${prefix}_${base}_${n}`;
+  return id;
+}
+function editFor(edits, node, action = "remove") {
+  return edits.find((e) => e.action === action && e.node.sectorHash.toLowerCase() === node.sectorHash.toLowerCase() && e.node.entry === node.entry);
+}
+function doorStateText(d) {
+  if (!d) return "";
+  return [d.open === void 0 ? "" : d.open ? "open" : "closed", d.locked === void 0 ? "" : d.locked ? "locked" : "unlocked"].filter(Boolean).join(", ");
+}
+function doorAfter(now, act) {
+  if (act === "open" || act === "close") return { ...now, open: act === "open" };
+  return { ...now, locked: act === "lock" };
+}
+function doorActions(now, want) {
+  const out = [];
+  if (want.locked !== void 0 && now.locked !== void 0 && want.locked !== now.locked) out.push("ActionToggleLock");
+  if (want.open !== void 0 && now.open !== void 0 && want.open !== now.open) out.push(want.open ? "ActionSetOpened" : "ActionSetClosed");
+  return out;
+}
+function editsDiff(before, after) {
+  const key = (e) => `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}`;
+  const was = new Set(before.map(key));
+  const now = new Set(after.map(key));
+  return { hide: after.filter((e) => !was.has(key(e))), show: before.filter((e) => !now.has(key(e))) };
+}
+function readableEdits(edits) {
+  if (!Array.isArray(edits)) return [];
+  return edits.filter(
+    (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
+  );
+}
+var FindNear = 0.1;
+function pathKey(p) {
+  if (!p || !/[\\/]/.test(p)) return void 0;
+  return p.replace(/\//g, "\\").toLowerCase();
+}
+function gapTo(e, n) {
+  const at = e.fingerprint.position;
+  let best = Infinity;
+  for (const p of n.places) best = Math.min(best, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
+  return best;
+}
+function looksLike(e, n) {
+  if (n.kind !== e.node.type) return false;
+  if (e.node.globalId) return sameId(n.id, e.node.globalId);
+  const a = pathKey(e.fingerprint.resource);
+  const b = pathKey(n.resource);
+  if (a && b && a !== b) return false;
+  if (gapTo(e, n) <= FindNear) return true;
+  const at = e.fingerprint.position;
+  return /Instanced/.test(n.kind) && !!n.bounds && at.every((v2, i) => v2 >= n.bounds.min[i] - FindNear && v2 <= n.bounds.max[i] + FindNear);
+}
+function findAgain(e, nodes) {
+  const same = nodes.filter((n) => looksLike(e, n));
+  if (same.length <= 1 || e.node.globalId) return same[0];
+  return same.reduce((x, y) => gapTo(e, y) < gapTo(e, x) ? y : x);
+}
+function placeAgain(e, nodes) {
+  const there = nodes.find((n) => n.entry === e.node.entry);
+  if (there && looksLike(e, there)) return { at: "same" };
+  const found = findAgain(e, nodes);
+  return found ? { at: "moved", entry: found.entry, node: found.node } : { at: "lost" };
+}
+var FarText = "From far off the game may still draw it: far views are merged meshes of many objects, and a removal cannot change them.";
+function removeNotes(kind, copies) {
+  const out = [];
+  if (/Instanced/.test(kind)) {
+    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}.`);
+    else if (copies === void 0) out.push("Its entry may place several copies of this mesh as one: Remove takes them all.");
+  } else if (/Foliage/.test(kind)) out.push("It holds many plants as one: Remove takes them all.");
+  if (/Mesh/.test(kind) && !/Proxy|Occluder|Collision/.test(kind)) out.push(FarText);
+  return out;
+}
+var LostText = "not found after a game update: its sector changed and nothing in it looks like it any more, so it is not removed. Remove it again from where it is now, then Restore this one.";
+
 // src/bake.ts
 var Bakeable = /* @__PURE__ */ new Set(["mesh", "entity", "light"]);
 function bakeInput(name, game2, groups, objects) {
@@ -1193,6 +1343,10 @@ function checkBake(input) {
   const doorStates = (input.worldEdits ?? []).filter((e) => e.action === "door").length;
   if (doorStates) say2("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
   if (removals.length) say2("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions, with ${removals.length === 1 ? "its" : "their"} stand-in meshes, so the baked mod needs ArchiveXL. Finding the stand-ins can take half a minute the first time.`);
+  const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
+  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);
+  if (many.length) say2("info", `${many.length === 1 ? "1 removal takes" : `${many.length} removals take`} several copies of a mesh at once (${many.reduce((n, e) => n + (e.copies ?? 1), 0)} in all): the game places them as one entry, and a removal takes the whole entry.`);
+  if (removedEdits.some((e) => e.what === "mesh")) say2("info", `Removed meshes: ${FarText.charAt(0).toLowerCase()}${FarText.slice(1)}`);
   if (plain) say2("info", `${plain} mesh${plain === 1 ? " is" : "es are"} set not solid: V walks through ${plain === 1 ? "it" : "them"}. The Solid switch on the Scene tab changes that.`);
   if (solid.length) say2("info", `${solid.length} mesh${solid.length === 1 ? "" : "es"} will stop V, bullets and cars. Entities keep their own collision.`);
   return out;
@@ -1408,148 +1562,6 @@ function forgetInNote(projectDir, slug) {
 import { randomBytes } from "node:crypto";
 import * as fs7 from "node:fs";
 import * as path7 from "node:path";
-
-// src/worldedits.ts
-var DoorClasses = /* @__PURE__ */ new Set(["Door", "BunkerDoor", "MovableWallScreen", "Window"]);
-var MeshNodeKinds = ["worldMeshNode", "worldInstancedMeshNode", "worldInstancedDestructibleMeshNode", "worldCookedStaticMeshNode", "worldStaticMeshNode", "worldBendedMeshNode", "worldFoliageNode"];
-function kindOfClass(type) {
-  if (type === "FakeDoor") return "fakeDoor";
-  if (DoorClasses.has(type) || /door/i.test(type)) return "door";
-  return void 0;
-}
-var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes" };
-var DefaultKinds = ["door", "fakeDoor"];
-function registryId(n) {
-  return `${n.sectorHash}:${n.entry}`;
-}
-function idText(id) {
-  if (id === null || id === void 0 || id === "") return null;
-  try {
-    const n = BigInt(id);
-    return n === 0n ? null : n.toString();
-  } catch {
-    return null;
-  }
-}
-function sameId(a, b) {
-  const x = idText(a);
-  return x !== null && x === idText(b);
-}
-function questWarnings(ref, sector) {
-  const out = [];
-  if (ref && /(^|[\\/#{_])(q|sq|mq|ep1_|mws_)\d{2,3}_/i.test(ref)) out.push("A quest addresses this object (its reference names a quest): removing it may break that mission or open unfinished space.");
-  if (sector && /\\quest_[0-9a-f]+\.streamingsector$/i.test(sector)) out.push("It is in one of the game's quest sectors, which quests switch on and off: removing it may change a mission.");
-  return out;
-}
-var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-var sub2 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-function rayToSegment(origin, dir, a, b) {
-  const u = dir;
-  const v2 = sub2(b, a);
-  const w = sub2(origin, a);
-  const uu = dot(u, u);
-  const uv = dot(u, v2);
-  const vv = dot(v2, v2);
-  const uw = dot(u, w);
-  const vw = dot(v2, w);
-  const d = uu * vv - uv * uv;
-  const t = Math.max(0, Math.min(1, d > 1e-9 ? (uu * vw - uv * uw) / d : vv > 0 ? vw / vv : 0));
-  const s = Math.max(0, dot(sub2(add2(a, scale(v2, t)), origin), u) / uu);
-  const p = add2(origin, scale(u, s));
-  const q = add2(a, scale(v2, t));
-  return { gap: Math.hypot(...sub2(p, q)), along: s };
-}
-function add2(a, b) {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-function scale(a, k) {
-  return [a[0] * k, a[1] * k, a[2] * k];
-}
-var DoorHeight = 2.2;
-var DoorReach = 0.8;
-function doorUnderRay(origin, dir, doors, wallAt) {
-  let best;
-  for (const door of doors) {
-    const top = [door.position[0], door.position[1], door.position[2] + DoorHeight];
-    const r = rayToSegment(origin, dir, door.position, top);
-    if (r.gap > DoorReach || r.along <= 0) continue;
-    if (wallAt !== void 0 && r.along > wallAt + 0.75) continue;
-    const better = !best || r.along < best.along - 0.5 || Math.abs(r.along - best.along) <= 0.5 && r.gap < best.gap;
-    if (better) best = { door, ...r };
-  }
-  return best?.door;
-}
-function editId(label, edits, prefix = "remove") {
-  const base = (label.match(/([a-z0-9_]+)\.(ent|mesh)\b/i)?.[1] ?? label).toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "edit";
-  const taken = new Set(edits.map((e) => e.id));
-  let id = `${prefix}_${base}`;
-  for (let n = 2; taken.has(id); n++) id = `${prefix}_${base}_${n}`;
-  return id;
-}
-function editFor(edits, node, action = "remove") {
-  return edits.find((e) => e.action === action && e.node.sectorHash.toLowerCase() === node.sectorHash.toLowerCase() && e.node.entry === node.entry);
-}
-function doorStateText(d) {
-  if (!d) return "";
-  return [d.open === void 0 ? "" : d.open ? "open" : "closed", d.locked === void 0 ? "" : d.locked ? "locked" : "unlocked"].filter(Boolean).join(", ");
-}
-function doorAfter(now, act) {
-  if (act === "open" || act === "close") return { ...now, open: act === "open" };
-  return { ...now, locked: act === "lock" };
-}
-function doorActions(now, want) {
-  const out = [];
-  if (want.locked !== void 0 && now.locked !== void 0 && want.locked !== now.locked) out.push("ActionToggleLock");
-  if (want.open !== void 0 && now.open !== void 0 && want.open !== now.open) out.push(want.open ? "ActionSetOpened" : "ActionSetClosed");
-  return out;
-}
-function editsDiff(before, after) {
-  const key = (e) => `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}`;
-  const was = new Set(before.map(key));
-  const now = new Set(after.map(key));
-  return { hide: after.filter((e) => !was.has(key(e))), show: before.filter((e) => !now.has(key(e))) };
-}
-function readableEdits(edits) {
-  if (!Array.isArray(edits)) return [];
-  return edits.filter(
-    (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
-  );
-}
-var FindNear = 0.1;
-function pathKey(p) {
-  if (!p || !/[\\/]/.test(p)) return void 0;
-  return p.replace(/\//g, "\\").toLowerCase();
-}
-function gapTo(e, n) {
-  const at = e.fingerprint.position;
-  let best = Infinity;
-  for (const p of n.places) best = Math.min(best, Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]));
-  return best;
-}
-function looksLike(e, n) {
-  if (n.kind !== e.node.type) return false;
-  if (e.node.globalId) return sameId(n.id, e.node.globalId);
-  const a = pathKey(e.fingerprint.resource);
-  const b = pathKey(n.resource);
-  if (a && b && a !== b) return false;
-  if (gapTo(e, n) <= FindNear) return true;
-  const at = e.fingerprint.position;
-  return /Instanced/.test(n.kind) && !!n.bounds && at.every((v2, i) => v2 >= n.bounds.min[i] - FindNear && v2 <= n.bounds.max[i] + FindNear);
-}
-function findAgain(e, nodes) {
-  const same = nodes.filter((n) => looksLike(e, n));
-  if (same.length <= 1 || e.node.globalId) return same[0];
-  return same.reduce((x, y) => gapTo(e, y) < gapTo(e, x) ? y : x);
-}
-function placeAgain(e, nodes) {
-  const there = nodes.find((n) => n.entry === e.node.entry);
-  if (there && looksLike(e, there)) return { at: "same" };
-  const found = findAgain(e, nodes);
-  return found ? { at: "moved", entry: found.entry, node: found.node } : { at: "lost" };
-}
-var LostText = "not found after a game update: its sector changed and nothing in it looks like it any more, so it is not removed. Remove it again from where it is now, then Restore this one.";
-
-// src/scene.ts
 function readSceneFile(file) {
   const data = JSON.parse(fs7.readFileSync(file, "utf8"));
   if (!knownFormat(data)) throw new Error(`not a format 1, 2 or 3 scene`);
@@ -3406,6 +3418,7 @@ async function findNode(p, seq) {
         const r = await bridge.call("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
         const item = (r.items ?? []).find((i) => i.index === found.instance);
         if (item?.ref) p.ref = item.ref;
+        if (item) p.copies = item.instances?.length ?? 1;
         if (!p.resource && item?.resource) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
@@ -3420,7 +3433,7 @@ async function findNode(p, seq) {
       }
     }
     if (seq !== pickSeq) return;
-    p.warnings = [...questWarnings(p.ref, sector), .../Cooked|Instanced|Foliage/.test(found.kind) ? ["This node holds several meshes as one: removing it removes all of them."] : []];
+    p.warnings = [...questWarnings(p.ref, sector), ...removeNotes(found.kind, p.copies)];
   } catch (err) {
     p.note = `Its node was not found: ${err.message}`;
   }
@@ -3773,7 +3786,8 @@ async function removePicked() {
     node: p.node,
     fingerprint: { ...p.resource ? { resource: p.resource } : {}, ...p.appearance ? { appearance: p.appearance } : {}, position: p.position },
     ...p.proxies?.length ? { proxies: p.proxies } : {},
-    ...p.ref ? { ref: p.ref } : {}
+    ...p.ref ? { ref: p.ref } : {},
+    ...p.copies && p.copies > 1 ? { copies: p.copies } : {}
   };
   scene.worldEdits.push(edit);
   scene.save();

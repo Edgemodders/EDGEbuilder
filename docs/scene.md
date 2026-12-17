@@ -93,6 +93,7 @@ The same rule binds the names of the tools EDGEbuilder's service offers (`scenes
 | 2026-11-23 | 3 (draft) | `worldEdits` with `door` | 0.13.0 | Never baked |
 | 2026-11-27 | 1, 2, 3 | `generator` and `objects[].meta`, kept and never baked | 0.14.0 | Any |
 | Not released | 1, 2, 3 | `id`, the scene's own id ([EDGEbuilder #6](https://github.com/Edgemodders/EDGEbuilder/issues/6)), never baked | After 0.14.0 | Any |
+| Not released | 3 (draft) | `worldEdits[].copies`, how many copies a removed entry places (R1), never baked | After 0.14.1 test 37 | Any |
 
 ## What the bake makes of it
 
@@ -163,6 +164,7 @@ Drafted on 2026-11-19 for D1, the Doors slice ([World objects, "Doors first"](wo
 | `node.globalId` | The node's global id in decimal, when it has one; for a door, its entity's id (D0) |
 | `fingerprint` | The file, appearance and place, to find the node again if a game patch renumbers the sector |
 | `proxies` | An entity's proxy meshes seen in the game (`worldEntityProxyMeshNode`s whose `ownerGlobalId` is the entity): the bake removes them too, and finds them itself when absent |
+| `copies` | Optional, `remove` only: how many copies of its mesh the entry places, when more than one (an instanced mesh's entry), as REDbridge read it when the removal was made. The removal takes them all; the Bake tab says so |
 | `ref` | The node's reference, when it has one: a quest can address a node that has one |
 | `door` | `door` only: the state the scene keeps, `open` and `locked`, each `true`, `false` or absent (as the game has it) |
 | `before` | `door` only: how the door was when the scene first set it (`open`, `locked`, `closesItself`), which Restore puts back |

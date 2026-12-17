@@ -45,7 +45,7 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DefaultKinds, KindLabels, LostText, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, sameId, type NodeLook } from "./worldedits";
+import { DefaultKinds, KindLabels, LostText, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
@@ -1809,9 +1809,11 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
     p.note = undefined;
     if (bridge?.running && sector) {
       try {
-        const r = await bridge.call<{ items?: { index?: number; ref?: string | null; resource?: string | null; appearance?: string | null }[] }>("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
+        const r = await bridge.call<{ items?: { index?: number; ref?: string | null; resource?: string | null; appearance?: string | null; instances?: unknown[] | null }[] }>("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
         const item = (r.items ?? []).find((i) => i.index === found.instance);
         if (item?.ref) p.ref = item.ref;
+        // R1: how many copies its entry places, for the panel's lines and the Bake tab.
+        if (item) p.copies = item.instances?.length ?? 1;
         // REDnode's registry names no file for some kinds (a worldCookedStaticMeshNode, found in game on
         // 2026-11-27): the sector's own record does, so the drawer can draw it and Drop a copy has a file.
         if (!p.resource && item?.resource) {
@@ -1828,7 +1830,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
       }
     }
     if (seq !== pickSeq) return;
-    p.warnings = [...questWarnings(p.ref, sector), ...(/Cooked|Instanced|Foliage/.test(found.kind) ? ["This node holds several meshes as one: removing it removes all of them."] : [])];
+    p.warnings = [...questWarnings(p.ref, sector), ...removeNotes(found.kind, p.copies)];
   } catch (err) {
     p.note = `Its node was not found: ${(err as Error).message}`;
   }
@@ -2277,6 +2279,7 @@ async function removePicked(): Promise<void> {
     fingerprint: { ...(p.resource ? { resource: p.resource } : {}), ...(p.appearance ? { appearance: p.appearance } : {}), position: p.position },
     ...(p.proxies?.length ? { proxies: p.proxies } : {}),
     ...(p.ref ? { ref: p.ref } : {}),
+    ...(p.copies && p.copies > 1 ? { copies: p.copies } : {}),
   };
   scene.worldEdits.push(edit);
   scene.save();
