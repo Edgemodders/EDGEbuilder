@@ -1461,7 +1461,14 @@ Before: the Watson street of R0 (x −1450, y 1208, z 19); a scene open, Edit on
 
 Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.
 
-Before: a save loaded, EDGEbuilder's own camera on (Settings).
+**In REDnode's host first (no game, by script):**
+
+| # | Do | Expect |
+|---|---|---|
+| H1 | EDGEbuilder in REDnode's host with a fresh data folder; Settings tab | Under **While Edit is on**, a third switch, **Remember camera position**, off; its tooltip says what it does |
+| H2 | Switch it on; close the host and start it again with the same data folder; Settings tab | The switch is still on (`edgebuilder.rememberCamera` is `1` in the page's localStorage) |
+
+Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 
 | # | Do | Expect |
 |---|---|---|
