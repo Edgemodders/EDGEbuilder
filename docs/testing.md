@@ -55,8 +55,8 @@ Last updated 2026-10-30.
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built, test 37) | Not run: checked outside the game on 2.51 |
-| [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built) | Not run |
-| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built) | Not run |
+| [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
+| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1446,6 +1446,8 @@ Before: a save near V's apartment; the Library's **Removed Doors** scene not ope
 ### What Remove says (Unreleased)
 
 R1's second part, built on 2026-12-17 at the owner's word: the panel says what a removal takes beyond what was clicked, and what it cannot take ([World objects, "Remove anything"](world-objects.md#remove-anything-r0-r1), recommendation 5). From R0's half outside the game: an instanced entry places several copies, all removed with it; a cooked static mesh entry places one; far views are merged meshes of many objects. `removeNotes` and `FarText` in worldedits.ts, the copies from the node's sector record (`findNode`), kept in the removal as `copies` (scene format 3, optional) for the Bake tab (`checkBake`); in the smoke test. The old line "This node holds several meshes as one" is gone: it was wrong for cooked static meshes.
+
+Deployed as 0.14.1 test 38 on 2026-12-19, with the game closed; so is "Remember camera position" below.
 
 Before: the Watson street of R0 (x −1450, y 1208, z 19); a scene open, Edit on, World tab, **Meshes** on. Do not remove R0's targets for good: Restore them at the end.
 
