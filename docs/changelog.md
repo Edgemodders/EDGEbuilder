@@ -19,6 +19,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - The Library drawer has a filter box at its bottom: type part of a name and the tree shows only the scenes, bakes and models whose name has it, with the folders they are in opened.
 - Settings, **Remember camera position** (off by default): when you turn Edit off, the view goes back to V as before; when you turn Edit on again, EDGEbuilder's camera goes back to where you left it.
 - Selected Node has **Add Pin**: a pin at the picked object, seen from far off and through walls, for objects the game cannot outline (such as a row of trash cans placed as one). It becomes **Remove Pin**; one pin per object, and pins are not saved.
+- The World tab has a **Decals** switch: with it on, a click picks graffiti, a poster, a stain or a road marking instead of the wall or ground it is painted on, and **Remove from world** takes it away, live and in a bake.
 - Selected Node has **Look At**: the camera stays where it is and turns to face the picked object.
 
 **Changed**

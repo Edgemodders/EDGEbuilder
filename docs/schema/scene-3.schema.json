@@ -398,7 +398,8 @@
           "enum": [
             "door",
             "fakeDoor",
-            "mesh"
+            "mesh",
+            "decal"
           ]
         },
         "label": {

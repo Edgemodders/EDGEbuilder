@@ -1558,6 +1558,7 @@ const KindToggles: [string, WorldKind][] = [
   ["kindDoor", "door"],
   ["kindFakeDoor", "fakeDoor"],
   ["kindMesh", "mesh"],
+  ["kindDecal", "decal"],
 ];
 /** When a click in the world last asked for a pick: what it finds shows on the World tab. */
 let worldClickAt = 0;

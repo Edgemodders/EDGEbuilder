@@ -410,7 +410,7 @@ function sceneSchema(format) {
     properties: {
       id: { type: "string", minLength: 1 },
       action: { enum: ["remove", "door"] },
-      what: { enum: ["door", "fakeDoor", "mesh"] },
+      what: { enum: ["door", "fakeDoor", "mesh", "decal"] },
       label: { type: "string" },
       node: { $ref: "#/$defs/nodeRef" },
       fingerprint: { type: "object", properties: { resource: { type: "string" }, appearance: { type: "string" }, position: vec(3, "Where the node is") } },

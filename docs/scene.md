@@ -157,7 +157,7 @@ Drafted on 2026-11-19 for D1, the Doors slice ([World objects, "Doors first"](wo
 |---|---|
 | `id` | Unique in the scene |
 | `action` | `remove` (D1) or `door` (D2: a door's state, below). Later edits (move, rescale, an appearance) get their own actions |
-| `what` | The picker's kind: `door`, `fakeDoor` or `mesh` |
+| `what` | The picker's kind: `door`, `fakeDoor`, `mesh` or `decal` (draft, 2026-12-22) |
 | `label` | What the Scene tab shows |
 | `node.sector`, `node.sectorHash` | The sector's depot path (empty if REDbridge did not name it) and its path hash, as REDnode's world node registry gives it |
 | `node.entry` | The node data entry: what ArchiveXL's `nodeDeletions` names, and what REDnode's registry calls the instance. ArchiveXL counts a sector's entries, not its nodes (D0) |

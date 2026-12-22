@@ -22,8 +22,30 @@ export function kindOfClass(type: string): WorldKind | undefined {
   return undefined;
 }
 
+/** The node classes a decal pick looks at: graffiti, posters, stains and road markings painted on a surface. */
+export const DecalNodeKinds = ["worldStaticDecalNode"];
+
+/**
+ * How far behind the surface the click's line hit a decal may still start, in metres: a decal lies a few
+ * millimetres off the wall it is painted on, and its box is only roughly that thin.
+ */
+export const DecalReach = 0.3;
+
+/** A node the registry picks (a mesh or a decal) rather than an entity: hidden by its node, with no proxy of its own. */
+export function isNodeKind(what: WorldKind | undefined): boolean {
+  return what === "mesh" || what === "decal";
+}
+
+/**
+ * The decal a click means: the nearest one along the line that starts no further than `DecalReach` behind the
+ * first solid surface it hit (any, with none hit). Hits come nearest first, with `distance` along the line.
+ */
+export function decalUnderRay<T extends { distance?: number }>(hits: T[], wallAt: number | undefined): T | undefined {
+  return hits.find((h) => h.distance !== undefined && (wallAt === undefined || h.distance <= wallAt + DecalReach));
+}
+
 /** What each kind is called on the World tab. */
-export const KindLabels: Record<WorldKind, string> = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes" };
+export const KindLabels: Record<WorldKind, string> = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes", decal: "Decals" };
 
 /** The kinds a new player starts with: the doors. A click on a wall would pick a mesh, so meshes start off. */
 export const DefaultKinds: WorldKind[] = ["door", "fakeDoor"];

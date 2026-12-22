@@ -1264,7 +1264,15 @@ function kindOfClass(type) {
   if (DoorClasses.has(type) || /door/i.test(type)) return "door";
   return void 0;
 }
-var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes" };
+var DecalNodeKinds = ["worldStaticDecalNode"];
+var DecalReach = 0.3;
+function isNodeKind(what) {
+  return what === "mesh" || what === "decal";
+}
+function decalUnderRay(hits, wallAt) {
+  return hits.find((h) => h.distance !== void 0 && (wallAt === void 0 || h.distance <= wallAt + DecalReach));
+}
+var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes", decal: "Decals" };
 var DefaultKinds = ["door", "fakeDoor"];
 function registryId(n) {
   return `${n.sectorHash}:${n.entry}`;
@@ -3569,7 +3577,7 @@ async function findNode(p, seq) {
   try {
     let node;
     const hits = [];
-    if (p.what === "mesh") {
+    if (isNodeKind(p.what)) {
       node = await world2.node(p.key) ?? void 0;
     } else {
       hits.push(...await nodesAt(p.position));
@@ -3583,8 +3591,8 @@ async function findNode(p, seq) {
     const found = node;
     const sector = await pathOf(found.sector);
     p.node = refOfNode(found, sector);
-    if (p.what === "mesh" && placesEntity(found.kind)) hits.push(...await nodesAt(p.position));
-    const proxies = p.what === "mesh" && !placesEntity(found.kind) ? [] : proxiesAmong(hits, found, p.position);
+    if (isNodeKind(p.what) && placesEntity(found.kind)) hits.push(...await nodesAt(p.position));
+    const proxies = isNodeKind(p.what) && !placesEntity(found.kind) ? [] : proxiesAmong(hits, found, p.position);
     if (proxies.length) p.proxies = await Promise.all(proxies.map(async (h) => refOfNode(h, await pathOf(h.sector))));
     p.note = void 0;
     if (bridge?.running && sector) {
@@ -3596,7 +3604,7 @@ async function findNode(p, seq) {
         if (!p.resource && item?.resource) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
-          if (p.what === "mesh") p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path12.basename(item.resource)}`;
+          if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path12.basename(item.resource)}`;
           if (p.what === "mesh" && p.collision === void 0) {
             const c = await meshCollision(item.resource).catch(() => void 0);
             if (c !== void 0) p.collision = c;
@@ -3649,7 +3657,7 @@ async function pickMesh(n, physicsHit) {
     box: n.bounds,
     orientation: n.orientation,
     key: n.id,
-    what: "mesh",
+    what: nodeWhat(n.kind),
     className: n.kind,
     label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path12.basename(resource) : n.id}`,
     resource: resource || void 0,
@@ -3658,6 +3666,7 @@ async function pickMesh(n, physicsHit) {
     removedBy: editFor(scene.worldEdits, { sectorHash: n.sector, entry: n.instance })?.id
   }, collision);
 }
+var nodeWhat = (cls) => DecalNodeKinds.includes(cls) ? "decal" : "mesh";
 var freeKinds = () => [.../* @__PURE__ */ new Set([...state.worldObjects.kinds, "mesh"])];
 async function pickTarget(origin, dir, kinds) {
   if (kinds.includes("door") || kinds.includes("fakeDoor")) {
@@ -3665,6 +3674,15 @@ async function pickTarget(origin, dir, kinds) {
     const { hit } = await raycast(origin, add(origin, mul(dir, 80)));
     const door = doorUnderRay(origin, dir, state.worldObjects.things.filter((t) => t.what !== "mesh" && kinds.includes(t.what)), hit ? Math.hypot(...sub(hit, origin)) : void 0);
     if (door) return { door };
+  }
+  if (kinds.includes("decal") && typeof world2.pick === "function") {
+    try {
+      const r = await world2.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: DecalNodeKinds, groups: FloorGroups });
+      const n = decalUnderRay(r.hits, r.physicsHit?.distance);
+      if (n) return { node: n, physicsHit: r.physicsHit };
+    } catch (err) {
+      console.log(`Decal pick: ${err.message}`);
+    }
   }
   if (kinds.includes("mesh") && typeof world2.pick === "function") {
     try {
@@ -3724,7 +3742,7 @@ async function tellHover(t) {
     const resource = await pathOf(n.resource);
     thing = {
       key: n.id,
-      what: "mesh",
+      what: nodeWhat(n.kind),
       className: n.kind,
       label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path12.basename(resource) : n.id}`,
       resource: resource || void 0,
@@ -3751,7 +3769,7 @@ async function hoverThing(key) {
 var ProxyLooks = 30;
 var proxyLooks = /* @__PURE__ */ new Map();
 async function findProxies(e) {
-  if (e.what === "mesh" && !placesEntity(e.node.type) || e.proxies?.length) return;
+  if (isNodeKind(e.what) && !placesEntity(e.node.type) || e.proxies?.length) return;
   const id = registryId(e.node);
   const tries = proxyLooks.get(id) ?? 0;
   if (tries >= ProxyLooks) return;
@@ -3888,7 +3906,7 @@ async function hideEdit(e) {
   let done = await hideNode(id, e.id);
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!await hideNode(registryId(p), `the proxy of ${e.id}`)) done = false;
-  const proxyMissing = (e.what !== "mesh" || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
+  const proxyMissing = (!isNodeKind(e.what) || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
   if (done && !proxyMissing) pendingHides.delete(id);
   else {
     pendingHides.set(id, e);
@@ -3909,7 +3927,7 @@ async function showEdit(e) {
       console.log(`Restore ${e.id}: ${err.message}`);
     }
   }
-  if (e.what === "mesh" || !e.node.globalId || state.world !== "ready") return true;
+  if (isNodeKind(e.what) || !e.node.globalId || state.world !== "ready") return true;
   const there = await world2.entity(e.node.globalId).catch(() => null);
   if (!there) console.log(`${e.id}: its entity is not in the game, so its stand-in shows until its area loads again`);
   return !!there;
@@ -4424,7 +4442,7 @@ async function sectorThing(view, item) {
   }
   return {
     key,
-    what: "mesh",
+    what: nodeWhat(item.kind),
     fromSector: view.path,
     className: item.kind,
     label: `${shortKind(item.kind)} ${resource ? path12.basename(resource) : `#${item.index}`}`,

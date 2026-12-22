@@ -32,7 +32,7 @@ export { ToolApiVersion, ToolRole, ToolWidths, findTools, readTool } from "./too
 export { AssetIndex, IndexPrefixes, exploreSegments, kindOf } from "./index";
 export { Scene, forReader, formatOf, quaternionToYaw, readSceneFile, yawToQuaternion } from "./scene";
 export { bezier, pathInWorld, pathLength, pointAt, readPath, resample, samplePath, segmentsOf, slerp, toPathSpace } from "./paths";
-export { DefaultKinds, DoorClasses, KindLabels, boxHolds, doorActions, doorAfter, doorStateText, doorUnderRay, editCounts, editFor, editId, editsDiff, findAgain, idText, kindOfClass, looksLike, placeAgain, questWarnings, rayToSegment, readableEdits, registryId, removeNotes, sameId } from "./worldedits";
+export { DefaultKinds, DoorClasses, KindLabels, boxHolds, decalUnderRay, isNodeKind, doorActions, doorAfter, doorStateText, doorUnderRay, editCounts, editFor, editId, editsDiff, findAgain, idText, kindOfClass, looksLike, placeAgain, questWarnings, rayToSegment, readableEdits, registryId, removeNotes, sameId } from "./worldedits";
 export { cleanFolderName, fileNameOf, folderIn, freeFileName, libraryConfigFile, readLibraryRoot, refOf, scanShelf, slugOf, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 export { ModSources, NeedsNewerBridge, modArchives, sceneNeeds } from "./sources";
 export { PropEnding, checkModelPath, deskDir, filePlaces, listFolder, propName, propSlug, scanModels } from "./models";

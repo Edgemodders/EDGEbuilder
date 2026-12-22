@@ -3459,7 +3459,8 @@ $2("drawerList").addEventListener(
 var KindToggles = [
   ["kindDoor", "door"],
   ["kindFakeDoor", "fakeDoor"],
-  ["kindMesh", "mesh"]
+  ["kindMesh", "mesh"],
+  ["kindDecal", "decal"]
 ];
 var worldClickAt = 0;
 var lastPickedKey;

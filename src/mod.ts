@@ -45,7 +45,7 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placeOf, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DefaultKinds, KindLabels, LostText, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
+import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, isNodeKind, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
@@ -1796,7 +1796,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
   try {
     let node: WorldNode | undefined;
     const hits: WorldNode[] = [];
-    if (p.what === "mesh") {
+    if (isNodeKind(p.what)) {
       node = (await world.node(p.key)) ?? undefined;
     } else {
       hits.push(...(await nodesAt(p.position)));
@@ -1814,8 +1814,8 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
     p.node = refOfNode(found, sector);
     // Its proxy mesh, when the registry has it loaded. Hidden with it: a hidden entity does not come in
     // after a save loads, and the game then shows its proxy in its place (D1a test, step 9). The bake removes it too (D0).
-    if (p.what === "mesh" && placesEntity(found.kind)) hits.push(...(await nodesAt(p.position)));
-    const proxies = p.what === "mesh" && !placesEntity(found.kind) ? [] : proxiesAmong(hits, found, p.position);
+    if (isNodeKind(p.what) && placesEntity(found.kind)) hits.push(...(await nodesAt(p.position)));
+    const proxies = isNodeKind(p.what) && !placesEntity(found.kind) ? [] : proxiesAmong(hits, found, p.position);
     if (proxies.length) p.proxies = await Promise.all(proxies.map(async (h) => refOfNode(h, await pathOf(h.sector))));
     p.note = undefined;
     if (bridge?.running && sector) {
@@ -1830,7 +1830,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
         if (!p.resource && item?.resource) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
-          if (p.what === "mesh") p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path.basename(item.resource)}`;
+          if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path.basename(item.resource)}`;
           if (p.what === "mesh" && p.collision === undefined) {
             const c = await meshCollision(item.resource).catch(() => undefined);
             if (c !== undefined) p.collision = c;
@@ -1893,7 +1893,7 @@ async function pickMesh(n: WorldNode, physicsHit?: { distance: number } | null):
     box: n.bounds,
     orientation: n.orientation,
     key: n.id,
-    what: "mesh",
+    what: nodeWhat(n.kind),
     className: n.kind,
     label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path.basename(resource) : n.id}`,
     resource: resource || undefined,
@@ -1902,6 +1902,9 @@ async function pickMesh(n: WorldNode, physicsHit?: { distance: number } | null):
     removedBy: editFor(scene.worldEdits, { sectorHash: n.sector, entry: n.instance })?.id,
   }, collision);
 }
+
+/** A registry node's kind for the picker: a decal by its class, else a mesh. */
+const nodeWhat = (cls: string): WorldKind => (DecalNodeKinds.includes(cls) ? "decal" : "mesh");
 
 /** Pick under the cursor (0.14.0): the kinds switched on, and meshes whatever their switch says. */
 const freeKinds = (): WorldKind[] => [...new Set<WorldKind>([...state.worldObjects.kinds, "mesh"])];
@@ -1913,6 +1916,16 @@ async function pickTarget(origin: V3, dir: V3, kinds: WorldKind[]): Promise<{ do
     const { hit } = await raycast(origin, add(origin, mul(dir, 80)));
     const door = doorUnderRay(origin, dir, state.worldObjects.things.filter((t) => t.what !== "mesh" && kinds.includes(t.what)), hit ? Math.hypot(...sub(hit, origin)) : undefined);
     if (door) return { door };
+  }
+  // Decals (graffiti, posters) before the wall they are painted on, with the Decals switch on.
+  if (kinds.includes("decal") && typeof world.pick === "function") {
+    try {
+      const r = await world.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: DecalNodeKinds, groups: FloorGroups });
+      const n = decalUnderRay(r.hits, r.physicsHit?.distance);
+      if (n) return { node: n, physicsHit: r.physicsHit };
+    } catch (err) {
+      console.log(`Decal pick: ${(err as Error).message}`);
+    }
   }
   if (kinds.includes("mesh") && typeof world.pick === "function") {
     try {
@@ -1982,7 +1995,7 @@ async function tellHover(t: { door?: WorldThing; node?: WorldNode } | undefined 
     const resource = await pathOf(n.resource);
     thing = {
       key: n.id,
-      what: "mesh",
+      what: nodeWhat(n.kind),
       className: n.kind,
       label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path.basename(resource) : n.id}`,
       resource: resource || undefined,
@@ -2015,7 +2028,7 @@ const proxyLooks = new Map<string, number>();
 
 /** A removal of an entity saved without its proxy (0.12.0): looks for it at the entity's place, and keeps it. */
 async function findProxies(e: WorldEdit): Promise<void> {
-  if ((e.what === "mesh" && !placesEntity(e.node.type)) || e.proxies?.length) return;
+  if ((isNodeKind(e.what) && !placesEntity(e.node.type)) || e.proxies?.length) return;
   const id = registryId(e.node);
   const tries = proxyLooks.get(id) ?? 0;
   if (tries >= ProxyLooks) return;
@@ -2203,7 +2216,7 @@ async function hideEdit(e: WorldEdit): Promise<boolean> {
   let done = await hideNode(id, e.id);
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!(await hideNode(registryId(p), `the proxy of ${e.id}`))) done = false;
-  const proxyMissing = (e.what !== "mesh" || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
+  const proxyMissing = (!isNodeKind(e.what) || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
   if (done && !proxyMissing) pendingHides.delete(id);
   else {
     pendingHides.set(id, e);
@@ -2230,7 +2243,7 @@ async function showEdit(e: WorldEdit): Promise<boolean> {
       console.log(`Restore ${e.id}: ${(err as Error).message}`);
     }
   }
-  if (e.what === "mesh" || !e.node.globalId || state.world !== "ready") return true;
+  if (isNodeKind(e.what) || !e.node.globalId || state.world !== "ready") return true;
   const there = await world.entity(e.node.globalId).catch(() => null);
   if (!there) console.log(`${e.id}: its entity is not in the game, so its stand-in shows until its area loads again`);
   return !!there;
@@ -2842,7 +2855,7 @@ async function sectorThing(view: SectorView, item: SectorItem): Promise<WorldThi
   }
   return {
     key,
-    what: "mesh",
+    what: nodeWhat(item.kind),
     fromSector: view.path,
     className: item.kind,
     label: `${shortKind(item.kind)} ${resource ? path.basename(resource) : `#${item.index}`}`,

@@ -50,13 +50,14 @@ Last updated 2026-10-30.
 | [Show in Game with the overlay passive](#show-in-game-with-the-overlay-passive-0141) | In the game, with REDcode in VS Code | #9 | 2026-12-03 (test 32) | Pass (4 steps) |
 | [The app key and the drawers](#the-app-key-and-the-drawers-0141) | In the game | 0.14.1 | 2026-12-03 (test 33) | Pass (4 steps) |
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
-| [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Partly run: 1 to 6 as expected, their Looks with the owner; 7 to 10 in game wait (EB7) |
+| [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | 1 to 6 as expected by script, their Looks with the owner on EDGEweb's results page; 7 to 10 passed in game (test 41, 2026-12-22) |
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (5 steps, test 40, 2026-12-22) |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (test 40, 2026-12-22; step 1 at an earlier start) |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
-| [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Not run |
+| [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
+| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
@@ -1363,9 +1364,9 @@ Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawe
 | 2a | Search `crate` and click a result you have not previewed this session | Look: before the crate shows, does a spinner turn in the middle of the picture with a line such as "Reading the model from its file..."? (Under half a second on a fast PC: by eye, a flash) |
 | 2b | Wait a second | Look: does the crate turn with nothing written over it? |
 | 3 | Click the person again, then the crate again | The words come back for the person and go for the crate; no spinner is left turning over the crate |
-| 4 | With Pick under the cursor on (World tab), pick something whose file is not a mesh or an entity, or a node with no file | The reason ("No 3D preview for this kind of file." or "Its file is not known...") is in the middle of the picture |
+| 4 | World tab: **Decals** and **Pick under the cursor** on; click a graffiti decal on a wall | The reason ("No 3D preview for this kind of file.") is in the middle of the picture |
 
-**Steps 1 to 3 ran by script on 2026-12-08 (EDGEweb's session, main 77a20e3), all as expected**, in REDnode's host with REDbridge 0.23.0 and the game's files, the game not running. Step 1: the words centred over the empty picture, no spinner, unchanged 2.5 s later. Step 2: "Loading the 3D viewer..." with the spinner for 0.10 s (the first model of a session), "Reading the model from its file..." for 0.34 s, "Drawing..." for 0.02 s, then the crate turning with nothing over it. Step 3: the words came back for the person, the crate drew again with nothing left over it. Pictures were taken for the Look steps, which the owner answers on EDGEweb's results page; **the owner answered all three Looks (1, 2a, 2b) "Looks good" on 2026-12-09**, from the pictures of that run. After the run, step 2 was split into 2a and 2b, so each Look asks one question, and step 1 says NPCs, the tab's name. **Step 4, in game, waits for the owner (EB5).**
+**Steps 1 to 3 ran by script on 2026-12-08 (EDGEweb's session, main 77a20e3), all as expected**, in REDnode's host with REDbridge 0.23.0 and the game's files, the game not running. Step 1: the words centred over the empty picture, no spinner, unchanged 2.5 s later. Step 2: "Loading the 3D viewer..." with the spinner for 0.10 s (the first model of a session), "Reading the model from its file..." for 0.34 s, "Drawing..." for 0.02 s, then the crate turning with nothing over it. Step 3: the words came back for the person, the crate drew again with nothing left over it. Pictures were taken for the Look steps, which the owner answers on EDGEweb's results page; **the owner answered all three Looks (1, 2a, 2b) "Looks good" on 2026-12-09**, from the pictures of that run. After the run, step 2 was split into 2a and 2b, so each Look asks one question, and step 1 says NPCs, the tab's name. **Step 4, in game, waits for the owner (EB5).** Changed on 2026-12-22: as first written ("something whose file is not a mesh or an entity"), it could not be done, since Pick under the cursor took only meshes and doors, all with a mesh or entity file (the owner tried a graffiti wall and picked the wall). It now uses the Decals switch, built the same day (below): a decal's file is a material.
 
 ### The wiki from each tab and drawer (Unreleased)
 
@@ -1388,7 +1389,7 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 
 **Checked in REDnode's host on 2026-12-13** (this session, the game not running): steps 1, 2, 4 and 5 by script through the DevTools port. The page paints inside the host's off-screen window, the Scene tab's book lands on its heading, the Explorer stays open beside the wiki, and the same book closes it. Not yet run as the test.
 
-**Steps 1 to 6 ran by script on the night of 2026-12-13 to 14** (EDGEweb's session, main ca1a333, REDnode's host, REDbridge 0.23.0, the game not running): all six as expected; the Looks in 1, 2 and 4 go to the owner. Seen in step 4's picture: the Explorer's text showed faintly through the wiki drawer's top right, behind its buttons, since REDnode's theme background is 86 to 90 % opaque and the wiki drawer is the one drawer that lies over another. Fixed after the run: the wiki drawer has a solid backing under the theme colour. Steps 7 to 10 wait for the owner in game (EB7).
+**Steps 1 to 6 ran by script on the night of 2026-12-13 to 14** (EDGEweb's session, main ca1a333, REDnode's host, REDbridge 0.23.0, the game not running): all six as expected; the Looks in 1, 2 and 4 go to the owner. Seen in step 4's picture: the Explorer's text showed faintly through the wiki drawer's top right, behind its buttons, since REDnode's theme background is 86 to 90 % opaque and the wiki drawer is the one drawer that lies over another. Fixed after the run: the wiki drawer has a solid backing under the theme colour. Steps 7 to 10 wait for the owner in game (EB7). **Steps 7 to 10 passed in game on 2026-12-22 on test 41** (the owner: "EB7 all passed"); the Looks of steps 1, 2 and 4 are answered on EDGEweb's results page.
 
 ### Pick with REDnode's collision groups (Unreleased)
 
@@ -1497,6 +1498,25 @@ Before: a scene open, Edit on, World tab, **Meshes** on.
 | 5 | Turn the camera away from the cans; **Look At** | Look: does the camera, where it is, now face the cans? |
 | 6 | Edit off, then **Look At** with something picked | Edit goes on and the camera faces it |
 | 7 | Load a save | The pins are gone, and Selected Node's button says **Add Pin** |
+
+**Results (2026-12-22, on test 41): passed, all 7 steps** (step 4 at the trash cans of entry 3229, picked by the session).
+
+### Decals (Unreleased)
+
+Asked for by the owner on 2026-12-22 ("a modder will want to remove them"), built the same day. A **Decals** switch on the World tab (`kindDecal`, the `decal` kind), off by default. With it on, a click asks REDnode's registry for decals (`worldStaticDecalNode`, `DecalNodeKinds`) along the line before meshes, and takes the nearest that starts no further than 0.3 m behind the first solid surface the line hit (`decalUnderRay`, `DecalReach` in worldedits.ts; in the smoke test). A decal is a registry node like a mesh (`isNodeKind`): picked by its node, outlined and hidden live by REDnode (decals have a render proxy), no stand-in of its own, removed whole in a bake. A removal of one says `"what": "decal"` in the scene (format 3 draft). Its file is a material, so its Preview drawer says "No 3D preview for this kind of file." (EB5 step 4).
+
+Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall with graffiti or a poster in view.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | World tab, Nearby | A **Decals** switch after Meshes, off; its tooltip says what it picks |
+| 2 | **Decals** on; move the cursor over the graffiti | Look: is the graffiti outlined, not the wall under it? |
+| 3 | Click it | Selected Node: "StaticDecal ...", its `.mi` file, `worldStaticDecalNode`, its entry and sector. The Preview drawer says "No 3D preview for this kind of file." |
+| 4 | **Remove from world** | Look: is the graffiti gone, with the wall still there? The Scene tab lists the removal |
+| 5 | Bake tab | 1 removal listed; no line about several copies |
+| 6 | Scene tab: **Restore** it | The graffiti is back |
+| 7 | **Decals** off; click the same spot | The wall is picked (Selected Node names a mesh) |
+| 8 | **Decals** on; click a part of the wall with no decal | The wall is picked |
 
 ### Remember camera position (Unreleased)
 

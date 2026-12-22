@@ -142,7 +142,7 @@ export interface SceneObject {
 // ---- world edits (D1) ----
 
 /** The kinds of the game's own objects the picker knows, in its list of kinds (doors first, D1). */
-export type WorldKind = "door" | "fakeDoor" | "mesh";
+export type WorldKind = "door" | "fakeDoor" | "mesh" | "decal";
 
 /**
  * A node of the game's sectors, as a world edit names it. ArchiveXL counts a sector's node data

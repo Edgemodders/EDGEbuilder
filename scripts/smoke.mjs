@@ -580,6 +580,17 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   assert.equal(m.doorUnderRay(o, dir, [far], 10), undefined, "a door behind a wall is no pick");
   assert.equal(m.doorUnderRay(o, dir, [far], 19.6)?.key, "c", "a door in the wall's opening");
   assert.equal(m.doorUnderRay(o, [-1, 0, 0], [near], undefined), undefined, "a door behind the camera");
+  {
+    // Decals: the one on the wall the line hit, not one behind it; any with nothing hit.
+    const onWall = { id: "w", distance: 9.98 };
+    const behind = { id: "b", distance: 14 };
+    assert.equal(m.decalUnderRay([onWall, behind], 10)?.id, "w", "the decal on the wall the line hit");
+    assert.equal(m.decalUnderRay([behind], 10), undefined, "a decal behind the wall is no pick");
+    assert.equal(m.decalUnderRay([behind], undefined)?.id, "b", "nothing solid hit: the nearest decal");
+    assert.equal(m.decalUnderRay([{ id: "x" }], undefined), undefined, "a hit with no distance is no pick");
+    assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
+    assert.equal(m.KindLabels.decal, "Decals");
+  }
   // A node's box holding a physics hit: in the world, or in the mesh's own space (turned 90 degrees, scaled 2).
   const worldBox = { min: [9, -1, 0], max: [11, 1, 1] };
   assert.ok(m.boxHolds([10, 0, 1.02], worldBox, [10, 0, 0]), "a world box holds a hit on its top");
