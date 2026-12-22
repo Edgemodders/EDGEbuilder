@@ -43,6 +43,8 @@ nav:
     url: /detail.html
   - title: Quest places
     url: /quest-places.html
+  - title: Paths
+    url: /paths.html
   - title: Tools
     url: /tools.html
   - title: Scene format
