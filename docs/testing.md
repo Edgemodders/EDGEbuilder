@@ -1456,15 +1456,17 @@ R1's second part, built on 2026-12-17 at the owner's word: the panel says what a
 
 Deployed as 0.14.1 test 38 on 2026-12-19, with the game closed; so is "Remember camera position" below.
 
-Before: the Watson street of R0 (x −1450, y 1208, z 19); a scene open, Edit on, World tab, **Meshes** on. Do not remove R0's targets for good: Restore them at the end.
+Before: the Watson street of R0 (x −1450, y 1208, z 19); a scene open, Edit on, World tab, **Meshes** on. Do not remove anything for good: Restore at the end.
+
+Changed on 2026-12-22, after R0's run: a click cannot pick an instanced mesh on game 2.51 (REDnode's registry has no world box for its copies), and R0's bake, deployed with test 40, removes the first crate and one of the three trash cans. So step 1 uses the pair of trash cans across from them (entry 3229, two copies of `industrial_trash_can_a`), picked by the session through the Sector drawer, and step 2 the second cargo crate (entry 2835).
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Click one of the three trash cans side by side | Selected Node says "Its entry places 3 copies of this mesh as one: Remove takes all 3." and the line about far views |
-| 2 | Click the cargo crate | Only the line about far views; nothing about several meshes |
+| 1 | Tell the session: it picks the pair of trash cans (entry 3229) in the Sector drawer | Selected Node says "Its entry places 2 copies of this mesh as one: Remove takes all 2." and the line about far views |
+| 2 | Click the second cargo crate (entry 2835, the one still standing) | Only the line about far views; nothing about several meshes |
 | 3 | Click a door | Neither line |
-| 4 | Remove the trash cans, then open the Bake tab | Look: does the Bake tab say that 1 removal takes several copies (3 in all), and that removed meshes may still show from far off? |
-| 5 | Scene tab: Restore the trash cans | They are back |
+| 4 | The session picks the pair of trash cans again; **Remove from world**, then open the Bake tab | Look: does the Bake tab say that 1 removal takes several copies (2 in all), and that removed meshes may still show from far off? (The cans themselves stay in view: an instanced mesh cannot be hidden live on 2.51) |
+| 5 | Scene tab: **Restore** the trash cans | Their removal is gone from the scene |
 
 ### Remember camera position (Unreleased)
 
