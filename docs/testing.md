@@ -56,12 +56,12 @@ Last updated 2026-10-30.
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
-| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built) | Not run |
+| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
-| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
+| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Partly run: steps 1 to 7 done, 8 and 9 for the owner |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1491,6 +1491,8 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 
 Asked for by the owner in EB15's run on 2026-12-22, built the same day: a filter box at the bottom of the Library drawer (`#libraryFilter`). The tree keeps the scenes, bakes and models whose name has the letters typed, with the folders they are in shown and open; places with nothing that matches go (`libraryRows` in main.ts). The filter is the drawer's: putting the Library back in the window clears it.
 
+Deployed as 0.14.1 test 40 on 2026-12-22, with the scene-switch fix (8dcc032) and the instanced entries' fly-to (c305781).
+
 Before: the Library in its drawer (the icon at the top right of the Library tree).
 
 | # | Do | Expect |
@@ -1729,7 +1731,7 @@ The bake for step 7 is `scripts/remove-probe-bake.mjs`: REDbridge's `sector.buil
 
 For R1, from this: one copy of an instanced entry can only be removed by a bake (ArchiveXL's `instanceDeletions`), not live, until REDnode can hide an instanced mesh (a REDnode request, with the owner's yes); the picker should also take baked destruction nodes, and needs the copies' places to pick an instanced entry with a click (REDnode's registry has none).
 
-Step 7's bake also removes the crate's lid (2580), so that only the crate's kept-apart collision actor stands in its place: step 8 then answers R-2 for a bake. For R1, from step 2: the panel warns that a removed object's collision may stay, and a removal takes its collision actor along where one is found by place (ArchiveXL's `actorDeletions` in a bake; live it would need REDnode); a thin part lying on another object cannot be picked with a click.
+Step 7's bake also removes the crate's lid (2580), so that only the crate's kept-apart collision actor stands in its place: step 8 then answers R-2 for a bake. **Step 7 done on 2026-12-22**, with the game closed: `scripts/remove-probe-bake.mjs` with REDbridge's main (built 2026-12-14; the released 0.24.0 has no single copies or actors yet) wrote the `.xl` (`expectedNodes` 3712; 1410 and 3232 copy 0; 2580 and 2614 whole; 3581 actor 4), added to EDGEdeck as "EDGEbuilder R0 remove probe bake" and deployed with test 40. For R1, from step 2: the panel warns that a removed object's collision may stay, and a removal takes its collision actor along where one is found by place (ArchiveXL's `actorDeletions` in a bake; live it would need REDnode); a thin part lying on another object cannot be picked with a click.
 
 ### B4c-0 Quest places probe
 
