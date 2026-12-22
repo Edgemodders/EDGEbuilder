@@ -54,8 +54,9 @@ Last updated 2026-10-30.
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
-| [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built, test 37) | Not run: checked outside the game on 2.51 |
+| [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
+| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
@@ -1437,6 +1438,8 @@ Deployed as 0.14.1 test 37 on 2026-12-15, with the game closed. Step 4's copy is
 
 **Run on test 39, 2026-12-22. Step 1 failed:** V's front door was not removed. Not find-again: EDGEbuilder's log said "Removed Doors's bake is in the game (box_scene.archive.xl), which removes them; nothing to hide". Box Scene was open before, and opening another scene kept "this scene's bake is in the game" from the scene before until after its removals were applied, so a scene opened after a baked one hid nothing (an older fault, from D1b). The scene file still says 288, so find-again has not run yet and the step can be run again. Fixed after the run: `switchTo` reads whether the new scene's bake is in the game before applying its removals. Until the fix is deployed, the way round it is to open a scene that has no bake first (Removed Doors moved), then Removed Doors.
 
+**Passed in game on 2026-12-22 on test 39, all five steps** (the owner; step 1 run again the way round, opening Removed Doors moved first). EDGEbuilder's log: "remove_single_door: found again at entry 238 … (it was 288)" and "2 of 2 removals in the game"; in the moved copy the sliding door was "not found after a game update" and nothing was hidden in its place. The scene file says 238 for V's door, 184 for the sliding door, 254 for the door's stand-in. Asked for in the run: a filter box at the bottom of the Library drawer, to filter the tree by name (built after the run: "The Library drawer's filter"). A door seen from an odd angle after Scan Doors was the camera's heading at the time (fly-to keeps it); the owner found it fine afterwards, so it is left as it is.
+
 Before: a save near V's apartment; the Library's **Removed Doors** scene not open, and its bake not in the game.
 
 | # | Do | Expect |
@@ -1483,6 +1486,21 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 | 3 | Edit on | Look: is the camera back where you left it, facing the same way? EDGEbuilder's log says "Camera back where the last Edit session left it" |
 | 4 | Edit off; Settings: the switch off; Edit on | The camera starts at V's view |
 | 5 | The switch on again, then restart the game, load the save, Edit on | The camera goes to where the last Edit session left it |
+
+### The Library drawer's filter (Unreleased)
+
+Asked for by the owner in EB15's run on 2026-12-22, built the same day: a filter box at the bottom of the Library drawer (`#libraryFilter`). The tree keeps the scenes, bakes and models whose name has the letters typed, with the folders they are in shown and open; places with nothing that matches go (`libraryRows` in main.ts). The filter is the drawer's: putting the Library back in the window clears it.
+
+Before: the Library in its drawer (the icon at the top right of the Library tree).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Look at the drawer's bottom | A box, "Filter by name", under the tree; the tree ends above it |
+| 2 | Type `doors` | Only Removed Doors and Removed Doors moved, with their folders open; places with no match are gone |
+| 3 | Type letters no name has, such as `zzz` | One line: nothing here has "zzz" in its name |
+| 4 | The box's ✕ | The whole tree again, its folders open or closed as they were |
+| 5 | Filter to a scene, click it | Selected Scene shows it; Open works as usual |
+| 6 | Filter, then put the Library back in the window | The whole tree, and the box empty when the drawer opens again |
 
 ### B3e-1 Paths in the editor (Unreleased)
 

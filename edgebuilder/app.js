@@ -2785,21 +2785,28 @@ var when = (ms) => {
   const d = new Date(ms);
   return `${d.toLocaleDateString(void 0, { day: "numeric", month: "short" })} ${d.toLocaleTimeString(void 0, { hour: "2-digit", minute: "2-digit" })}`;
 };
+var libraryFilter = "";
 function libraryRows(s) {
   const rows = [];
   const pad = (depth) => ` style="padding-left:${12 + depth * 18}px"`;
   const isOn = (file) => s.library.on.some((f) => sameFile(f, file));
   const isPicked = (v2) => !!picked && JSON.stringify(picked) === JSON.stringify(v2);
+  const want = (name) => !libraryFilter || name.toLowerCase().includes(libraryFilter);
+  const under = (itemFolder, f) => itemFolder === f || itemFolder.startsWith(`${f}/`);
+  const closed2 = (key) => !libraryFilter && closedFolders.has(key);
   for (const sh of s.library.shelves) {
+    const hasMatch = (f) => sh.scenes.some((x) => under(x.folder, f) && want(x.name)) || sh.place === "library" && (s.library.models.some((x) => x.place === "library" && under(x.folder, f) && want(x.name)) || s.library.bakes.some((x) => under(x.folder, f) && want(x.name)));
+    if (libraryFilter && !hasMatch("")) continue;
     const walk = (folder, depth) => {
       for (const f of sh.folders.filter((x) => parentOf(x) === folder)) {
+        if (libraryFilter && !hasMatch(f)) continue;
         const key2 = `${sh.place}|${f}`;
         rows.push(
-          `<rn-item value="d:${esc(key2)}"${isPicked({ kind: "folder", place: sh.place, folder: f }) ? " selected" : ""}${pad(depth)}><span class="fold" data-folder="${esc(key2)}">${closedFolders.has(key2) ? "\u25B8" : "\u25BE"}</span>${esc(lastPart(f))}</rn-item>`
+          `<rn-item value="d:${esc(key2)}"${isPicked({ kind: "folder", place: sh.place, folder: f }) ? " selected" : ""}${pad(depth)}><span class="fold" data-folder="${esc(key2)}">${closed2(key2) ? "\u25B8" : "\u25BE"}</span>${esc(lastPart(f))}</rn-item>`
         );
-        if (!closedFolders.has(key2)) walk(f, depth + 1);
+        if (!closed2(key2)) walk(f, depth + 1);
       }
-      for (const sc of sh.scenes.filter((x) => x.folder === folder)) {
+      for (const sc of sh.scenes.filter((x) => x.folder === folder && want(x.name))) {
         const open = sameFile(sc.file, s.scene.file ?? "");
         const tags = `${open ? '<span class="tag">open</span>' : ""}${isOn(sc.file) ? '<span class="tag">shown</span>' : ""}`;
         const end = sc.error ? "cannot be read" : `${open ? holds(s.scene.objects.length, editCount(s).removals, true, editCount(s).doors) : holds(sc.objects, sc.removals, true, sc.doors)} \xB7 ${when(sc.changed)}`;
@@ -2809,8 +2816,8 @@ ${sc.error}` : sc.file)}"${isPicked({ kind: "scene", file: sc.file }) ? " select
         );
       }
       if (sh.place !== "library") return;
-      for (const m of s.library.models.filter((x) => x.place === "library" && x.folder === folder)) rows.push(modelRow(m, depth));
-      for (const b of s.library.bakes.filter((x) => x.folder === folder)) {
+      for (const m of s.library.models.filter((x) => x.place === "library" && x.folder === folder && want(x.name))) rows.push(modelRow(m, depth));
+      for (const b of s.library.bakes.filter((x) => x.folder === folder && want(x.name))) {
         const end = b.error ? "" : `${b.scenes.length} scene${b.scenes.length === 1 ? "" : "s"} \xB7 v${b.version}`;
         rows.push(
           `<rn-item value="b:${esc(b.dir)}" title="${esc(b.error ? `${b.dir}
@@ -2820,18 +2827,20 @@ ${b.error}` : b.dir)}"${isPicked({ kind: "bake", dir: b.dir }) ? " selected" : "
     };
     const key = `${sh.place}|`;
     rows.push(
-      `<rn-item value="d:${esc(key)}" title="${esc(sh.dir)}"${isPicked({ kind: "folder", place: sh.place, folder: "" }) ? " selected" : ""}${pad(0)}><span class="fold" data-folder="${esc(key)}">${closedFolders.has(key) ? "\u25B8" : "\u25BE"}</span><span class="section">${esc(sh.label)}</span><span slot="end">${sh.scenes.length} scene${sh.scenes.length === 1 ? "" : "s"}</span></rn-item>`
+      `<rn-item value="d:${esc(key)}" title="${esc(sh.dir)}"${isPicked({ kind: "folder", place: sh.place, folder: "" }) ? " selected" : ""}${pad(0)}><span class="fold" data-folder="${esc(key)}">${closed2(key) ? "\u25B8" : "\u25BE"}</span><span class="section">${esc(sh.label)}</span><span slot="end">${sh.scenes.length} scene${sh.scenes.length === 1 ? "" : "s"}</span></rn-item>`
     );
-    if (!closedFolders.has(key)) walk("", 1);
+    if (!closed2(key)) walk("", 1);
   }
   for (const mp of s.library.modelPlaces.filter((x) => x.place !== "library")) {
-    const models2 = s.library.models.filter((x) => x.place === mp.place);
+    const models2 = s.library.models.filter((x) => x.place === mp.place && want(x.name));
+    if (libraryFilter && !models2.length) continue;
     const key = `model:${mp.place}|`;
     rows.push(
-      `<rn-item value="x:${esc(key)}" title="${esc(mp.dir)}"${pad(0)}><span class="fold" data-folder="${esc(key)}">${closedFolders.has(key) ? "\u25B8" : "\u25BE"}</span><span class="section">${esc(mp.label)}</span><span slot="end">${models2.length} model${models2.length === 1 ? "" : "s"}</span></rn-item>`
+      `<rn-item value="x:${esc(key)}" title="${esc(mp.dir)}"${pad(0)}><span class="fold" data-folder="${esc(key)}">${closed2(key) ? "\u25B8" : "\u25BE"}</span><span class="section">${esc(mp.label)}</span><span slot="end">${models2.length} model${models2.length === 1 ? "" : "s"}</span></rn-item>`
     );
-    if (!closedFolders.has(key)) for (const m of models2) rows.push(modelRow(m, 1, true));
+    if (!closed2(key)) for (const m of models2) rows.push(modelRow(m, 1, true));
   }
+  if (libraryFilter && !rows.length) rows.push(`<rn-item value="none" disabled><span class="fold"></span>Nothing here has "${esc(libraryFilter)}" in its name.</rn-item>`);
   return rows.join("");
   function modelRow(m, depth, withFolder = false) {
     const end = m.kind === "prop" ? "prepared" : m.bytes ? `${(m.bytes / 1e6).toFixed(1)} MB` : "";
@@ -3096,8 +3105,13 @@ $2("libraryFold").addEventListener("click", () => {
   else for (const k of keys) closedFolders.add(k);
   render(state);
 });
+$2("libraryFilter").addEventListener("input", () => {
+  libraryFilter = ($2("libraryFilter").value ?? "").trim().toLowerCase();
+  if (state) $2("shelves").innerHTML = libraryRows(state);
+});
 $2("shelves").addEventListener("select", (e) => {
   const value = e.detail.value;
+  if (value === "none") return;
   lbakeAsking = false;
   if (libraryOut) mainTabs().select?.(TabLabels.library);
   if (value.startsWith("f:")) picked = { kind: "scene", file: value.slice(2) };
@@ -3881,6 +3895,10 @@ function placeLibrary() {
 }
 function setLibraryOut(on) {
   libraryOut = on;
+  if (!on && libraryFilter) {
+    libraryFilter = "";
+    $2("libraryFilter").value = "";
+  }
   try {
     localStorage.setItem("edgebuilder.libraryOut", on ? "1" : "0");
   } catch {
