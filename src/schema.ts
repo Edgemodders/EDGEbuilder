@@ -10,7 +10,28 @@ const vec = (n: number, what: string): Schema => ({ type: "array", items: { type
 
 /** The schema of scene format 1, 2 or 3. A later format only adds to the one before. */
 export function sceneSchema(format: 1 | 2 | 3): Schema {
-  const kinds = format === 1 ? ["mesh", "entity", "light"] : ["mesh", "entity", "light", "npc"];
+  const kinds = format === 1 ? ["mesh", "entity", "light"] : format === 2 ? ["mesh", "entity", "light", "npc"] : ["mesh", "entity", "light", "npc", "path"];
+  // B3e (docs/paths.md): a path's points, in its own space; format 3, the draft.
+  const pathData: Schema = {
+    type: "object",
+    required: ["points"],
+    properties: {
+      closed: { type: "boolean", description: "The last point joins the first." },
+      points: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["position"],
+          properties: {
+            position: vec(3, "Metres in the path's own space: the object's transform places it"),
+            join: { enum: ["smooth", "corner"], description: "How the curve meets this point. Absent means smooth." },
+            facing: vec(4, "Optional: the camera's facing when the point was set, a quaternion in the path's space"),
+          },
+        },
+      },
+    },
+    description: "The path kind's points (B3e). Read with the curve rule in docs/paths.md.",
+  };
   const object: Schema = {
     type: "object",
     required: ["id", "kind", "transform"],
@@ -43,12 +64,14 @@ export function sceneSchema(format: 1 | 2 | 3): Schema {
         description: "The resource's local bounding box. With it, a bake does not need the file on the PC that bakes.",
       },
       group: { type: "string" },
+      ...(format === 3 ? { name: { type: "string", description: "A name the modder gives, shown in lists (a path's)." }, path: pathData } : {}),
       props: { type: "object", description: "The kind's own fields." },
       meta: { description: "The writer's own. Kept untouched, copied to a duplicate, never read, never baked." },
     },
     allOf: [
       { if: { properties: { kind: { enum: ["mesh", "entity"] } } }, then: { required: ["resource"] } },
       ...(format >= 2 ? [{ if: { properties: { kind: { const: "npc" } } }, then: { oneOf: [{ required: ["record"] }, { required: ["resource"] }] } }] : []),
+      ...(format === 3 ? [{ if: { properties: { kind: { const: "path" } } }, then: { required: ["path"] } }] : []),
     ],
   };
   const nodeRef: Schema = {

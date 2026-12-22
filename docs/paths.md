@@ -4,7 +4,7 @@ title: Paths
 
 # Paths (B3e)
 
-Draft 1, 2026-12-22. Status: **proposed, not agreed**. The owner's idea of the same day: a path builder in EDGEbuilder, for paths in the world that EDGEdirector and other tools use, such as a camera flying along one.
+Draft 1, 2026-12-22. Status: **agreed with the owner on 2026-12-22, all eight recommendations, and placed first in the order, ahead of the rest of R1. B3e-1 built the same day** (test: [B3e-1 Paths in the editor](testing.md#b3e-1-paths-in-the-editor-unreleased)). The owner's idea of the same day: a path builder in EDGEbuilder, for paths in the world that EDGEdirector and other tools use, such as a camera flying along one.
 
 ## What a path is
 
@@ -55,7 +55,16 @@ Every tool must draw the same curve from the same points. EDGEbuilder's `src/pat
 | Between | The segment |
 |---|---|
 | Two corners | A straight line |
-| Anything with a smooth end | A cubic Bézier curve. At a smooth point its handle follows the centripetal Catmull-Rom tangent through the neighbours (α = 0.5), so the curve passes through every point without loops or overshoot. At a corner the handle is the point itself. An open path's end point counts as its own neighbour |
+| Anything with a smooth end | A cubic Bézier curve. At a smooth point its handle follows the centripetal Catmull-Rom tangent through the neighbours (α = 0.5), so the curve passes through every point without loops or overshoot. At a corner the handle is the point itself. At an open path's end, the missing neighbour is the next point mirrored through the end point |
+
+For a segment from P1 to P2 with neighbours P0 and P3, and d1, d2, d3 the distances P0–P1, P1–P2, P2–P3 each raised to α, the handles are:
+
+```
+B1 = (d1²·P2 − d2²·P0 + (2·d1² + 3·d1·d2 + d2²)·P1) / (3·d1·(d1 + d2))     (P1 a corner: B1 = P1)
+B2 = (d3²·P1 − d2²·P3 + (2·d3² + 3·d3·d2 + d2²)·P2) / (3·d3·(d3 + d2))     (P2 a corner: B2 = P2)
+```
+
+A facing between two points is their facings blended (spherical, by the same parameter); with one point facing, that facing; with none, the tool picks (the way the path goes, for a camera).
 
 The path's length and a place at any distance along it come from the same module, so a tool can move at an even speed.
 

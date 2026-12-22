@@ -13,6 +13,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 **New**
 
 - A book button beside **Edit** opens the EDGE wiki's page on the tab you are on, and each drawer has a book for its own page. The page shows in a drawer at the left of the screen, so you stay in the game; **Open in browser** at its top shows it in your browser (https://github.com/Edgemodders/EDGEbuilder/issues/14).
+- **Paths**: **New path** on the Scene tab makes a path, a row of points for a camera or another tool to follow (EDGEdirector first). With Edit on, fly the camera to each place and press **P** for a point there, facing as the camera faces; **Shift+P** puts one on the surface under the cursor. Each point is smooth (the path curves through it) or a corner (**C**), and a path can be closed. Paths are drawn over the game, with their points; click a point to move it or turn its facing with the gizmo, or the line to move the whole path. Paths are saved in the scene and never baked: they are data for other tools. See https://edgemodders.github.io/EDGEbuilder/paths.html
 - Settings, **Remember camera position** (off by default): when you turn Edit off, the view goes back to V as before; when you turn Edit on again, EDGEbuilder's camera goes back to where you left it.
 
 **Changed**

@@ -107,7 +107,8 @@
             "mesh",
             "entity",
             "light",
-            "npc"
+            "npc",
+            "path"
           ]
         },
         "resource": {
@@ -214,6 +215,59 @@
         "group": {
           "type": "string"
         },
+        "name": {
+          "type": "string",
+          "description": "A name the modder gives, shown in lists (a path's)."
+        },
+        "path": {
+          "type": "object",
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "closed": {
+              "type": "boolean",
+              "description": "The last point joins the first."
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "position"
+                ],
+                "properties": {
+                  "position": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3,
+                    "description": "Metres in the path's own space: the object's transform places it"
+                  },
+                  "join": {
+                    "enum": [
+                      "smooth",
+                      "corner"
+                    ],
+                    "description": "How the curve meets this point. Absent means smooth."
+                  },
+                  "facing": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "description": "Optional: the camera's facing when the point was set, a quaternion in the path's space"
+                  }
+                }
+              }
+            }
+          },
+          "description": "The path kind's points (B3e). Read with the curve rule in docs/paths.md."
+        },
         "props": {
           "type": "object",
           "description": "The kind's own fields."
@@ -260,6 +314,20 @@
                   "resource"
                 ]
               }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "path"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "path"
             ]
           }
         }

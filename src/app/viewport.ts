@@ -38,9 +38,17 @@ import {
   lookOf,
   qLook,
 } from "../math";
-import type { SceneObject, SceneTransform, Snapshot } from "../protocol";
+import type { PathChange, PathData, SceneObject, SceneTransform, Snapshot } from "../protocol";
+import { pathInWorld, samplePath, toPathSpace } from "../paths";
 
 type Axis = "x" | "y" | "z";
+
+/** B3e: a path's line and points on screen. */
+const PathColour = "rgba(25,243,255,0.85)";
+const PathPicked = "#fcee0a";
+/** How near the cursor must be, in page pixels, to pick a path's point, or its line. */
+const PointReach = 10;
+const LineReach = 6;
 type Handle = Axis | "ring";
 type Mode = "move" | "rotate" | "scale";
 
@@ -74,6 +82,10 @@ export interface ViewportHooks {
   hoverWorld?(ray: { o: V3; d: V3 } | null): void;
   /** A quick tap of the right button with nothing waiting on it (no drop, drag or box): the page unpicks the world object. */
   rightTap?(): void;
+  /** B3e: one change to a path, places in the world. */
+  path(id: string, change: PathChange): void;
+  /** B3e: the path point picked in the view changed (none: the whole path, or nothing). */
+  pathPoint?(p: { id: string; index: number } | undefined): void;
 }
 
 /** What Drop at click draws while it waits: the object's own edges once the page has them, else its box, the size of its bounds when known. */
@@ -122,6 +134,8 @@ interface Drag {
   modal: boolean;
   moves: number;
   started: number;
+  /** B3e: the drag moves or turns one point of a path, not objects; `ids` then holds the point's key alone. */
+  point?: { id: string; index: number; hadFacing: boolean };
 }
 
 
@@ -445,7 +459,170 @@ export class Viewport {
     this.objects = objects;
     if (this.drag && selected.join("\n") !== this.selected.join("\n")) this.cancel();
     this.selected = selected;
+    // The picked point goes when its path is no longer the one selection, or the point is gone.
+    const pp = this.pathPoint;
+    if (pp) {
+      const o = objects.find((x) => x.id === pp.id);
+      if (!o || o.kind !== "path" || selected.length !== 1 || selected[0] !== pp.id || pp.index >= (o.path?.points.length ?? 0)) this.setPathPoint(undefined);
+    }
     this.kick();
+  }
+
+  // ---- paths (B3e) ----------------------------------------------------------------------------------
+
+  /** The path point picked in the view: the gizmo then moves it, C and Delete act on it. */
+  private pathPoint: { id: string; index: number } | undefined;
+
+  private setPathPoint(p: { id: string; index: number } | undefined): void {
+    if (p?.id === this.pathPoint?.id && p?.index === this.pathPoint?.index) return;
+    this.pathPoint = p;
+    this.hooks.pathPoint?.(p);
+    this.kick();
+  }
+
+  /** The one selected object when it is a path. */
+  private selectedPath(): SceneObject | undefined {
+    if (this.selected.length !== 1) return undefined;
+    const o = this.objects.find((x) => x.id === this.selected[0]);
+    return o?.kind === "path" ? o : undefined;
+  }
+
+  /** A path in the world as the page shows it now: mid-drag of the whole path, or of one of its points. */
+  private pathNow(o: SceneObject): PathData {
+    const d = this.drag;
+    const t = d && !d.point && d.starts.has(o.id) ? this.nowOf(d, o.id) : o.transform;
+    const world = pathInWorld(o.path ?? { points: [] }, t);
+    if (d?.point && d.point.id === o.id) {
+      const now = this.nowOf(d, d.ids[0]);
+      const p = world.points[d.point.index];
+      if (p) world.points[d.point.index] = { ...p, position: now.position as V3, ...(d.point.hadFacing || d.mode === "rotate" ? { facing: now.rotation as Q } : {}) };
+    }
+    return world;
+  }
+
+  /** P: a point where the camera is (facing as it faces), or with Shift on the surface under the cursor. After the picked point, else at the end. */
+  private addPoint(onSurface: boolean): void {
+    const o = this.selectedPath();
+    const cam = this.cam;
+    if (!o || !cam) return this.hooks.status("Select a path first (New path on the Scene tab), then P adds a point where the camera is.");
+    const after = this.pathPoint?.id === o.id ? this.pathPoint.index : undefined;
+    const next = after !== undefined ? after + 1 : (o.path?.points.length ?? 0);
+    if (onSurface) {
+      const ray = rayFrom(cam, this.mouse[0], this.mouse[1]);
+      this.hooks.path(o.id, { op: "addOnSurface", ray: { origin: ray.o, dir: ray.d }, ...(after !== undefined ? { after } : {}) });
+    } else {
+      const facing = qLook(this.look ?? lookOf(cam.fwd));
+      this.hooks.path(o.id, { op: "add", at: [...(this.camPos ?? cam.pos)] as V3, facing, ...(after !== undefined ? { after } : {}) });
+    }
+    // The new point is picked once the mod's answer brings it (setScene keeps it only if it is there).
+    this.pathPoint = { id: o.id, index: next };
+    this.hooks.pathPoint?.(this.pathPoint);
+  }
+
+  /** C, or the panel's button: the picked point smooth or a corner. */
+  toggleJoin(): void {
+    const pp = this.pathPoint;
+    const o = pp && this.objects.find((x) => x.id === pp.id);
+    const p = o?.path?.points[pp!.index];
+    if (!pp || !p) return;
+    this.hooks.path(pp.id, { op: "join", index: pp.index, join: (p.join ?? "smooth") === "corner" ? "smooth" : "corner" });
+  }
+
+  /** Delete with a point picked, or the panel's button: that point goes; the one before it is picked. */
+  deletePoint(): void {
+    const pp = this.pathPoint;
+    if (!pp) return;
+    this.hooks.path(pp.id, { op: "remove", index: pp.index });
+    this.setPathPoint(pp.index > 0 ? { id: pp.id, index: pp.index - 1 } : undefined);
+  }
+
+  /** The path point, or path line, under a place on the page: the nearest point within reach first. */
+  private pathUnder(p: [number, number]): { id: string; index?: number } | undefined {
+    const cam = this.cam;
+    if (!cam) return undefined;
+    let best: { id: string; index?: number; gap: number } | undefined;
+    for (const o of this.objects) {
+      if (o.kind !== "path" || !o.path?.points.length) continue;
+      const world = this.pathNow(o);
+      world.points.forEach((pt, i) => {
+        const s = project(cam, pt.position);
+        if (!s) return;
+        const gap = Math.hypot(s[0] - p[0], s[1] - p[1]);
+        if (gap <= PointReach && (!best || best.index === undefined || gap < best.gap)) best = { id: o.id, index: i, gap };
+      });
+      if (best?.index !== undefined) continue;
+      const samples = samplePath(world, 24);
+      for (let i = 1; i < samples.length; i++) {
+        const a = project(cam, samples[i - 1].at);
+        const b = project(cam, samples[i].at);
+        if (!a || !b) continue;
+        const gap = distToSegment(p, a, b);
+        if (gap <= LineReach && (!best || (best.index === undefined && gap < best.gap))) best = { id: o.id, gap };
+      }
+    }
+    return best ? { id: best.id, ...(best.index !== undefined ? { index: best.index } : {}) } : undefined;
+  }
+
+  /** Every path: its line, its points (corners as diamonds), a tick for each point's facing; the selected one bright. */
+  private drawPaths(): void {
+    const cam = this.cam!;
+    const ctx = this.ctx;
+    for (const o of this.objects) {
+      if (o.kind !== "path" || !o.path) continue;
+      const picked = this.selected.includes(o.id);
+      const world = this.pathNow(o);
+      const samples = samplePath(world, 24);
+      ctx.strokeStyle = picked ? PathPicked : PathColour;
+      ctx.lineWidth = picked ? 3 : 2;
+      ctx.beginPath();
+      let pen = false;
+      for (const s of samples) {
+        const q = project(cam, s.at);
+        if (!q) {
+          pen = false;
+          continue;
+        }
+        if (pen) ctx.lineTo(q[0], q[1]);
+        else ctx.moveTo(q[0], q[1]);
+        pen = true;
+      }
+      ctx.stroke();
+      world.points.forEach((pt, i) => {
+        const q = project(cam, pt.position);
+        if (!q) return;
+        const hot = this.pathPoint?.id === o.id && this.pathPoint.index === i;
+        if (pt.facing) {
+          const tip = project(cam, add(pt.position, mul(qRotate(pt.facing, [0, 1, 0]), 0.8)));
+          if (tip) {
+            ctx.strokeStyle = hot ? HOT : ctx.strokeStyle;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(q[0], q[1]);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.stroke();
+          }
+        }
+        const r = hot ? 7 : 5;
+        ctx.fillStyle = hot ? HOT : picked ? PathPicked : PathColour;
+        ctx.beginPath();
+        if (pt.join === "corner") {
+          ctx.moveTo(q[0], q[1] - r);
+          ctx.lineTo(q[0] + r, q[1]);
+          ctx.lineTo(q[0], q[1] + r);
+          ctx.lineTo(q[0] - r, q[1]);
+          ctx.closePath();
+        } else ctx.arc(q[0], q[1], r, 0, Math.PI * 2);
+        ctx.fill();
+        // The first point: a ring around it, so the path's start shows.
+        if (i === 0) {
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(q[0], q[1], r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+    }
   }
 
   /** Edit is on and the camera is known: a drag can start. */
@@ -477,9 +654,12 @@ export class Viewport {
     return applyChange(d.starts.get(id)!, d.change, d.pivot);
   }
 
-  /** Where the gizmo sits: the middle of the selected previews. */
+  /** Where the gizmo sits: the picked path point, else the middle of the selected previews and paths. */
   private gizmoAt(): V3 | undefined {
-    const shown = this.chosen().filter((o) => o.entityId);
+    const pp = this.pathPoint;
+    const path = pp && this.objects.find((o) => o.id === pp.id);
+    if (pp && path) return this.pathNow(path).points[pp.index]?.position;
+    const shown = this.chosen().filter((o) => o.entityId || o.kind === "path");
     return shown.length ? centreOf(shown.map((o) => o.transform)) : undefined;
   }
 
@@ -643,6 +823,7 @@ export class Viewport {
       return;
     }
     for (const o of chosen) if (o.entityId) this.drawBox(o);
+    this.drawPaths();
     if (this.placing) this.drawPlacing();
     if (at) {
       const { origin, size, tips } = this.handleEnds(at);
@@ -704,11 +885,19 @@ export class Viewport {
     else if (this.edit) {
       const camHelp = this.camEntity ? "Right mouse: look, fly with W A S D Q E (Shift faster).  Middle: orbit, Shift pan.  Wheel: closer.  F: frame." : "";
       const n = chosen.length;
+      const path = this.selectedPath();
+      const pathHelp = path
+        ? this.pathPoint
+          ? `Point ${this.pathPoint.index + 1} of ${path.name ?? path.id}: G move, R turn its facing, C smooth or corner, Delete. P: a new point after it, where the camera is (Shift+P: on the surface).`
+          : `${path.name ?? path.id}: P adds a point where the camera is (Shift+P: on the surface under the cursor). Click a point to pick it; G and R move and turn the whole path.`
+        : undefined;
       const help = this.placing
         ? `Drop at click: click where ${this.outline?.name ?? "it"} should go.  Esc or tap the right button: cancel.`
         : this.box
           ? "Release to select what is inside.  Ctrl: add to the selection."
-          : n
+          : pathHelp
+            ? pathHelp
+            : n
             ? `${n > 1 ? `${n} selected. ` : ""}Drag an arrow to move, the ring to turn. G move, R turn, S scale, Ctrl+E floor, Delete. Ctrl+D duplicate, Ctrl+C copy, Ctrl+X cut, Ctrl+V paste at the cursor, Ctrl+G group, Ctrl+Z undo.`
             : "Click an object to select it (Alt: one out of its group, Ctrl: add). Shift+drag: select in a box.";
       this.label(help, camHelp);
@@ -1216,6 +1405,12 @@ export class Viewport {
     const [l, r] = [Math.min(b.x0, b.x1), Math.max(b.x0, b.x1)];
     const [t, d] = [Math.min(b.y0, b.y1), Math.max(b.y0, b.y1)];
     const inside = this.objects.filter((o) => {
+      // A path: its first point inside the box.
+      if (o.kind === "path") {
+        const first = this.pathNow(o).points[0];
+        const p = first && project(cam, first.position);
+        return !!p && p[0] >= l && p[0] <= r && p[1] >= t && p[1] <= d;
+      }
       if (!o.entityId) return false;
       const bb = o.bounds ? { min: o.bounds.min as V3, max: o.bounds.max as V3 } : UNIT_BOX;
       const middle = add(o.transform.position as V3, qRotate(o.transform.rotation as Q, mul(add(bb.min, bb.max).map((v, i) => v * o.transform.scale[i]) as V3, 0.5)));
@@ -1231,6 +1426,16 @@ export class Viewport {
   /** Selects the nearest object under the cursor, or nothing. */
   private pick(p: [number, number], e: { ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): void {
     const cam = this.cam!;
+    // B3e: a path's points and line are drawn over everything, so they are picked first: a point picks the
+    // path and that point (the gizmo moves it), the line the whole path.
+    const onPath = this.pathUnder(p);
+    if (onPath) {
+      const mods = held(e);
+      this.hooks.pick(onPath.id, { toggle: mods.ctrl, single: mods.alt || onPath.index !== undefined });
+      this.setPathPoint(onPath.index !== undefined && !mods.ctrl ? { id: onPath.id, index: onPath.index } : undefined);
+      return;
+    }
+    this.setPathPoint(undefined);
     const ray = rayFrom(cam, p[0], p[1]);
     let best: SceneObject | undefined;
     let bestT = Infinity;
@@ -1254,7 +1459,20 @@ export class Viewport {
    * turned and scaled around their middle. `copy`: a duplicate's move.
    */
   private begin(mode: Mode, modal: boolean, axis?: Axis, ring = false, copy = false): void {
-    const shown = this.objects.filter((o) => this.selected.includes(o.id) && o.entityId);
+    // B3e: a picked path point is moved (G) or its facing turned (R) on its own.
+    const pp = this.pathPoint;
+    const path = pp && !copy ? this.objects.find((o) => o.id === pp.id) : undefined;
+    if (pp && path) {
+      if (mode === "scale") return this.hooks.status("A point has no size: G moves it, R turns its facing.");
+      const pt = this.pathNow(path).points[pp.index];
+      if (!pt) return;
+      const key = `${pp.id}#${pp.index}`;
+      const start: SceneTransform = { position: [...pt.position], rotation: [...(pt.facing ?? [0, 0, 0, 1])], scale: [1, 1, 1] };
+      this.drag = { ids: [key], starts: new Map([[key, start]]), mode, axis, ring, pivot: [...pt.position] as V3, change: {}, copy: false, x0: this.mouse[0], y0: this.mouse[1], typed: "", modal, moves: 0, started: performance.now(), point: { id: pp.id, index: pp.index, hadFacing: !!pt.facing } };
+      this.anchor();
+      return;
+    }
+    const shown = this.objects.filter((o) => this.selected.includes(o.id) && (o.entityId || o.kind === "path"));
     if (!shown.length) return;
     if (mode === "scale" && shown.some((o) => o.kind !== "mesh")) {
       this.hooks.status(shown.length === 1 ? "Only meshes scale; an entity keeps the size its template gives it." : "Only meshes scale, and the selection has an entity: an entity keeps the size its template gives it.");
@@ -1374,6 +1592,20 @@ export class Viewport {
     this.drag = undefined;
     this.hover = undefined;
     this.pending = false;
+    // B3e: a point's new place (and facing, when it had one or was turned) goes to the mod in world space.
+    if (d.point) {
+      const now = this.nowOf(d, d.ids[0]);
+      const keepFacing = d.point.hadFacing || d.mode === "rotate";
+      const path = this.objects.find((o) => o.id === d.point!.id);
+      // Keep the new place until the mod's answer comes, so the point does not jump back meanwhile.
+      const pt = path?.path?.points[d.point.index];
+      if (path && pt) {
+        const local = toPathSpace(path.transform, now.position as V3, keepFacing ? (now.rotation as Q) : undefined);
+        path.path!.points[d.point.index] = { ...pt, position: local.position, ...(local.facing ? { facing: local.facing } : {}) };
+      }
+      this.hooks.path(d.point.id, { op: "set", index: d.point.index, at: now.position as V3, ...(keepFacing ? { facing: now.rotation as Q } : {}) });
+      return;
+    }
     const secs = (performance.now() - d.started) / 1000;
     if (d.moves > 0) this.hooks.log(`Drag (${d.mode}${d.axis ? ` ${d.axis}` : ""}, ${d.ids.length} object${d.ids.length === 1 ? "" : "s"}): ${d.moves} moves in ${secs.toFixed(1)} s, ${(d.moves / Math.max(secs, 0.001)).toFixed(0)} a second`);
     const items = d.ids.map((id) => ({ id, transform: this.nowOf(d, id) }));
@@ -1436,6 +1668,12 @@ export class Viewport {
       return;
     }
     if (!this.selected.length || !this.cam) return;
+    // B3e: P adds a point to the selected path (Shift+P on the surface under the cursor); C and Delete act on the picked point.
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && this.selectedPath()) {
+      if (key === "p") return this.addPoint(e.shiftKey);
+      if (key === "c" && this.pathPoint) return this.toggleJoin();
+      if (key === "delete" && this.pathPoint) return this.deletePoint();
+    }
     // Ctrl with a letter is the page's (Ctrl+D, Ctrl+G, Ctrl+Z), except Ctrl+E.
     if (key === "e" && e.ctrlKey) {
       e.preventDefault();

@@ -4,6 +4,7 @@
 
 import { add, mul, qMul, qNorm, qRotate, sub, type Q, type V3 } from "./math";
 import type { SceneGroup, SceneObject, SceneTransform } from "./protocol";
+import { pathInWorld } from "./paths";
 
 // ---- groups ----------------------------------------------------------------------------------------
 
@@ -282,6 +283,15 @@ export function boxOf(objects: SceneObject[]): { min: V3; max: V3 } | undefined 
   let min: V3 | undefined;
   let max: V3 | undefined;
   for (const o of objects) {
+    // B3e: a path's box holds its points.
+    if (o.kind === "path" && o.path?.points.length) {
+      for (const pt of pathInWorld(o.path, o.transform).points) {
+        const p = pt.position;
+        min = min ? [Math.min(min[0], p[0]), Math.min(min[1], p[1]), Math.min(min[2], p[2])] : [...p];
+        max = max ? [Math.max(max[0], p[0]), Math.max(max[1], p[1]), Math.max(max[2], p[2])] : [...p];
+      }
+      continue;
+    }
     const b = o.bounds ?? { min: [-0.5, -0.5, 0], max: [0.5, 0.5, 1] };
     const t = o.transform;
     for (let i = 0; i < 8; i++) {

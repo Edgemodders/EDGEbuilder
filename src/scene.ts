@@ -7,6 +7,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { freshId, pruneGroups } from "./arrange";
 import type { SceneGroup, SceneObject, SceneTransform, WorldEdit } from "./protocol";
+import { readPath } from "./paths";
 import { editsDiff, readableEdits } from "./worldedits";
 
 export interface SceneFile {
@@ -46,7 +47,15 @@ export function readSceneFile(file: string): SceneFile {
  */
 export function forReader(data: SceneFile): SceneFile {
   const { worldEdits: _edits, ...rest } = data;
-  return { ...rest, format: rest.objects.some((o) => o.kind === "npc") ? 2 : 1 };
+  // Paths (B3e) are data for tools, nothing REDnode places: the reader does not know the kind.
+  const objects = rest.objects.filter((o) => o.kind !== "path");
+  return { ...rest, objects, format: objects.some((o) => o.kind === "npc") ? 2 : 1 };
+}
+
+/** The format a scene is written as: 3 with world edits or a path (the draft), 2 with a person, else 1. */
+export function formatOf(objects: { kind: string }[], worldEdits: unknown[] | undefined): 1 | 2 | 3 {
+  if (worldEdits?.length || objects.some((o) => o.kind === "path")) return 3;
+  return objects.some((o) => o.kind === "npc") ? 2 : 1;
 }
 
 /** A new scene id: 16 hex digits, as a Library bake's. */
@@ -107,7 +116,9 @@ export class Scene {
     this.id = typeof data.id === "string" && data.id ? data.id : undefined;
     this.game = typeof data.game === "string" ? data.game : undefined;
     this.generator = data.generator && typeof data.generator === "object" ? JSON.parse(JSON.stringify(data.generator)) : undefined;
-    this.objects = data.objects.map((o) => ({ ...o }));
+    this.objects = data.objects.map((o) => JSON.parse(JSON.stringify(o)) as SceneObject);
+    // A path's points as EDGEbuilder reads them: a broken point is left out, not the whole scene.
+    for (const o of this.objects) if (o.kind === "path") o.path = readPath(o.path) ?? { points: [] };
     this.groups = Array.isArray(data.groups) ? data.groups.map((g) => ({ id: g.id, name: g.name, parent: g.parent ?? null })) : [];
     // An object in a group the file does not have stands on its own.
     for (const o of this.objects) if (o.group && !this.groups.some((g) => g.id === o.group)) delete o.group;
@@ -117,7 +128,7 @@ export class Scene {
   /** The scene as its file keeps it. */
   data(): SceneFile {
     return {
-      format: this.worldEdits.length ? 3 : this.objects.some((o) => o.kind === "npc") ? 2 : 1,
+      format: formatOf(this.objects, this.worldEdits),
       name: this.name,
       ...(this.id ? { id: this.id } : {}),
       ...(this.game ? { game: this.game } : {}),

@@ -109,12 +109,13 @@ export function checkSceneData(data: unknown): SceneCheck {
     if (Math.abs(length - 1) > 0.01) warnings.add("rotation-length", "The rotation is not a unit quaternion (its length is not 1): the object may bake skewed or scaled.", { id: o.id });
     if (o.solid && o.kind !== "mesh") warnings.add("solid-not-mesh", `solid is for a mesh: a ${o.kind}'s collision comes from what it is made of.`, { id: o.id });
     if (o.kind === "npc") dropped.push({ id: o.id, kind: "npc", why: "A bake cannot place people: they show only while EDGEbuilder or another package loads the scene." });
+    if (o.kind === "path") dropped.push({ id: o.id, kind: "path", why: "A path is data for other tools (EDGEdirector), read from the scene file: nothing the game places." });
   }
   const edits = readableEdits(d.worldEdits);
   const { unnamed } = bakeRemovals(edits);
   for (const e of edits) if (e.action === "door") dropped.push({ id: e.id, kind: "door state", why: "A bake cannot set a door's state: EDGEbuilder keeps it in the running game." });
   for (const e of unnamed) dropped.push({ id: e.id, kind: "removal", why: "Its sector has no name, so the bake cannot find the entry." });
-  const baked = objects.filter((o) => o.kind !== "npc").length + edits.filter((e) => e.action === "remove").length - unnamed.length;
+  const baked = objects.filter((o) => o.kind !== "npc" && o.kind !== "path").length + edits.filter((e) => e.action === "remove").length - unnamed.length;
   if (!baked) errors.add("nothing-to-bake", "The scene has nothing a bake can write.");
   return done();
 }
@@ -177,7 +178,7 @@ export function findOverlaps(objects: Obj[], boundsOf: (o: Obj) => { min: number
   const Thin = 0.01; // a flat object still has a box to overlap with
   const boxes: { id: string; min: number[]; max: number[]; volume: number }[] = [];
   for (const o of objects) {
-    if (o.kind === "light" || o.kind === "npc") continue;
+    if (o.kind === "light" || o.kind === "npc" || o.kind === "path") continue;
     const bounds = boundsOf(o);
     if (!bounds) continue;
     const box = boxOf([{ ...o, bounds } as SceneObject]);

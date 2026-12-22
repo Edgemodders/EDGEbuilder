@@ -94,6 +94,7 @@ The same rule binds the names of the tools EDGEbuilder's service offers (`scenes
 | 2026-11-27 | 1, 2, 3 | `generator` and `objects[].meta`, kept and never baked | 0.14.0 | Any |
 | Not released | 1, 2, 3 | `id`, the scene's own id ([EDGEbuilder #6](https://github.com/Edgemodders/EDGEbuilder/issues/6)), never baked | After 0.14.0 | Any |
 | Not released | 3 (draft) | `worldEdits[].copies`, how many copies a removed entry places (R1), never baked | After 0.14.1 test 37 | Any |
+| Not released | 3 (draft) | The `path` kind with `path` and `name` ([B3e](#format-3-draft-paths)), never baked | After 0.14.1 test 38 | Never baked |
 
 ## What the bake makes of it
 
@@ -187,3 +188,35 @@ Drafted on 2026-11-19 for D1, the Doors slice ([World objects, "Doors first"](wo
 A bake cannot set a door's state (D0's D5: ArchiveXL's node mutations do not reach a node's instance data), so the bake leaves `door` edits out and EDGEbuilder sets them in the running game: when the scene opens, after a save loads, and when the door comes into the world again. A door kept open does not close itself while it is kept (its setup's `automaticallyClosesItself` is switched off). The door's state is the door's own, so it is also in the player's save.
 
 **Who reads it.** EDGEbuilder hides each removal live through REDnode's world node registry (`world.setVisible`) while the scene is open or on, and the bake (D1b) writes them as ArchiveXL node deletions through REDbridge's `sector.build`. REDnode's own reader (`world.load`) takes formats 1 and 2, so EDGEbuilder hands it a format 2 copy without `worldEdits` for the scenes that are on; other packages loading a format 3 scene through REDnode need its reader to take format 3 ([REDnode #51](https://github.com/Edgemodders/REDnode/issues/51)).
+
+## Format 3 draft: paths
+
+Drafted on 2026-12-22 for B3e ([Paths](paths.md)), built after 0.14.1 test 38, **not pinned**. A path is an object of the kind `path`: a row of points for EDGEdirector's camera and other tools, drawn by EDGEbuilder over the game and never placed or baked. A scene with a path is written as format 3, as one with a world edit is.
+
+```json
+{
+  "id": "path",
+  "kind": "path",
+  "name": "Path 1",
+  "transform": { "position": [-1450.2, 1208.0, 21.5], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1] },
+  "path": {
+    "closed": false,
+    "points": [
+      { "position": [0, 0, 0], "facing": [0, 0, 0.38, 0.92] },
+      { "position": [6, 2, 0.5] },
+      { "position": [9, 8, 0.5], "join": "corner" }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | What lists show; optional (any object may have one, a path gets one) |
+| `transform` | Places the path: its points are in its own space. Scale stays 1 |
+| `path.points[].position` | Metres in the path's own space |
+| `path.points[].join` | `corner`, or absent for smooth |
+| `path.points[].facing` | Optional: the camera's facing when the point was set, a quaternion in the path's space |
+| `path.closed` | The last point joins the first |
+
+The curve between the points is in [Paths, "The curve"](paths.md#the-curve); EDGEbuilder's `src/paths.ts` draws it. REDnode's reader gets the scene without its paths, as it gets it without world edits.

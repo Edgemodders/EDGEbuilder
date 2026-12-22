@@ -54,7 +54,8 @@ import { isTextureLine, loadFab, type BridgeCall, type FabCore, type FabPrepared
 import { cleanFolderName, fileNameOf, folderIn, readLibraryRoot, refOf, scanShelf, slugOf, suggestedLibraryRoot, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 import { copyOf, duplicate as copySelection, makeGroup, pasteOf, standPoint, ungroup as openGroups, upright, type Clip } from "./arrange";
 import { add, basisFromMatrix, lookOf, mul, qLook, sub, type GameMatrix, type V3 } from "./math";
-import { AnyLook, Features, type PreviewPart, type AssetEntry, type AssetFrom, type AssetInfo, type AssetKind, type BakeRecord, type LibraryBake, type PageMessage, type DropLike, type Place, type PlaceRoot, type SceneObject, type SceneTransform, type Snapshot, type DoorState, type SectorView, type WorldEdit, type WorldKind, type WorldNodeRef, type WorldPicked, type WorldThing } from "./protocol";
+import { toPathSpace } from "./paths";
+import { AnyLook, Features, type PreviewPart, type AssetEntry, type AssetFrom, type AssetInfo, type AssetKind, type BakeRecord, type LibraryBake, type PageMessage, type PathChange, type DropLike, type Place, type PlaceRoot, type SceneObject, type SceneTransform, type Snapshot, type DoorState, type SectorView, type WorldEdit, type WorldKind, type WorldNodeRef, type WorldPicked, type WorldThing } from "./protocol";
 
 /** A base-game entity template that is a bare entity: no components, no appearances. The editor camera is this with a camera component attached. */
 const EmptyEntity = "base\\gameplay\\loot\\containers\\common_suitcases\\appearances\\suitcase_small_placeholder.ent";
@@ -867,8 +868,14 @@ function savePreview(key: string, png: string): void {
   }
 }
 
+/** Kinds with nothing to spawn: a light (no preview yet) and a path (B3e: drawn by the page, never placed). */
+function noPreview(o: SceneObject): boolean {
+  return o.kind === "light" || o.kind === "path";
+}
+
 /** Puts an object's preview in the world and remembers the entity. */
 async function spawnPreview(o: SceneObject): Promise<void> {
+  if (o.kind === "path") return;
   const [x, y, z] = o.transform.position;
   const [i, j, k, r] = o.transform.rotation;
   const position = { x, y, z };
@@ -987,7 +994,7 @@ async function respawn(o: SceneObject): Promise<void> {
  */
 async function spawnAll(objects: SceneObject[], logWord = "Preview of"): Promise<{ shown: number; failed: number }> {
   const out = { shown: 0, failed: 0 };
-  const todo = objects.filter((o) => o.kind !== "light");
+  const todo = objects.filter((o) => !noPreview(o));
   for (const [i, o] of todo.entries()) {
     if (stopAsked) {
       out.failed += todo.length - i;
@@ -1003,7 +1010,7 @@ async function spawnAll(objects: SceneObject[], logWord = "Preview of"): Promise
 
 /** Spawns a preview; the log says why when the game will not. */
 async function trySpawn(o: SceneObject, logWord = "Preview of"): Promise<boolean> {
-  if (o.kind === "light" || state.world !== "ready") return false;
+  if (noPreview(o) || state.world !== "ready") return false;
   try {
     await spawnPreview(o);
     return true;
@@ -2951,6 +2958,65 @@ async function drop(assetPath: string, appearance?: string, at?: { origin: V3; d
   }
 }
 
+// ---- paths (B3e, docs/paths.md) -------------------------------------------------------------------
+// A path is a scene object with points in its own space, drawn by the page and never spawned. The page
+// sends places in the world; the mod keeps them in the path's space, so moving the whole path is a transform.
+
+/** New path: an empty path at the camera, selected, ready for P. One undo step. */
+async function newPath(at?: V3): Promise<void> {
+  if (!scene.file) return say(NoScene, "warn");
+  // No camera known to the page (Edit off): where a drop would go, in front of the camera or V.
+  if (!at) at = state.world === "ready" ? (await dropPlace()).position : [0, 0, 0];
+  const before = scene.state();
+  const o = scene.add("path", undefined, { position: [...at] as V3, rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
+  o.name = `Path ${scene.objects.filter((x) => x.kind === "path").length}`;
+  o.path = { points: [] };
+  scene.save();
+  step(before);
+  await select([o.id]);
+  say(`${o.name} is new and selected. With Edit on, fly the camera to each place and press P for a point there (Shift+P: on the surface under the cursor).`, "ok");
+}
+
+/** One change to a path's points. One undo step. */
+async function changePath(id: string, c: PathChange): Promise<void> {
+  const o = scene.get(id);
+  if (!o || o.kind !== "path") return say("Select a path first: New path on the Scene tab makes one.", "warn");
+  const p = (o.path ??= { points: [] });
+  const before = scene.state();
+  const valid = (i: number) => Number.isInteger(i) && i >= 0 && i < p.points.length;
+  if (c.op === "add" || c.op === "addOnSurface") {
+    let world: V3;
+    let facing = c.op === "add" ? c.facing : undefined;
+    if (c.op === "addOnSurface") {
+      const { hit } = await raycast(c.ray.origin, add(c.ray.origin, mul(c.ray.dir, SurfaceReach)));
+      if (!hit) return say(`No surface under the cursor ${NoSurface}`, "warn");
+      world = hit as V3;
+      facing = undefined;
+    } else world = c.at;
+    const local = toPathSpace(o.transform, world, facing);
+    const at = c.after !== undefined && valid(c.after) ? c.after + 1 : p.points.length;
+    p.points.splice(at, 0, { position: local.position, ...(local.facing ? { facing: local.facing } : {}) });
+  } else if (c.op === "set") {
+    if (!valid(c.index)) return;
+    const local = toPathSpace(o.transform, c.at, c.facing);
+    const was = p.points[c.index];
+    p.points[c.index] = { ...was, position: local.position, ...(local.facing ? { facing: local.facing } : {}) };
+  } else if (c.op === "remove") {
+    if (!valid(c.index)) return;
+    p.points.splice(c.index, 1);
+  } else if (c.op === "join") {
+    if (!valid(c.index)) return;
+    if (c.join === "corner") p.points[c.index].join = "corner";
+    else delete p.points[c.index].join;
+  } else {
+    if (c.closed) p.closed = true;
+    else delete p.closed;
+  }
+  step(before);
+  scene.save();
+  publish();
+}
+
 /** Selects these objects: the game's outline goes on them and off the others. */
 async function select(ids: string[]): Promise<void> {
   ids = ids.filter((id, i) => scene.get(id) && ids.indexOf(id) === i);
@@ -3101,7 +3167,7 @@ const RetryEvery = 5_000;
 
 async function previewsBack(): Promise<void> {
   if (state.world !== "ready") return;
-  const away = scene.objects.filter((o) => !o.entityId && o.kind !== "light");
+  const away = scene.objects.filter((o) => !o.entityId && !noPreview(o));
   if (!away.length) return void (backWhenIn = false);
   // The first OnGameAttached of a game start comes during the load: REDnode can spawn by then, but what
   // it spawns goes again as the load goes on, and it cannot find the entity (0.6.6, game start).
@@ -3141,7 +3207,7 @@ async function goTo(id: string): Promise<void> {
   if (!o) return;
   if (state.world !== "ready") return say(worldBlocker(), "warn");
   const noCamera = state.settings.editorCamera === false ? " The editor camera is off in Settings, so the view stayed where it is." : "";
-  if (!o.entityId && o.kind !== "light") {
+  if (!o.entityId && !noPreview(o)) {
     try {
       await spawnPreview(o);
     } catch (err) {
@@ -3883,6 +3949,12 @@ channel.on<PageMessage>((m) => {
         break;
       case "transform":
         await inTurn("Move", () => setTransforms(m.items, m.merge));
+        break;
+      case "path.new":
+        await inTurn("New path", () => newPath(m.at));
+        break;
+      case "path":
+        await inTurn("Path", () => changePath(m.id, m.change));
         break;
       case "floor":
         await inTurn("Drop to floor", () => dropToFloor(m.ids));

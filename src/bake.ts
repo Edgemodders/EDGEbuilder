@@ -130,7 +130,10 @@ export function checkBake(input: {
     if (numbers.some((n) => !Number.isFinite(n))) say("error", `${o.id} has a position, turn or scale that is not a number.`);
   }
   const people = skipped.filter((s) => s.kind === "npc");
-  const others = skipped.filter((s) => s.kind !== "npc");
+  const paths = skipped.filter((s) => s.kind === "path");
+  const others = skipped.filter((s) => s.kind !== "npc" && s.kind !== "path");
+  // B3e: a path is numbers for other tools (EDGEdirector), nothing the game places.
+  if (paths.length) say("info", `${paths.length === 1 ? "A path is" : `${paths.length} paths are`} not baked: a path is data for other tools, such as EDGEdirector's camera, which read it from the scene file. ${paths.map((s) => s.id).join(", ")}.`);
   // A note, not a warning: it holds after every bake of a scene with people (B3c test, step 11).
   if (people.length) say("info", `${people.length === 1 ? "An NPC is" : `${people.length} NPCs are`} never baked: ${people.length === 1 ? "it shows" : "they show"} only while EDGEbuilder or another package loads the scene. ${people.map((s) => s.id).join(", ")}.`);
   if (others.length) say("warn", `Left out, since a bake cannot make them yet: ${others.map((s) => s.id).join(", ")}.`);

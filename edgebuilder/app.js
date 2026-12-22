@@ -130,6 +130,84 @@ function lookAxes(l) {
   return { fwd: qRotate(q, [0, 1, 0]), right: qRotate(q, [1, 0, 0]), up: qRotate(q, [0, 0, 1]) };
 }
 
+// src/paths.ts
+var Alpha = 0.5;
+var Tiny = 1e-6;
+function segmentsOf(path) {
+  const pts = path.points;
+  const n = pts.length;
+  if (n < 2) return [];
+  const closed2 = !!path.closed && n > 2;
+  const count = closed2 ? n : n - 1;
+  const at = (i) => pts[(i % n + n) % n].position;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % n;
+    const p1 = at(i);
+    const p2 = at(j);
+    const p0 = closed2 || i > 0 ? at(i - 1) : sub(mul(p1, 2), p2);
+    const p3 = closed2 || j < n - 1 ? at(j + 1) : sub(mul(p2, 2), p1);
+    const smooth1 = (pts[i].join ?? "smooth") === "smooth";
+    const smooth2 = (pts[j].join ?? "smooth") === "smooth";
+    const d1 = Math.pow(len(sub(p1, p0)), Alpha);
+    const d2 = Math.pow(len(sub(p2, p1)), Alpha);
+    const d3 = Math.pow(len(sub(p3, p2)), Alpha);
+    let b1 = p1;
+    let b2 = p2;
+    if (d2 > Tiny) {
+      if (smooth1) b1 = d1 > Tiny ? mul(add(add(mul(p2, d1 * d1), mul(p0, -d2 * d2)), mul(p1, 2 * d1 * d1 + 3 * d1 * d2 + d2 * d2)), 1 / (3 * d1 * (d1 + d2))) : add(p1, mul(sub(p2, p1), 1 / 3));
+      if (smooth2) b2 = d3 > Tiny ? mul(add(add(mul(p1, d3 * d3), mul(p3, -d2 * d2)), mul(p2, 2 * d3 * d3 + 3 * d3 * d2 + d2 * d2)), 1 / (3 * d3 * (d3 + d2))) : add(p2, mul(sub(p1, p2), 1 / 3));
+    }
+    out.push({ from: i, to: j, p: [p1, b1, b2, p2] });
+  }
+  return out;
+}
+function bezier(s, u) {
+  const [a, b, c, d] = s.p;
+  const v2 = 1 - u;
+  return add(add(mul(a, v2 * v2 * v2), mul(b, 3 * v2 * v2 * u)), add(mul(c, 3 * v2 * u * u), mul(d, u * u * u)));
+}
+function samplePath(path, perSegment = 32) {
+  const segs = segmentsOf(path);
+  if (!segs.length) return path.points.length ? [{ at: path.points[0].position, along: 0, segment: 0, u: 0 }] : [];
+  const out = [{ at: segs[0].p[0], along: 0, segment: 0, u: 0 }];
+  segs.forEach((s, k) => {
+    const straight = (path.points[s.from].join ?? "smooth") === "corner" && (path.points[s.to].join ?? "smooth") === "corner";
+    const steps = straight ? 1 : perSegment;
+    for (let i = 1; i <= steps; i++) {
+      const u = i / steps;
+      const at = bezier(s, u);
+      const last = out[out.length - 1];
+      out.push({ at, along: last.along + len(sub(at, last.at)), segment: k, u });
+    }
+  });
+  return out;
+}
+function pathLength(path) {
+  const s = samplePath(path);
+  return s.length ? s[s.length - 1].along : 0;
+}
+function pathInWorld(path, t) {
+  const rot = t.rotation;
+  const s = t.scale;
+  return {
+    closed: path.closed,
+    points: path.points.map((p) => ({
+      position: add(t.position, qRotate(rot, [p.position[0] * s[0], p.position[1] * s[1], p.position[2] * s[2]])),
+      ...p.join ? { join: p.join } : {},
+      ...p.facing ? { facing: qNorm(qMul(rot, p.facing)) } : {}
+    }))
+  };
+}
+function toPathSpace(t, world3, facing) {
+  const r = t.rotation;
+  const inv = [-r[0], -r[1], -r[2], r[3]];
+  const local = qRotate(inv, sub(world3, t.position));
+  const s = t.scale;
+  const position = [local[0] / (s[0] || 1), local[1] / (s[1] || 1), local[2] / (s[2] || 1)];
+  return { position, ...facing ? { facing: qNorm(qMul(inv, facing)) } : {} };
+}
+
 // src/arrange.ts
 function groupChain(id, groups) {
   const chain = [];
@@ -207,6 +285,14 @@ function boxOf(objects) {
   let min;
   let max;
   for (const o of objects) {
+    if (o.kind === "path" && o.path?.points.length) {
+      for (const pt of pathInWorld(o.path, o.transform).points) {
+        const p = pt.position;
+        min = min ? [Math.min(min[0], p[0]), Math.min(min[1], p[1]), Math.min(min[2], p[2])] : [...p];
+        max = max ? [Math.max(max[0], p[0]), Math.max(max[1], p[1]), Math.max(max[2], p[2])] : [...p];
+      }
+      continue;
+    }
     const b = o.bounds ?? { min: [-0.5, -0.5, 0], max: [0.5, 0.5, 1] };
     const t = o.transform;
     for (let i = 0; i < 8; i++) {
@@ -299,6 +385,10 @@ async function movePreview(o, position, rotation) {
 }
 
 // src/app/viewport.ts
+var PathColour = "rgba(25,243,255,0.85)";
+var PathPicked = "#fcee0a";
+var PointReach = 10;
+var LineReach = 6;
 var COLORS = { x: "#ff4d5e", y: "#5dffa1", z: "#4d9dff", ring: "#fcee0a" };
 var HOT = "#ffffff";
 var UNIT_BOX = { min: [-0.5, -0.5, 0], max: [0.5, 0.5, 1] };
@@ -576,7 +666,157 @@ var Viewport = class {
     this.objects = objects;
     if (this.drag && selected.join("\n") !== this.selected.join("\n")) this.cancel();
     this.selected = selected;
+    const pp = this.pathPoint;
+    if (pp) {
+      const o = objects.find((x) => x.id === pp.id);
+      if (!o || o.kind !== "path" || selected.length !== 1 || selected[0] !== pp.id || pp.index >= (o.path?.points.length ?? 0)) this.setPathPoint(void 0);
+    }
     this.kick();
+  }
+  // ---- paths (B3e) ----------------------------------------------------------------------------------
+  /** The path point picked in the view: the gizmo then moves it, C and Delete act on it. */
+  pathPoint;
+  setPathPoint(p) {
+    if (p?.id === this.pathPoint?.id && p?.index === this.pathPoint?.index) return;
+    this.pathPoint = p;
+    this.hooks.pathPoint?.(p);
+    this.kick();
+  }
+  /** The one selected object when it is a path. */
+  selectedPath() {
+    if (this.selected.length !== 1) return void 0;
+    const o = this.objects.find((x) => x.id === this.selected[0]);
+    return o?.kind === "path" ? o : void 0;
+  }
+  /** A path in the world as the page shows it now: mid-drag of the whole path, or of one of its points. */
+  pathNow(o) {
+    const d = this.drag;
+    const t = d && !d.point && d.starts.has(o.id) ? this.nowOf(d, o.id) : o.transform;
+    const world3 = pathInWorld(o.path ?? { points: [] }, t);
+    if (d?.point && d.point.id === o.id) {
+      const now = this.nowOf(d, d.ids[0]);
+      const p = world3.points[d.point.index];
+      if (p) world3.points[d.point.index] = { ...p, position: now.position, ...d.point.hadFacing || d.mode === "rotate" ? { facing: now.rotation } : {} };
+    }
+    return world3;
+  }
+  /** P: a point where the camera is (facing as it faces), or with Shift on the surface under the cursor. After the picked point, else at the end. */
+  addPoint(onSurface) {
+    const o = this.selectedPath();
+    const cam = this.cam;
+    if (!o || !cam) return this.hooks.status("Select a path first (New path on the Scene tab), then P adds a point where the camera is.");
+    const after = this.pathPoint?.id === o.id ? this.pathPoint.index : void 0;
+    const next = after !== void 0 ? after + 1 : o.path?.points.length ?? 0;
+    if (onSurface) {
+      const ray = rayFrom(cam, this.mouse[0], this.mouse[1]);
+      this.hooks.path(o.id, { op: "addOnSurface", ray: { origin: ray.o, dir: ray.d }, ...after !== void 0 ? { after } : {} });
+    } else {
+      const facing = qLook(this.look ?? lookOf(cam.fwd));
+      this.hooks.path(o.id, { op: "add", at: [...this.camPos ?? cam.pos], facing, ...after !== void 0 ? { after } : {} });
+    }
+    this.pathPoint = { id: o.id, index: next };
+    this.hooks.pathPoint?.(this.pathPoint);
+  }
+  /** C, or the panel's button: the picked point smooth or a corner. */
+  toggleJoin() {
+    const pp = this.pathPoint;
+    const o = pp && this.objects.find((x) => x.id === pp.id);
+    const p = o?.path?.points[pp.index];
+    if (!pp || !p) return;
+    this.hooks.path(pp.id, { op: "join", index: pp.index, join: (p.join ?? "smooth") === "corner" ? "smooth" : "corner" });
+  }
+  /** Delete with a point picked, or the panel's button: that point goes; the one before it is picked. */
+  deletePoint() {
+    const pp = this.pathPoint;
+    if (!pp) return;
+    this.hooks.path(pp.id, { op: "remove", index: pp.index });
+    this.setPathPoint(pp.index > 0 ? { id: pp.id, index: pp.index - 1 } : void 0);
+  }
+  /** The path point, or path line, under a place on the page: the nearest point within reach first. */
+  pathUnder(p) {
+    const cam = this.cam;
+    if (!cam) return void 0;
+    let best;
+    for (const o of this.objects) {
+      if (o.kind !== "path" || !o.path?.points.length) continue;
+      const world3 = this.pathNow(o);
+      world3.points.forEach((pt, i) => {
+        const s = project(cam, pt.position);
+        if (!s) return;
+        const gap = Math.hypot(s[0] - p[0], s[1] - p[1]);
+        if (gap <= PointReach && (!best || best.index === void 0 || gap < best.gap)) best = { id: o.id, index: i, gap };
+      });
+      if (best?.index !== void 0) continue;
+      const samples = samplePath(world3, 24);
+      for (let i = 1; i < samples.length; i++) {
+        const a = project(cam, samples[i - 1].at);
+        const b = project(cam, samples[i].at);
+        if (!a || !b) continue;
+        const gap = distToSegment(p, a, b);
+        if (gap <= LineReach && (!best || best.index === void 0 && gap < best.gap)) best = { id: o.id, gap };
+      }
+    }
+    return best ? { id: best.id, ...best.index !== void 0 ? { index: best.index } : {} } : void 0;
+  }
+  /** Every path: its line, its points (corners as diamonds), a tick for each point's facing; the selected one bright. */
+  drawPaths() {
+    const cam = this.cam;
+    const ctx = this.ctx;
+    for (const o of this.objects) {
+      if (o.kind !== "path" || !o.path) continue;
+      const picked2 = this.selected.includes(o.id);
+      const world3 = this.pathNow(o);
+      const samples = samplePath(world3, 24);
+      ctx.strokeStyle = picked2 ? PathPicked : PathColour;
+      ctx.lineWidth = picked2 ? 3 : 2;
+      ctx.beginPath();
+      let pen = false;
+      for (const s of samples) {
+        const q = project(cam, s.at);
+        if (!q) {
+          pen = false;
+          continue;
+        }
+        if (pen) ctx.lineTo(q[0], q[1]);
+        else ctx.moveTo(q[0], q[1]);
+        pen = true;
+      }
+      ctx.stroke();
+      world3.points.forEach((pt, i) => {
+        const q = project(cam, pt.position);
+        if (!q) return;
+        const hot = this.pathPoint?.id === o.id && this.pathPoint.index === i;
+        if (pt.facing) {
+          const tip = project(cam, add(pt.position, mul(qRotate(pt.facing, [0, 1, 0]), 0.8)));
+          if (tip) {
+            ctx.strokeStyle = hot ? HOT : ctx.strokeStyle;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(q[0], q[1]);
+            ctx.lineTo(tip[0], tip[1]);
+            ctx.stroke();
+          }
+        }
+        const r = hot ? 7 : 5;
+        ctx.fillStyle = hot ? HOT : picked2 ? PathPicked : PathColour;
+        ctx.beginPath();
+        if (pt.join === "corner") {
+          ctx.moveTo(q[0], q[1] - r);
+          ctx.lineTo(q[0] + r, q[1]);
+          ctx.lineTo(q[0], q[1] + r);
+          ctx.lineTo(q[0] - r, q[1]);
+          ctx.closePath();
+        } else ctx.arc(q[0], q[1], r, 0, Math.PI * 2);
+        ctx.fill();
+        if (i === 0) {
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(q[0], q[1], r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+    }
   }
   /** Edit is on and the camera is known: a drag can start. */
   get canDrag() {
@@ -600,9 +840,12 @@ var Viewport = class {
   nowOf(d, id) {
     return applyChange(d.starts.get(id), d.change, d.pivot);
   }
-  /** Where the gizmo sits: the middle of the selected previews. */
+  /** Where the gizmo sits: the picked path point, else the middle of the selected previews and paths. */
   gizmoAt() {
-    const shown = this.chosen().filter((o) => o.entityId);
+    const pp = this.pathPoint;
+    const path = pp && this.objects.find((o) => o.id === pp.id);
+    if (pp && path) return this.pathNow(path).points[pp.index]?.position;
+    const shown = this.chosen().filter((o) => o.entityId || o.kind === "path");
     return shown.length ? centreOf(shown.map((o) => o.transform)) : void 0;
   }
   // ---- the camera ----------------------------------------------------------------------------
@@ -749,6 +992,7 @@ var Viewport = class {
       return;
     }
     for (const o of chosen) if (o.entityId) this.drawBox(o);
+    this.drawPaths();
     if (this.placing) this.drawPlacing();
     if (at) {
       const { origin, size, tips } = this.handleEnds(at);
@@ -808,7 +1052,9 @@ var Viewport = class {
     else if (this.edit) {
       const camHelp = this.camEntity ? "Right mouse: look, fly with W A S D Q E (Shift faster).  Middle: orbit, Shift pan.  Wheel: closer.  F: frame." : "";
       const n = chosen.length;
-      const help = this.placing ? `Drop at click: click where ${this.outline?.name ?? "it"} should go.  Esc or tap the right button: cancel.` : this.box ? "Release to select what is inside.  Ctrl: add to the selection." : n ? `${n > 1 ? `${n} selected. ` : ""}Drag an arrow to move, the ring to turn. G move, R turn, S scale, Ctrl+E floor, Delete. Ctrl+D duplicate, Ctrl+C copy, Ctrl+X cut, Ctrl+V paste at the cursor, Ctrl+G group, Ctrl+Z undo.` : "Click an object to select it (Alt: one out of its group, Ctrl: add). Shift+drag: select in a box.";
+      const path = this.selectedPath();
+      const pathHelp = path ? this.pathPoint ? `Point ${this.pathPoint.index + 1} of ${path.name ?? path.id}: G move, R turn its facing, C smooth or corner, Delete. P: a new point after it, where the camera is (Shift+P: on the surface).` : `${path.name ?? path.id}: P adds a point where the camera is (Shift+P: on the surface under the cursor). Click a point to pick it; G and R move and turn the whole path.` : void 0;
+      const help = this.placing ? `Drop at click: click where ${this.outline?.name ?? "it"} should go.  Esc or tap the right button: cancel.` : this.box ? "Release to select what is inside.  Ctrl: add to the selection." : pathHelp ? pathHelp : n ? `${n > 1 ? `${n} selected. ` : ""}Drag an arrow to move, the ring to turn. G move, R turn, S scale, Ctrl+E floor, Delete. Ctrl+D duplicate, Ctrl+C copy, Ctrl+X cut, Ctrl+V paste at the cursor, Ctrl+G group, Ctrl+Z undo.` : "Click an object to select it (Alt: one out of its group, Ctrl: add). Shift+drag: select in a box.";
       this.label(help, camHelp);
     }
     if (this.busyWith) this.banner(`EDGEbuilder is busy: ${busyText(this.busyWith)}. What you do now waits its turn.`);
@@ -1279,6 +1525,11 @@ var Viewport = class {
     const [l, r] = [Math.min(b.x0, b.x1), Math.max(b.x0, b.x1)];
     const [t, d] = [Math.min(b.y0, b.y1), Math.max(b.y0, b.y1)];
     const inside = this.objects.filter((o) => {
+      if (o.kind === "path") {
+        const first = this.pathNow(o).points[0];
+        const p2 = first && project(cam, first.position);
+        return !!p2 && p2[0] >= l && p2[0] <= r && p2[1] >= t && p2[1] <= d;
+      }
       if (!o.entityId) return false;
       const bb = o.bounds ? { min: o.bounds.min, max: o.bounds.max } : UNIT_BOX;
       const middle = add(o.transform.position, qRotate(o.transform.rotation, mul(add(bb.min, bb.max).map((v2, i) => v2 * o.transform.scale[i]), 0.5)));
@@ -1293,6 +1544,14 @@ var Viewport = class {
   /** Selects the nearest object under the cursor, or nothing. */
   pick(p, e) {
     const cam = this.cam;
+    const onPath = this.pathUnder(p);
+    if (onPath) {
+      const mods2 = held(e);
+      this.hooks.pick(onPath.id, { toggle: mods2.ctrl, single: mods2.alt || onPath.index !== void 0 });
+      this.setPathPoint(onPath.index !== void 0 && !mods2.ctrl ? { id: onPath.id, index: onPath.index } : void 0);
+      return;
+    }
+    this.setPathPoint(void 0);
     const ray = rayFrom(cam, p[0], p[1]);
     let best;
     let bestT = Infinity;
@@ -1314,7 +1573,19 @@ var Viewport = class {
    * turned and scaled around their middle. `copy`: a duplicate's move.
    */
   begin(mode, modal, axis, ring = false, copy = false) {
-    const shown = this.objects.filter((o) => this.selected.includes(o.id) && o.entityId);
+    const pp = this.pathPoint;
+    const path = pp && !copy ? this.objects.find((o) => o.id === pp.id) : void 0;
+    if (pp && path) {
+      if (mode === "scale") return this.hooks.status("A point has no size: G moves it, R turns its facing.");
+      const pt = this.pathNow(path).points[pp.index];
+      if (!pt) return;
+      const key = `${pp.id}#${pp.index}`;
+      const start = { position: [...pt.position], rotation: [...pt.facing ?? [0, 0, 0, 1]], scale: [1, 1, 1] };
+      this.drag = { ids: [key], starts: /* @__PURE__ */ new Map([[key, start]]), mode, axis, ring, pivot: [...pt.position], change: {}, copy: false, x0: this.mouse[0], y0: this.mouse[1], typed: "", modal, moves: 0, started: performance.now(), point: { id: pp.id, index: pp.index, hadFacing: !!pt.facing } };
+      this.anchor();
+      return;
+    }
+    const shown = this.objects.filter((o) => this.selected.includes(o.id) && (o.entityId || o.kind === "path"));
     if (!shown.length) return;
     if (mode === "scale" && shown.some((o) => o.kind !== "mesh")) {
       this.hooks.status(shown.length === 1 ? "Only meshes scale; an entity keeps the size its template gives it." : "Only meshes scale, and the selection has an entity: an entity keeps the size its template gives it.");
@@ -1427,6 +1698,18 @@ var Viewport = class {
     this.drag = void 0;
     this.hover = void 0;
     this.pending = false;
+    if (d.point) {
+      const now = this.nowOf(d, d.ids[0]);
+      const keepFacing = d.point.hadFacing || d.mode === "rotate";
+      const path = this.objects.find((o) => o.id === d.point.id);
+      const pt = path?.path?.points[d.point.index];
+      if (path && pt) {
+        const local = toPathSpace(path.transform, now.position, keepFacing ? now.rotation : void 0);
+        path.path.points[d.point.index] = { ...pt, position: local.position, ...local.facing ? { facing: local.facing } : {} };
+      }
+      this.hooks.path(d.point.id, { op: "set", index: d.point.index, at: now.position, ...keepFacing ? { facing: now.rotation } : {} });
+      return;
+    }
     const secs = (performance.now() - d.started) / 1e3;
     if (d.moves > 0) this.hooks.log(`Drag (${d.mode}${d.axis ? ` ${d.axis}` : ""}, ${d.ids.length} object${d.ids.length === 1 ? "" : "s"}): ${d.moves} moves in ${secs.toFixed(1)} s, ${(d.moves / Math.max(secs, 1e-3)).toFixed(0)} a second`);
     const items = d.ids.map((id) => ({ id, transform: this.nowOf(d, id) }));
@@ -1485,6 +1768,11 @@ var Viewport = class {
       return;
     }
     if (!this.selected.length || !this.cam) return;
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && this.selectedPath()) {
+      if (key === "p") return this.addPoint(e.shiftKey);
+      if (key === "c" && this.pathPoint) return this.toggleJoin();
+      if (key === "delete" && this.pathPoint) return this.deletePoint();
+    }
     if (key === "e" && e.ctrlKey) {
       e.preventDefault();
       this.hooks.floor(this.selected);
@@ -2006,8 +2294,8 @@ function sceneRows(s) {
     }
     for (const o of objects.filter((x) => (x.group ?? null) === parent)) {
       const eye = o.resource || o.record ? `<button class="icon" data-act="eye" data-id="${esc(o.id)}" aria-pressed="${objectPreview && objectLike?.id === o.id}" title="Its card to the left of the window: the model in 3D, its size, looks and Drop a copy">${EyeIcon}</button>` : "";
-      const end = confirming === o.id ? `<span slot="end" class="confirm">Delete?<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${o.entityId ? o.kind : "not in world"}${eye}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
-      rows.push(`<rn-item value="o:${esc(o.id)}"${s.selected.includes(o.id) ? " selected" : ""}${pad(depth)}>${esc(o.id)}${end}</rn-item>`);
+      const end = confirming === o.id ? `<span slot="end" class="confirm">Delete?<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${o.kind === "path" ? `path, ${o.path?.points.length ?? 0} points` : o.entityId ? o.kind : "not in world"}${eye}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
+      rows.push(`<rn-item value="o:${esc(o.id)}"${s.selected.includes(o.id) ? " selected" : ""}${pad(depth)}>${esc(o.name ?? o.id)}${end}</rn-item>`);
     }
   };
   walk(null, 0);
@@ -2031,10 +2319,28 @@ function renderSolid(sel, s) {
   if (cannot) lines.push(meshes.length === 1 ? "No collision data, so this mesh can't be solid." : cannot === 1 ? "1 of these has no collision data, so it can't be solid." : `${cannot} of these have no collision data, so they can't be solid.`);
   $2("solidNote").textContent = lines.join(" ");
 }
+var pickedPoint;
+function renderPath(sel) {
+  const o = sel.length === 1 && sel[0].kind === "path" ? sel[0] : void 0;
+  $2("pathRow").hidden = !o;
+  if (!o) return;
+  const pts = o.path?.points ?? [];
+  $2("pathClosed").checked = !!o.path?.closed;
+  const k = pickedPoint?.id === o.id && pickedPoint.index < pts.length ? pickedPoint.index : void 0;
+  const join = k !== void 0 ? pts[k].join ?? "smooth" : void 0;
+  $2("pathJoin").textContent = join === "corner" ? "Make smooth" : "Make a corner";
+  $2("pathJoin").toggleAttribute("disabled", k === void 0);
+  $2("pathDeletePoint").toggleAttribute("disabled", k === void 0);
+  const metres = o.path ? pathLength(pathInWorld(o.path, o.transform)) : 0;
+  const head = `${pts.length} point${pts.length === 1 ? "" : "s"}${pts.length > 1 ? `, ${metres.toFixed(1)} m long` : ""}.`;
+  const picked2 = k !== void 0 ? ` Point ${k + 1} picked (${join}): G moves it, R turns its facing, C makes it ${join === "corner" ? "smooth" : "a corner"}.` : pts.length ? " Click a point in the view to pick it; the line picks the whole path." : "";
+  const add2 = ` With Edit on, P adds a point where the camera is${k !== void 0 ? `, after point ${k + 1}` : ""}; Shift+P on the surface under the cursor.`;
+  $2("pathNote").textContent = head + picked2 + add2;
+}
 var seenShown = "";
 function renderSeenFrom(sel) {
   const f = $2("seenFrom");
-  f.hidden = !sel.length || sel.every((o) => o.kind === "npc");
+  f.hidden = !sel.length || sel.every((o) => o.kind === "npc" || o.kind === "path");
   if (f.hidden) return;
   const own = new Set(sel.map((o) => o.streaming?.primary ?? null));
   const one = own.size === 1 ? [...own][0] : void 0;
@@ -2058,6 +2364,7 @@ function applySeenFrom() {
 function renderSelected(sel, s) {
   renderSolid(sel, s);
   renderSeenFrom(sel);
+  renderPath(sel);
   const focused = document.activeElement?.id;
   const units = selectionUnits(s.selected, s.scene.objects, s.scene.groups);
   const oneGroup = units.groups.length === 1 && !units.objects.length ? s.scene.groups.find((g) => g.id === units.groups[0]) : void 0;
@@ -2095,6 +2402,13 @@ ${sel.length - shown} not in the world` : ""}`;
     return;
   }
   const [x, y, z] = o.transform.position;
+  if (o.kind === "path") {
+    $2("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.name ?? o.id}
+path ${o.id}${o.path?.closed ? ", closed" : ""}
+starts at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}
+drawn over the game, not baked`;
+    return;
+  }
   $2("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.id}
 ${o.resource ?? o.record ?? o.kind}
 ${o.appearance ? `appearance ${o.appearance}
@@ -4506,6 +4820,13 @@ function status(text2) {
 }
 var showSceneTab = () => document.getElementById("mainTabs").select?.(1);
 var viewport = new Viewport($2("view"), {
+  path(id, change) {
+    post({ type: "path", id, change });
+  },
+  pathPoint(p) {
+    pickedPoint = p;
+    if (state) renderPath(state.scene.objects.filter((o) => state.selected.includes(o.id)));
+  },
   pick(id, opts, ray) {
     if (!state) return;
     const ids = pickSelection(id, state.selected, state.scene.objects, state.scene.groups, opts);
@@ -4619,6 +4940,17 @@ $2("solid").addEventListener("change", (e) => {
   const ids = state.scene.objects.filter((o) => o.kind === "mesh" && state.selected.includes(o.id)).map((o) => o.id);
   post({ type: "solid", ids, on: !!e.detail.checked });
 });
+$2("newPath").addEventListener("click", () => post({ type: "path.new", at: viewport.cameraAt() }));
+var onePath = () => {
+  const o = state?.scene.objects.find((x) => state.selected.length === 1 && x.id === state.selected[0]);
+  return o?.kind === "path" ? o : void 0;
+};
+$2("pathClosed").addEventListener("change", (e) => {
+  const o = onePath();
+  if (o) post({ type: "path", id: o.id, change: { op: "closed", closed: !!e.detail.checked } });
+});
+$2("pathJoin").addEventListener("click", () => viewport.toggleJoin());
+$2("pathDeletePoint").addEventListener("click", () => viewport.deletePoint());
 $2("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
 $2("clear").addEventListener("click", () => post({ type: "clear" }));
 $2("buildIndex").addEventListener("click", () => post({ type: "index.build" }));

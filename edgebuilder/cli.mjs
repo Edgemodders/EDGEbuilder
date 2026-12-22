@@ -13,10 +13,33 @@ import * as path from "node:path";
 var add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 var mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function qMul(a, b) {
+  const [ax, ay, az, aw] = a;
+  const [bx, by, bz, bw] = b;
+  return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz];
+}
+function qNorm(q) {
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
 function qRotate(q, v) {
   const u = [q[0], q[1], q[2]];
   const t = mul(cross(u, v), 2);
   return add(add(v, mul(t, q[3])), cross(u, t));
+}
+
+// src/paths.ts
+function pathInWorld(path4, t) {
+  const rot = t.rotation;
+  const s = t.scale;
+  return {
+    closed: path4.closed,
+    points: path4.points.map((p) => ({
+      position: add(t.position, qRotate(rot, [p.position[0] * s[0], p.position[1] * s[1], p.position[2] * s[2]])),
+      ...p.join ? { join: p.join } : {},
+      ...p.facing ? { facing: qNorm(qMul(rot, p.facing)) } : {}
+    }))
+  };
 }
 
 // src/arrange.ts
@@ -24,6 +47,14 @@ function boxOf(objects) {
   let min;
   let max;
   for (const o of objects) {
+    if (o.kind === "path" && o.path?.points.length) {
+      for (const pt of pathInWorld(o.path, o.transform).points) {
+        const p = pt.position;
+        min = min ? [Math.min(min[0], p[0]), Math.min(min[1], p[1]), Math.min(min[2], p[2])] : [...p];
+        max = max ? [Math.max(max[0], p[0]), Math.max(max[1], p[1]), Math.max(max[2], p[2])] : [...p];
+      }
+      continue;
+    }
     const b = o.bounds ?? { min: [-0.5, -0.5, 0], max: [0.5, 0.5, 1] };
     const t = o.transform;
     for (let i = 0; i < 8; i++) {
@@ -297,7 +328,27 @@ function isGameFolder(dir) {
 var Site = "https://edgemodders.github.io/EDGEbuilder/schema";
 var vec = (n, what) => ({ type: "array", items: { type: "number" }, minItems: n, maxItems: n, description: what });
 function sceneSchema(format) {
-  const kinds = format === 1 ? ["mesh", "entity", "light"] : ["mesh", "entity", "light", "npc"];
+  const kinds = format === 1 ? ["mesh", "entity", "light"] : format === 2 ? ["mesh", "entity", "light", "npc"] : ["mesh", "entity", "light", "npc", "path"];
+  const pathData = {
+    type: "object",
+    required: ["points"],
+    properties: {
+      closed: { type: "boolean", description: "The last point joins the first." },
+      points: {
+        type: "array",
+        items: {
+          type: "object",
+          required: ["position"],
+          properties: {
+            position: vec(3, "Metres in the path's own space: the object's transform places it"),
+            join: { enum: ["smooth", "corner"], description: "How the curve meets this point. Absent means smooth." },
+            facing: vec(4, "Optional: the camera's facing when the point was set, a quaternion in the path's space")
+          }
+        }
+      }
+    },
+    description: "The path kind's points (B3e). Read with the curve rule in docs/paths.md."
+  };
   const object = {
     type: "object",
     required: ["id", "kind", "transform"],
@@ -330,12 +381,14 @@ function sceneSchema(format) {
         description: "The resource's local bounding box. With it, a bake does not need the file on the PC that bakes."
       },
       group: { type: "string" },
+      ...format === 3 ? { name: { type: "string", description: "A name the modder gives, shown in lists (a path's)." }, path: pathData } : {},
       props: { type: "object", description: "The kind's own fields." },
       meta: { description: "The writer's own. Kept untouched, copied to a duplicate, never read, never baked." }
     },
     allOf: [
       { if: { properties: { kind: { enum: ["mesh", "entity"] } } }, then: { required: ["resource"] } },
-      ...format >= 2 ? [{ if: { properties: { kind: { const: "npc" } } }, then: { oneOf: [{ required: ["record"] }, { required: ["resource"] }] } }] : []
+      ...format >= 2 ? [{ if: { properties: { kind: { const: "npc" } } }, then: { oneOf: [{ required: ["record"] }, { required: ["resource"] }] } }] : [],
+      ...format === 3 ? [{ if: { properties: { kind: { const: "path" } } }, then: { required: ["path"] } }] : []
     ]
   };
   const nodeRef = {
@@ -525,12 +578,13 @@ function checkSceneData(data) {
     if (Math.abs(length - 1) > 0.01) warnings.add("rotation-length", "The rotation is not a unit quaternion (its length is not 1): the object may bake skewed or scaled.", { id: o.id });
     if (o.solid && o.kind !== "mesh") warnings.add("solid-not-mesh", `solid is for a mesh: a ${o.kind}'s collision comes from what it is made of.`, { id: o.id });
     if (o.kind === "npc") dropped.push({ id: o.id, kind: "npc", why: "A bake cannot place people: they show only while EDGEbuilder or another package loads the scene." });
+    if (o.kind === "path") dropped.push({ id: o.id, kind: "path", why: "A path is data for other tools (EDGEdirector), read from the scene file: nothing the game places." });
   }
   const edits = readableEdits(d.worldEdits);
   const { unnamed } = bakeRemovals(edits);
   for (const e of edits) if (e.action === "door") dropped.push({ id: e.id, kind: "door state", why: "A bake cannot set a door's state: EDGEbuilder keeps it in the running game." });
   for (const e of unnamed) dropped.push({ id: e.id, kind: "removal", why: "Its sector has no name, so the bake cannot find the entry." });
-  const baked = objects.filter((o) => o.kind !== "npc").length + edits.filter((e) => e.action === "remove").length - unnamed.length;
+  const baked = objects.filter((o) => o.kind !== "npc" && o.kind !== "path").length + edits.filter((e) => e.action === "remove").length - unnamed.length;
   if (!baked) errors.add("nothing-to-bake", "The scene has nothing a bake can write.");
   return done();
 }
@@ -571,7 +625,7 @@ function findOverlaps(objects, boundsOf, share) {
   const Thin = 0.01;
   const boxes = [];
   for (const o of objects) {
-    if (o.kind === "light" || o.kind === "npc") continue;
+    if (o.kind === "light" || o.kind === "npc" || o.kind === "path") continue;
     const bounds = boundsOf(o);
     if (!bounds) continue;
     const box = boxOf([{ ...o, bounds }]);

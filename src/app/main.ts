@@ -11,6 +11,7 @@ import { Viewport, busyText, fieldFocused, type WorldTip } from "./viewport";
 import { ToolDrawer } from "./tools";
 import { doorStateText } from "../worldedits";
 import { exploreSegments } from "../explore";
+import { pathInWorld, pathLength } from "../paths";
 import helpHtml from "./help.md";
 import { setupWiki } from "./wiki";
 
@@ -297,8 +298,8 @@ function sceneRows(s: Snapshot): string {
       const end =
         confirming === o.id
           ? `<span slot="end" class="confirm">Delete?<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>`
-          : `<span slot="end">${o.entityId ? o.kind : "not in world"}${eye}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
-      rows.push(`<rn-item value="o:${esc(o.id)}"${s.selected.includes(o.id) ? " selected" : ""}${pad(depth)}>${esc(o.id)}${end}</rn-item>`);
+          : `<span slot="end">${o.kind === "path" ? `path, ${o.path?.points.length ?? 0} points` : o.entityId ? o.kind : "not in world"}${eye}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
+      rows.push(`<rn-item value="o:${esc(o.id)}"${s.selected.includes(o.id) ? " selected" : ""}${pad(depth)}>${esc(o.name ?? o.id)}${end}</rn-item>`);
     }
   };
   walk(null, 0);
@@ -328,14 +329,36 @@ function renderSolid(sel: SceneObject[], s: Snapshot): void {
   $("solidNote").textContent = lines.join(" ");
 }
 
+/** B3e: the path point picked in the view (the viewport tells), for the panel's buttons. */
+let pickedPoint: { id: string; index: number } | undefined;
+
+/** B3e: a path's part of Selected Object: Closed, the picked point's join and Delete point, and a line about it. */
+function renderPath(sel: SceneObject[]): void {
+  const o = sel.length === 1 && sel[0].kind === "path" ? sel[0] : undefined;
+  $("pathRow").hidden = !o;
+  if (!o) return;
+  const pts = o.path?.points ?? [];
+  ($("pathClosed") as HTMLElement & { checked: boolean }).checked = !!o.path?.closed;
+  const k = pickedPoint?.id === o.id && pickedPoint.index < pts.length ? pickedPoint.index : undefined;
+  const join = k !== undefined ? (pts[k].join ?? "smooth") : undefined;
+  $("pathJoin").textContent = join === "corner" ? "Make smooth" : "Make a corner";
+  $("pathJoin").toggleAttribute("disabled", k === undefined);
+  $("pathDeletePoint").toggleAttribute("disabled", k === undefined);
+  const metres = o.path ? pathLength(pathInWorld(o.path, o.transform)) : 0;
+  const head = `${pts.length} point${pts.length === 1 ? "" : "s"}${pts.length > 1 ? `, ${metres.toFixed(1)} m long` : ""}.`;
+  const picked = k !== undefined ? ` Point ${k + 1} picked (${join}): G moves it, R turns its facing, C makes it ${join === "corner" ? "smooth" : "a corner"}.` : pts.length ? " Click a point in the view to pick it; the line picks the whole path." : "";
+  const add = ` With Edit on, P adds a point where the camera is${k !== undefined ? `, after point ${k + 1}` : ""}; Shift+P on the surface under the cursor.`;
+  $("pathNote").textContent = head + picked + add;
+}
+
 /** What the Seen from field showed last, so Apply sends it only when it was changed. */
 let seenShown = "";
 
 /** Seen from: the objects' own distance when they share one; empty, with the distance by size as its hint, when they have none. */
 function renderSeenFrom(sel: SceneObject[]): void {
   const f = $<Field>("seenFrom");
-  // A person is not baked (B3c), so how far off it is seen once baked does not apply.
-  f.hidden = !sel.length || sel.every((o) => o.kind === "npc");
+  // A person is not baked (B3c), nor a path (B3e), so how far off it is seen once baked does not apply.
+  f.hidden = !sel.length || sel.every((o) => o.kind === "npc" || o.kind === "path");
   if (f.hidden) return;
   const own = new Set(sel.map((o) => o.streaming?.primary ?? null));
   const one = own.size === 1 ? [...own][0] : undefined;
@@ -362,6 +385,7 @@ function applySeenFrom(): void {
 function renderSelected(sel: SceneObject[], s: Snapshot): void {
   renderSolid(sel, s);
   renderSeenFrom(sel);
+  renderPath(sel);
   const focused = document.activeElement?.id;
   const units = selectionUnits(s.selected, s.scene.objects, s.scene.groups);
   const oneGroup = units.groups.length === 1 && !units.objects.length ? s.scene.groups.find((g) => g.id === units.groups[0]) : undefined;
@@ -398,6 +422,10 @@ function renderSelected(sel: SceneObject[], s: Snapshot): void {
     return;
   }
   const [x, y, z] = o.transform.position;
+  if (o.kind === "path") {
+    $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.name ?? o.id}\npath ${o.id}${o.path?.closed ? ", closed" : ""}\nstarts at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}\ndrawn over the game, not baked`;
+    return;
+  }
   $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.id}\n${o.resource ?? o.record ?? o.kind}\n${o.appearance ? `appearance ${o.appearance}\n` : ""}at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}${o.entityId ? `\nentity ${o.entityId}` : "\nnot in the world"}`;
 }
 
@@ -3313,6 +3341,13 @@ function status(text: string): void {
 
 const showSceneTab = () => (document.getElementById("mainTabs") as HTMLElement & { select?(i: number): void }).select?.(1);
 const viewport = new Viewport($<HTMLCanvasElement>("view"), {
+  path(id, change) {
+    post({ type: "path", id, change });
+  },
+  pathPoint(p) {
+    pickedPoint = p;
+    if (state) renderPath(state.scene.objects.filter((o) => state!.selected.includes(o.id)));
+  },
   pick(id, opts, ray) {
     if (!state) return;
     const ids = pickSelection(id, state.selected, state.scene.objects, state.scene.groups, opts);
@@ -3443,6 +3478,18 @@ $("solid").addEventListener("change", (e) => {
   const ids = state.scene.objects.filter((o) => o.kind === "mesh" && state!.selected.includes(o.id)).map((o) => o.id);
   post({ type: "solid", ids, on: !!(e as CustomEvent<{ checked: boolean }>).detail.checked });
 });
+// B3e Paths: New path at the camera, Closed, and the picked point's join and Delete point.
+$("newPath").addEventListener("click", () => post({ type: "path.new", at: viewport.cameraAt() }));
+const onePath = () => {
+  const o = state?.scene.objects.find((x) => state!.selected.length === 1 && x.id === state!.selected[0]);
+  return o?.kind === "path" ? o : undefined;
+};
+$("pathClosed").addEventListener("change", (e) => {
+  const o = onePath();
+  if (o) post({ type: "path", id: o.id, change: { op: "closed", closed: !!(e as CustomEvent<{ checked: boolean }>).detail.checked } });
+});
+$("pathJoin").addEventListener("click", () => viewport.toggleJoin());
+$("pathDeletePoint").addEventListener("click", () => viewport.deletePoint());
 $("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
 $("clear").addEventListener("click", () => post({ type: "clear" }));
 $("buildIndex").addEventListener("click", () => post({ type: "index.build" }));

@@ -772,6 +772,45 @@ function lookOf(fwd) {
   return { yaw: Math.atan2(-f[0], f[1]) * 180 / Math.PI, pitch: Math.asin(Math.max(-1, Math.min(1, f[2]))) * 180 / Math.PI };
 }
 
+// src/paths.ts
+function pathInWorld(path13, t) {
+  const rot = t.rotation;
+  const s = t.scale;
+  return {
+    closed: path13.closed,
+    points: path13.points.map((p) => ({
+      position: add(t.position, qRotate(rot, [p.position[0] * s[0], p.position[1] * s[1], p.position[2] * s[2]])),
+      ...p.join ? { join: p.join } : {},
+      ...p.facing ? { facing: qNorm(qMul(rot, p.facing)) } : {}
+    }))
+  };
+}
+function toPathSpace(t, world3, facing) {
+  const r = t.rotation;
+  const inv = [-r[0], -r[1], -r[2], r[3]];
+  const local = qRotate(inv, sub(world3, t.position));
+  const s = t.scale;
+  const position = [local[0] / (s[0] || 1), local[1] / (s[1] || 1), local[2] / (s[2] || 1)];
+  return { position, ...facing ? { facing: qNorm(qMul(inv, facing)) } : {} };
+}
+function readPath(data) {
+  if (!data || typeof data !== "object") return void 0;
+  const d = data;
+  if (!Array.isArray(d.points)) return void 0;
+  const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v2) => typeof v2 === "number" && Number.isFinite(v2));
+  const points = [];
+  for (const p of d.points) {
+    const q = p;
+    if (!q || !nums(q.position, 3)) continue;
+    points.push({
+      position: [...q.position],
+      ...q.join === "corner" || q.join === "smooth" ? { join: q.join } : {},
+      ...nums(q.facing, 4) ? { facing: [...q.facing] } : {}
+    });
+  }
+  return { ...d.closed === true ? { closed: true } : {}, points };
+}
+
 // src/arrange.ts
 function groupChain(id, groups) {
   const chain = [];
@@ -936,6 +975,14 @@ function boxOf(objects) {
   let min;
   let max;
   for (const o of objects) {
+    if (o.kind === "path" && o.path?.points.length) {
+      for (const pt of pathInWorld(o.path, o.transform).points) {
+        const p = pt.position;
+        min = min ? [Math.min(min[0], p[0]), Math.min(min[1], p[1]), Math.min(min[2], p[2])] : [...p];
+        max = max ? [Math.max(max[0], p[0]), Math.max(max[1], p[1]), Math.max(max[2], p[2])] : [...p];
+      }
+      continue;
+    }
     const b = o.bounds ?? { min: [-0.5, -0.5, 0], max: [0.5, 0.5, 1] };
     const t = o.transform;
     for (let i = 0; i < 8; i++) {
@@ -1318,7 +1365,9 @@ function checkBake(input) {
     if (numbers.some((n) => !Number.isFinite(n))) say2("error", `${o.id} has a position, turn or scale that is not a number.`);
   }
   const people = skipped.filter((s) => s.kind === "npc");
-  const others = skipped.filter((s) => s.kind !== "npc");
+  const paths = skipped.filter((s) => s.kind === "path");
+  const others = skipped.filter((s) => s.kind !== "npc" && s.kind !== "path");
+  if (paths.length) say2("info", `${paths.length === 1 ? "A path is" : `${paths.length} paths are`} not baked: a path is data for other tools, such as EDGEdirector's camera, which read it from the scene file. ${paths.map((s) => s.id).join(", ")}.`);
   if (people.length) say2("info", `${people.length === 1 ? "An NPC is" : `${people.length} NPCs are`} never baked: ${people.length === 1 ? "it shows" : "they show"} only while EDGEbuilder or another package loads the scene. ${people.map((s) => s.id).join(", ")}.`);
   if (others.length) say2("warn", `Left out, since a bake cannot make them yet: ${others.map((s) => s.id).join(", ")}.`);
   if (input.sameNameFrom) say2("warn", `This project has a bake with this name, from ${input.sameNameFrom}. Baking replaces it. A different name keeps both.`);
@@ -1569,7 +1618,12 @@ function readSceneFile(file) {
 }
 function forReader(data) {
   const { worldEdits: _edits, ...rest } = data;
-  return { ...rest, format: rest.objects.some((o) => o.kind === "npc") ? 2 : 1 };
+  const objects = rest.objects.filter((o) => o.kind !== "path");
+  return { ...rest, objects, format: objects.some((o) => o.kind === "npc") ? 2 : 1 };
+}
+function formatOf(objects, worldEdits) {
+  if (worldEdits?.length || objects.some((o) => o.kind === "path")) return 3;
+  return objects.some((o) => o.kind === "npc") ? 2 : 1;
 }
 function newSceneId() {
   return randomBytes(8).toString("hex");
@@ -1623,7 +1677,8 @@ var Scene = class {
     this.id = typeof data.id === "string" && data.id ? data.id : void 0;
     this.game = typeof data.game === "string" ? data.game : void 0;
     this.generator = data.generator && typeof data.generator === "object" ? JSON.parse(JSON.stringify(data.generator)) : void 0;
-    this.objects = data.objects.map((o) => ({ ...o }));
+    this.objects = data.objects.map((o) => JSON.parse(JSON.stringify(o)));
+    for (const o of this.objects) if (o.kind === "path") o.path = readPath(o.path) ?? { points: [] };
     this.groups = Array.isArray(data.groups) ? data.groups.map((g) => ({ id: g.id, name: g.name, parent: g.parent ?? null })) : [];
     for (const o of this.objects) if (o.group && !this.groups.some((g) => g.id === o.group)) delete o.group;
     this.worldEdits = readableEdits(data.worldEdits).map((e) => JSON.parse(JSON.stringify(e)));
@@ -1631,7 +1686,7 @@ var Scene = class {
   /** The scene as its file keeps it. */
   data() {
     return {
-      format: this.worldEdits.length ? 3 : this.objects.some((o) => o.kind === "npc") ? 2 : 1,
+      format: formatOf(this.objects, this.worldEdits),
       name: this.name,
       ...this.id ? { id: this.id } : {},
       ...this.game ? { game: this.game } : {},
@@ -2696,7 +2751,11 @@ function savePreview(key, png) {
     console.log(`A preview picture could not be kept: ${err.message}`);
   }
 }
+function noPreview(o) {
+  return o.kind === "light" || o.kind === "path";
+}
 async function spawnPreview(o) {
+  if (o.kind === "path") return;
   const [x, y, z] = o.transform.position;
   const [i, j, k, r] = o.transform.rotation;
   const position = { x, y, z };
@@ -2787,7 +2846,7 @@ async function respawn(o) {
 }
 async function spawnAll(objects, logWord = "Preview of") {
   const out = { shown: 0, failed: 0 };
-  const todo = objects.filter((o) => o.kind !== "light");
+  const todo = objects.filter((o) => !noPreview(o));
   for (const [i, o] of todo.entries()) {
     if (stopAsked) {
       out.failed += todo.length - i;
@@ -2801,7 +2860,7 @@ async function spawnAll(objects, logWord = "Preview of") {
   return out;
 }
 async function trySpawn(o, logWord = "Preview of") {
-  if (o.kind === "light" || state.world !== "ready") return false;
+  if (noPreview(o) || state.world !== "ready") return false;
   try {
     await spawnPreview(o);
     return true;
@@ -4353,6 +4412,56 @@ async function drop(assetPath, appearance, at, like) {
     say(`Drop failed, nothing was added: ${err.message}`, "error");
   }
 }
+async function newPath(at) {
+  if (!scene.file) return say(NoScene, "warn");
+  if (!at) at = state.world === "ready" ? (await dropPlace()).position : [0, 0, 0];
+  const before = scene.state();
+  const o = scene.add("path", void 0, { position: [...at], rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
+  o.name = `Path ${scene.objects.filter((x) => x.kind === "path").length}`;
+  o.path = { points: [] };
+  scene.save();
+  step(before);
+  await select([o.id]);
+  say(`${o.name} is new and selected. With Edit on, fly the camera to each place and press P for a point there (Shift+P: on the surface under the cursor).`, "ok");
+}
+async function changePath(id, c) {
+  const o = scene.get(id);
+  if (!o || o.kind !== "path") return say("Select a path first: New path on the Scene tab makes one.", "warn");
+  const p = o.path ??= { points: [] };
+  const before = scene.state();
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < p.points.length;
+  if (c.op === "add" || c.op === "addOnSurface") {
+    let world3;
+    let facing = c.op === "add" ? c.facing : void 0;
+    if (c.op === "addOnSurface") {
+      const { hit } = await raycast(c.ray.origin, add(c.ray.origin, mul(c.ray.dir, SurfaceReach)));
+      if (!hit) return say(`No surface under the cursor ${NoSurface}`, "warn");
+      world3 = hit;
+      facing = void 0;
+    } else world3 = c.at;
+    const local = toPathSpace(o.transform, world3, facing);
+    const at = c.after !== void 0 && valid(c.after) ? c.after + 1 : p.points.length;
+    p.points.splice(at, 0, { position: local.position, ...local.facing ? { facing: local.facing } : {} });
+  } else if (c.op === "set") {
+    if (!valid(c.index)) return;
+    const local = toPathSpace(o.transform, c.at, c.facing);
+    const was = p.points[c.index];
+    p.points[c.index] = { ...was, position: local.position, ...local.facing ? { facing: local.facing } : {} };
+  } else if (c.op === "remove") {
+    if (!valid(c.index)) return;
+    p.points.splice(c.index, 1);
+  } else if (c.op === "join") {
+    if (!valid(c.index)) return;
+    if (c.join === "corner") p.points[c.index].join = "corner";
+    else delete p.points[c.index].join;
+  } else {
+    if (c.closed) p.closed = true;
+    else delete p.closed;
+  }
+  step(before);
+  scene.save();
+  publish();
+}
 async function select(ids) {
   ids = ids.filter((id, i) => scene.get(id) && ids.indexOf(id) === i);
   if (ids.length) await clearPicked();
@@ -4476,7 +4585,7 @@ var RetryFor = 9e4;
 var RetryEvery = 5e3;
 async function previewsBack() {
   if (state.world !== "ready") return;
-  const away = scene.objects.filter((o) => !o.entityId && o.kind !== "light");
+  const away = scene.objects.filter((o) => !o.entityId && !noPreview(o));
   if (!away.length) return void (backWhenIn = false);
   if (!(await game.state()).world) {
     backWhenIn = true;
@@ -4503,7 +4612,7 @@ async function goTo(id) {
   if (!o) return;
   if (state.world !== "ready") return say(worldBlocker(), "warn");
   const noCamera = state.settings.editorCamera === false ? " The editor camera is off in Settings, so the view stayed where it is." : "";
-  if (!o.entityId && o.kind !== "light") {
+  if (!o.entityId && !noPreview(o)) {
     try {
       await spawnPreview(o);
     } catch (err) {
@@ -5141,6 +5250,12 @@ channel.on((m) => {
         break;
       case "transform":
         await inTurn("Move", () => setTransforms(m.items, m.merge));
+        break;
+      case "path.new":
+        await inTurn("New path", () => newPath(m.at));
+        break;
+      case "path":
+        await inTurn("Path", () => changePath(m.id, m.change));
         break;
       case "floor":
         await inTurn("Drop to floor", () => dropToFloor(m.ids));

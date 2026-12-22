@@ -363,6 +363,7 @@
           <rn-button id="duplicate" variant="ghost" disabled title="Ctrl+D">Duplicate</rn-button>
           <rn-button id="group" variant="ghost" disabled title="Ctrl+G">Group</rn-button>
           <rn-button id="ungroup" variant="ghost" disabled title="Ctrl+Shift+G">Ungroup</rn-button>
+          <rn-button id="newPath" variant="ghost" title="A path for a camera or another tool to follow (EDGEdirector). With Edit on, fly to each place and press P for a point there; Shift+P puts one on the surface under the cursor">New path</rn-button>
         </div>
         <div class="headRow"><span id="objectsLabel" class="section grow">Objects</span><span id="objectsOpenRow" class="grow" hidden><rn-button id="objectsOpen" variant="ghost" title="Open the Objects drawer again">Objects</rn-button></span><button id="objectsOut" class="icon" aria-pressed="false" title="Out of the window: the objects in a drawer to the left, with more room"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button></div>
         <rn-list id="objects"></rn-list>
@@ -380,6 +381,14 @@
             <rn-input id="yaw" label="Heading"></rn-input>
             <rn-input id="scale" label="Scale"></rn-input>
             <rn-input id="seenFrom" label="Seen from, m" title="How far off it is seen once baked. Empty: by its size, from 40 m for small things to 400 m. Farther costs frame rate in a full scene. Previews are seen from any distance"></rn-input>
+          </div>
+          <div id="pathRow" hidden>
+            <rn-toggle id="pathClosed" label="Closed: the last point joins the first"></rn-toggle>
+            <div class="row">
+              <rn-button id="pathJoin" variant="ghost" disabled title="C: the picked point is a corner (the path turns sharply there) or smooth (it curves through)">Make a corner</rn-button>
+              <rn-button id="pathDeletePoint" variant="ghost" disabled title="Delete, with a point picked">Delete point</rn-button>
+            </div>
+            <div id="pathNote" class="count"></div>
           </div>
           <div id="solidRow" hidden>
             <rn-toggle id="solid" label="Solid when baked" title="A baked mesh stops V, bullets and cars. Previews stay walk-through until then. A mesh with no collision data can't be solid"></rn-toggle>

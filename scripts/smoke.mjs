@@ -714,6 +714,57 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   assert.ok(!doorsOnly.some((x) => /copies|far off/.test(x.text)), "a door alone: neither");
   }
   console.log("world edits: ok");
+
+  // B3e Paths: the curve, the path's own space, the scene format and the bake's note.
+  {
+  const near = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < e);
+  const line = { points: [{ position: [0, 0, 0] }, { position: [1, 0, 0] }, { position: [2, 0, 0] }] };
+  const segs = m.segmentsOf(line);
+  assert.equal(segs.length, 2, "two segments for three points");
+  assert.ok(near(segs[0].p[1], [1 / 3, 0, 0]) && near(segs[0].p[2], [2 / 3, 0, 0]), "smooth points evenly in a row: the handles stay on the line, a third of the way");
+  assert.ok(Math.abs(m.pathLength(line) - 2) < 1e-6, "its length is 2 m");
+  const corner = { points: [{ position: [0, 0, 0], join: "corner" }, { position: [4, 0, 0], join: "corner" }, { position: [4, 3, 0], join: "corner" }] };
+  assert.ok(Math.abs(m.pathLength(corner) - 7) < 1e-9, "corners: straight lines, 4 + 3 m");
+  assert.ok(near(m.pointAt(corner, 5).at, [4, 1, 0]), "5 m along: 1 m up the second leg");
+  const bend = { points: [{ position: [0, 0, 0] }, { position: [5, 5, 0] }, { position: [10, 0, 0] }] };
+  const s = m.samplePath(bend);
+  assert.ok(s.some((x) => near(x.at, [5, 5, 0], 1e-6)), "a smooth curve passes through its middle point");
+  assert.ok(s.every((x) => x.at[1] <= 5 + 1e-6 && x.at[1] >= -1e-6), "and does not overshoot it (centripetal)");
+  assert.equal(m.segmentsOf({ closed: true, points: bend.points }).length, 3, "closed: the last point joins the first");
+  assert.equal(m.segmentsOf({ points: [{ position: [0, 0, 0] }] }).length, 0, "one point: no segment");
+  const turn = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+  const faced = { points: [{ position: [0, 0, 0], facing: [0, 0, 0, 1] }, { position: [10, 0, 0], facing: turn }] };
+  const mid = m.pointAt(faced, 5).facing;
+  assert.ok(Math.abs(mid[2] - Math.sin(Math.PI / 8)) < 1e-6, "halfway: the facing halfway between (slerp)");
+  const steps = m.resample(corner, 1);
+  assert.equal(steps.length, 8, "every metre of 7 m, the end included: 8 places");
+  const t = { position: [100, 200, 10], rotation: turn, scale: [1, 1, 1] };
+  const world = m.pathInWorld({ points: [{ position: [1, 0, 0], facing: [0, 0, 0, 1] }] }, t);
+  assert.ok(near(world.points[0].position, [100, 201, 10]), "a turned path: its points turn with it");
+  const back = m.toPathSpace(t, world.points[0].position, world.points[0].facing);
+  assert.ok(near(back.position, [1, 0, 0]) && near(back.facing, [0, 0, 0, 1]), "and come back to its own space");
+  const read = m.readPath({ closed: true, points: [{ position: [1, 2, 3], join: "corner" }, { position: [1, 2] }, { position: [0, 0, 0], join: "wavy", facing: [0, 0, 0] }] });
+  assert.deepEqual(read, { closed: true, points: [{ position: [1, 2, 3], join: "corner" }, { position: [0, 0, 0] }] }, "a broken point is left out, a bad join or facing dropped");
+  const pathObj = { id: "path", kind: "path", name: "Path 1", transform: t, path: { points: [{ position: [0, 0, 0] }, { position: [3, 0, 0], join: "corner" }] } };
+  assert.equal(m.formatOf([pathObj], []), 3, "a scene with a path is format 3");
+  assert.equal(m.formatOf(plainCrate, []), 1, "without one, as before");
+  const reader = m.forReader({ format: 3, name: "x", groups: [], objects: [pathObj, ...plainCrate] });
+  assert.deepEqual([reader.format, reader.objects.map((o) => o.id)], [1, ["c"]], "REDnode's reader gets no path");
+  const v = m.validate(m.sceneSchema(3), { format: 3, name: "x", groups: [], objects: [pathObj] });
+  assert.equal(v.length, 0, `a path is valid in format 3 ${JSON.stringify(v)}`);
+  assert.ok(m.validate(m.sceneSchema(3), { format: 3, name: "x", groups: [], objects: [{ ...pathObj, path: undefined }] }).length > 0, "a path needs its points");
+  assert.ok(m.validate(m.sceneSchema(2), { format: 2, name: "x", groups: [], objects: [pathObj] }).length > 0, "format 2 has no path kind");
+  const pathChecks = m.checkBake({ file: "f", name: "Paths", objects: [...plainCrate, pathObj], project, bridgeReady: true, needs: [] });
+  assert.ok(pathChecks.some((x) => x.tone === "info" && /path is not baked/.test(x.text)), "the Bake tab says a path is not baked");
+  assert.ok(!pathChecks.some((x) => x.tone === "warn" && /Left out/.test(x.text)), "not as a warning");
+  assert.deepEqual(m.bakeInput("x", undefined, [], [...plainCrate, pathObj]).scene.objects.map((o) => o.id), ["c"], "and leaves it out");
+  const sc = new m.Scene(path.join(tmp, "paths.scene.json"));
+  sc.take({ format: 3, name: "Paths", groups: [], objects: [{ ...pathObj, path: { points: [{ position: [0, 0, 0] }, { position: "x" }] } }] });
+  assert.equal(sc.get("path").path.points.length, 1, "a scene's path is read point by point");
+  sc.save();
+  assert.equal(JSON.parse(fs.readFileSync(sc.file, "utf8")).format, 3, "and saved as format 3");
+  }
+  console.log("paths: ok");
 }
 
 // S1 Sectors (EDGEbuilder #9): finding sectors, a sector's rows, and the scenes that remove from one.

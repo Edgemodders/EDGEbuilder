@@ -30,7 +30,8 @@ export { applyChange, collisionKey, boxOf, centreOf, copyOf, duplicate, makeGrou
 export { NpcList, PersonBounds, isRecord, npcEntry } from "./npcs";
 export { ToolApiVersion, ToolRole, ToolWidths, findTools, readTool } from "./tools";
 export { AssetIndex, IndexPrefixes, exploreSegments, kindOf } from "./index";
-export { Scene, forReader, quaternionToYaw, readSceneFile, yawToQuaternion } from "./scene";
+export { Scene, forReader, formatOf, quaternionToYaw, readSceneFile, yawToQuaternion } from "./scene";
+export { bezier, pathInWorld, pathLength, pointAt, readPath, resample, samplePath, segmentsOf, slerp, toPathSpace } from "./paths";
 export { DefaultKinds, DoorClasses, KindLabels, boxHolds, doorActions, doorAfter, doorStateText, doorUnderRay, editCounts, editFor, editId, editsDiff, findAgain, idText, kindOfClass, looksLike, placeAgain, questWarnings, rayToSegment, readableEdits, registryId, removeNotes, sameId } from "./worldedits";
 export { cleanFolderName, fileNameOf, folderIn, freeFileName, libraryConfigFile, readLibraryRoot, refOf, scanShelf, slugOf, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 export { ModSources, NeedsNewerBridge, modArchives, sceneNeeds } from "./sources";

@@ -87,9 +87,39 @@ export interface DropLike {
   props?: Record<string, unknown>;
 }
 
+/** B3e Paths (docs/paths.md): how a path's point joins the curve. Absent means smooth. */
+export type Join = "smooth" | "corner";
+
+export interface PathPoint {
+  /** Metres, in the path's own space (the scene object's transform places it). */
+  position: [number, number, number];
+  join?: Join;
+  /** Which way the camera faced when the point was set, in the path's space. Optional. */
+  facing?: [number, number, number, number];
+}
+
+/** B3e: one change to a path, as the page asks it: places in the world. `after`: the new point goes after this one (else at the end). */
+export type PathChange =
+  | { op: "add"; at: [number, number, number]; facing?: [number, number, number, number]; after?: number }
+  | { op: "addOnSurface"; ray: { origin: [number, number, number]; dir: [number, number, number] }; after?: number }
+  | { op: "set"; index: number; at: [number, number, number]; facing?: [number, number, number, number] }
+  | { op: "remove"; index: number }
+  | { op: "join"; index: number; join: Join }
+  | { op: "closed"; closed: boolean };
+
+/** The `path` kind's own data (scene format 3). */
+export interface PathData {
+  closed?: boolean;
+  points: PathPoint[];
+}
+
 export interface SceneObject {
   id: string;
-  kind: "mesh" | "entity" | "light" | "npc";
+  kind: "mesh" | "entity" | "light" | "npc" | "path";
+  /** B3e: the `path` kind's points. */
+  path?: PathData;
+  /** B3e: a name the modder gives (a path's, shown in lists); optional. */
+  name?: string;
   resource?: string;
   /** A person's `Character` record (the `npc` kind, scene format 2). One of `record` and `resource`. */
   record?: string;
@@ -529,6 +559,10 @@ export type PageMessage =
    * step; `merge` folds it into the step before (the move that places a duplicate).
    */
   | { type: "transform"; items: { id: string; transform: SceneTransform }[]; merge?: boolean }
+  /** B3e: a new, empty path at this place (the camera's), selected. One undo step. */
+  | { type: "path.new"; at?: [number, number, number] }
+  /** B3e: one change to a path's points, places in the world (the mod keeps them in the path's space). One undo step. */
+  | { type: "path"; id: string; change: PathChange }
   /** Solid or not once baked, for the meshes among `ids`. One undo step. */
   | { type: "solid"; ids: string[]; on: boolean }
   /** How far off the objects are seen once baked, in metres; null for REDbridge's rule by size. One undo step. */
