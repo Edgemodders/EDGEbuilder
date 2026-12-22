@@ -61,7 +61,7 @@ Last updated 2026-10-30.
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
-| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Partly run: steps 1 to 7 done, 8 and 9 for the owner |
+| [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Done (all 9 steps, 2026-12-22; answers on world-objects.md) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
 | [G0 Generated scenes: the look](#g0-generated-scenes-the-look) | In the game | G0, G1 | 2026-11-23, 2026-12-04 | Pass (2026-12-04): all 8 steps ran. A command-line bake loads and draws (G1's end); one sector of 4,965 nodes costs nothing visible and does not pop in; a re-baked sector swapped in is used once it streams out and in again (R1); opening 3,501 previews took over 5 minutes (G-4, a finding for G2). Not a release gate for 0.14.0 (the owner, 2026-11-27): it runs after the release |
 
@@ -1732,6 +1732,18 @@ The bake for step 7 is `scripts/remove-probe-bake.mjs`: REDbridge's `sector.buil
 | 6 | Restore all three, close the scene | Back | |
 
 For R1, from this: one copy of an instanced entry can only be removed by a bake (ArchiveXL's `instanceDeletions`), not live, until REDnode can hide an instanced mesh (a REDnode request, with the owner's yes); the picker should also take baked destruction nodes, and needs the copies' places to pick an instanced entry with a click (REDnode's registry has none).
+
+**Steps 8 and 9, 2026-12-22 on test 40 with the bake (the owner; V and pins placed by the session):**
+
+| Target | What happened | Answers |
+|---|---|---|
+| T1, the crate and its lid (2614, 2580, whole) | Both gone (REDnode's registry: the entry's scale 0, ArchiveXL's way of removing). **V still stops there** | R-5: removed cleanly. R-2 baked: the crate's kept-apart collision (3579, actor 24, not in the bake) stays |
+| T2, the trash cans (3232, copy 0) | **Only the middle can gone**, the two either side standing | R-6: a bake removes one copy of an instanced entry |
+| T3, the soda cans (1410, copy 0) | Not seen: a downed person lay on the place. The same kind of removal as T2, in the same file, all applied | R-6, by the log and T2 |
+| T4, the ad stand's collision actor (3581, actor 4) | Removed: lines of the ordinary collision groups now pass through the stand (REDnode's `world_pick`). **But V still stops at its front face**: a third entry at exactly the stand's place, a `worldPhysicalDestructionNode` (2356) with **PlayerBlocker** collision, stops V | R-2 baked: an actor deletion works; one object can be several entries (mesh, kept-apart collision, a destruction node that blocks only the player) |
+| Step 9 | ArchiveXL: the sector patched, "All patches have been applied", no warning or error; RED4ext's log clean; no crash report from the run | R-5: no crash |
+
+**R0's in-game half is done (2026-12-22).** The answers, for R1, are on [World objects, "R0 results in the game"](world-objects.md#remove-anything-r0-r1).
 
 Step 7's bake also removes the crate's lid (2580), so that only the crate's kept-apart collision actor stands in its place: step 8 then answers R-2 for a bake. **Step 7 done on 2026-12-22**, with the game closed: `scripts/remove-probe-bake.mjs` with REDbridge's main (built 2026-12-14; the released 0.24.0 has no single copies or actors yet) wrote the `.xl` (`expectedNodes` 3712; 1410 and 3232 copy 0; 2580 and 2614 whole; 3581 actor 4), added to EDGEdeck as "EDGEbuilder R0 remove probe bake" and deployed with test 40. For R1, from step 2: the panel warns that a removed object's collision may stay, and a removal takes its collision actor along where one is found by place (ArchiveXL's `actorDeletions` in a bake; live it would need REDnode); a thin part lying on another object cannot be picked with a click.
 

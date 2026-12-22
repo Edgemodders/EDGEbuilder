@@ -200,7 +200,28 @@ So a removal must be **found again, not kept by number**: by the id hash where t
 - it can take its collision actors along when they are found by place;
 - far stand-ins and occluders cannot be taken along, so the panel says so.
 
-The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's `sector.build`: a REDbridge request, once the in-game half confirms them. Listing a sector's collision actors with their places also needs REDbridge, since EDGEbuilder should not read a 1.6 MB node as JSON each time.
+The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's `sector.build`: a REDbridge request, once the in-game half confirms them. Listing a sector's collision actors with their places also needs REDbridge, since EDGEbuilder should not read a 1.6 MB node as JSON each time. (Both since built on REDbridge's main, 1603254, 2026-12-14, not in a release yet.)
+
+**R0 results in the game (2026-12-22, the owner, on game 2.51 with REDnode 0.97.0; testing.md, "R0 Remove anything: the probe in game").** Live removals on test 39, the bake on test 40, written with REDbridge's main:
+
+| | Live (REDnode's hide) | Baked (ArchiveXL) |
+|---|---|---|
+| R-1, a cooked static mesh (the crate) | Hides | Removed |
+| R-1, R-6, an instanced mesh (three trash cans, one entry) | **Not hidden**: REDnode marks it hidden, the game keeps drawing it (REDnode has no render proxy for the kind); and **cannot be clicked**: REDnode's registry gives the entry the place 0, 0, 0 and its mesh's own box, not its copies' places | **One copy removed** (`instanceDeletions`), the others standing |
+| R-1, R-6, an instanced destructible mesh (four soda cans) | Hides, **the whole entry** (all four); can be outlined | One copy, by the log |
+| A baked destruction node (the concrete frame round the cans) | Hides (through REDnode's MCP tools), but EDGEbuilder's picker does not take the kind | Not tried |
+| R-2, collision kept apart (the crate's actor) | **Stays**: V stops where the crate stood | Stays unless the bake removes the actor |
+| R-2, an actor removed in the bake (the ad stand's) | | Removed: ordinary lines pass through. But a **physical destruction node at the same place with PlayerBlocker collision** still stops V |
+| R-3, far views | The crate stayed gone from 300 m | |
+| R-5, crashes | | None; ArchiveXL applied every change, no warning |
+| Picking | A thin part lying on another (the crate's lid) cannot be clicked; the Sector drawer picks it | |
+
+**What R1 takes from it (to agree with the owner):**
+1. **One object is often several entries**: the mesh, a lid or other part, a collision actor kept apart, a destruction node that blocks only the player. A removal gathers the entries at the picked one's place (the same position within a few centimetres; collision actors whose place lies in its box) and lists them, ticked, before Remove.
+2. **Instanced meshes**: picked from their copies' places, which REDbridge's `sector.nodes` has (not from REDnode's registry), so a click can pick one copy. One copy is removed in a bake only; the panel says it stays in view until then. A live hide would need REDnode to hide an instanced mesh (a REDnode request, only with the owner's yes).
+3. **Collision kept apart and player blockers**: taken along in a bake (`actorDeletions`, the destruction node's entry); live, the panel says V may still bump into it.
+4. **The picker takes destruction nodes** (baked and physical) as meshes.
+5. Unchanged: whole entries for instanced destructibles live (one copy in a bake), far views cannot be taken, and the bake's REDbridge needs REDbridge's next release (single copies and actors).
 
 The assistant tools the owner agreed in the same reply (place, move, duplicate, remove, pattern, ground height, measure, each with a dry run and one undo step) are for later planning, with the service's rule for change in scene.md.
 
