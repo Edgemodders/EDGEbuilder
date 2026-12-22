@@ -30,6 +30,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
+- The 3D preview of an object picked in the world (or of a scene object) could stay on "Reading the model from its file..." after the model was read, until something else changed in EDGEbuilder.
 - With **Pick under the cursor** on, an object of the game's own picked and then unpicked (a right-click, or a click on the sky) could keep its outline while **Selected Node** said nothing was picked.
 - A picked object from a bake (yours or another mod's) has its sector read from the mod that holds it, or from your REDcode project before it is packed. Its record was looked for in the game's own files only, so it came without its details, and the Sector drawer could not open its sector.
 - Two clicks on an instanced mesh in the Sector drawer (several copies of one mesh placed as one entry, such as three trash cans) flew the camera to the world's middle, where the entry itself sits; it now flies to the entry's first copy.

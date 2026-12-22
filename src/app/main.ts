@@ -3354,6 +3354,9 @@ function previewObject(o: SceneObject): void {
 function modelCame(m: PreviewReply): void {
   if (m.error) exErrors.set(m.path, m.error);
   if (exPicked?.path === m.path && !exView) void showExView(m.path);
+  // A world pick's or a scene object's preview draws from the snapshot: draw it again now, not at the next one
+  // (with nothing else changing, it said "Reading the model from its file..." until something did; found 2026-12-22).
+  else if (!exView && state && (previewWorld || objectPreview)) render(state);
   if (m.parts && edgesWanted === m.path) void makeEdges(m.path);
 }
 

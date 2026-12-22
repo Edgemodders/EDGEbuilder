@@ -4934,6 +4934,7 @@ function previewObject(o) {
 function modelCame(m) {
   if (m.error) exErrors.set(m.path, m.error);
   if (exPicked?.path === m.path && !exView) void showExView(m.path);
+  else if (!exView && state && (previewWorld || objectPreview)) render(state);
   if (m.parts && edgesWanted === m.path) void makeEdges(m.path);
 }
 var edgeCache = /* @__PURE__ */ new Map();
