@@ -59,7 +59,7 @@ Last updated 2026-10-30.
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
 | [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
-| [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
+| [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Partly run: 1 to 5 passed in game (test 41, 2026-12-22); H1, H2 by script when the game is closed |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
@@ -1587,6 +1587,8 @@ Before: a save loaded, a scene open (a new one is fine), EDGEbuilder's own camer
 | 11 | **Close** the scene, open it again | Both paths come back as they were. The session reads the file: format 3, two `path` objects |
 | 12 | Bake tab | A note: the paths are not baked, being data for other tools. No warning about them |
 | 13 | Edit off, then on | The paths are not drawn while Edit is off, and are again with Edit on |
+
+**Results (2026-12-22, on test 41): passed, all 13 steps** (the owner). Step 11 with one path: the owner undid step 10's copy with Ctrl+Z before closing the scene, and the session read the file (`new_test_scene.scene.json` in the Library): format 3, one `path` object, "Path 1", 5 points (the last a corner), 61.8 m, beside 4 crates.
 
 ### B3e-2 Fly along and paths for other tools (Unreleased)
 
