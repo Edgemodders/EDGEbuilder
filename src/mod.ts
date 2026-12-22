@@ -3327,6 +3327,9 @@ async function switchTo(data: SceneFile, file: string): Promise<void> {
   future.length = 0;
   scene.take(data, file);
   writeSession();
+  // Whether this scene's bake is in the game, read again for it before its removals are applied: the scene
+  // before's answer stayed, and a scene opened after a baked one hid nothing (EB15 step 1, 2026-12-22).
+  lookAtBakes();
   await applyEdits();
 }
 

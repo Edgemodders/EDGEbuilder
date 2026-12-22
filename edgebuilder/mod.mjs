@@ -4813,6 +4813,7 @@ async function switchTo(data, file) {
   future.length = 0;
   scene.take(data, file);
   writeSession();
+  lookAtBakes();
   await applyEdits();
 }
 var NoScene = "No scene is open: open one or make one on the Library tab.";

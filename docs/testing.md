@@ -1435,6 +1435,8 @@ Checked outside the game on 2026-12-15 with REDbridge 0.24.0 on game 2.51, on th
 
 Deployed as 0.14.1 test 37 on 2026-12-15, with the game closed. Step 4's copy is in the Library as **Removed Doors moved** (`removed_doors_moved.scene.json`, the sliding door's place 5 m east).
 
+**Run on test 39, 2026-12-22. Step 1 failed:** V's front door was not removed. Not find-again: EDGEbuilder's log said "Removed Doors's bake is in the game (box_scene.archive.xl), which removes them; nothing to hide". Box Scene was open before, and opening another scene kept "this scene's bake is in the game" from the scene before until after its removals were applied, so a scene opened after a baked one hid nothing (an older fault, from D1b). The scene file still says 288, so find-again has not run yet and the step can be run again. Fixed after the run: `switchTo` reads whether the new scene's bake is in the game before applying its removals. Until the fix is deployed, the way round it is to open a scene that has no bake first (Removed Doors moved), then Removed Doors.
+
 Before: a save near V's apartment; the Library's **Removed Doors** scene not open, and its bake not in the game.
 
 | # | Do | Expect |
