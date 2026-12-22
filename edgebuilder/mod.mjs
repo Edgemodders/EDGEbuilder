@@ -3493,6 +3493,7 @@ async function lookNear() {
   nearAt = Date.now();
   wo.things = things;
   wo.status = "ready";
+  publish();
   return things;
 }
 async function outlineThing(key, colour) {

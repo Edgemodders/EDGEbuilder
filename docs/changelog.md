@@ -30,6 +30,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
+- The World tab could keep saying "Looking for the doors near V..." after the look had ended, with **Pick under the cursor** or **Show tooltip** on.
 - A removal whose part of the world is not loaded no longer fills EDGEbuilder's log with an error line every 10 seconds while it waits; the log says once how many removals wait.
 - The 3D preview of an object picked in the world (or of a scene object) could stay on "Reading the model from its file..." after the model was read, until something else changed in EDGEbuilder.
 - With **Pick under the cursor** on, an object of the game's own picked and then unpicked (a right-click, or a click on the sky) could keep its outline while **Selected Node** said nothing was picked.

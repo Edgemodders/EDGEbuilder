@@ -1686,6 +1686,9 @@ async function lookNear(): Promise<WorldThing[]> {
   nearAt = Date.now();
   wo.things = things;
   wo.status = "ready";
+  // Told here, not left to the caller: a look made for a hover or a click (every 4 s with Pick under the
+  // cursor or Show tooltip on) published "looking" and nothing after it (found 2026-12-22).
+  publish();
   return things;
 }
 
