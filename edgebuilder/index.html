@@ -96,7 +96,7 @@
   .drawerHead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .drawerHead .section { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rn-fg, #eee); }
   #libraryDrawer #shelves { --rn-list-height: 780px; }
-  #libraryFilter { margin-top: 8px; }
+  #libraryFilter { margin-bottom: 8px; }
   /* The Library drawer grows to the left in steps (its head's two buttons); the width is kept. */
   #libraryDrawer { transition: transform .16s ease-out, opacity .16s, visibility .16s, width .16s ease-out; }
   /* A square button flush against the right edge of a box, as high as it (36 px): the Import path's. */
@@ -267,8 +267,8 @@
   </div>
   <div id="libraryDrawer">
     <div class="drawerHead"><span class="section">Library</span><button id="libraryShrink" class="icon" title="Narrower"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M2 8h8M7 5l3 3-3 3"/></svg></button><button id="libraryGrow" class="icon" title="Wider: the drawer grows to the left"><svg viewBox="0 0 16 16"><path d="M14 2.5v11M11 8H2M5 5L2 8l3 3"/></svg></button><button id="libraryDrawerIn" class="icon" aria-pressed="true" title="Back into the EDGEbuilder window"><svg viewBox="0 0 16 16"><path d="M7 2.5h6.5v11H7M10 8H1.5M4.5 5L1.5 8l3 3"/></svg></button><button class="icon wikiBtn" data-wiki="library"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="libraryDrawerClose" class="act" title="Close (the Library button on the Library tab opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
-    <div id="libraryDrawerBody"></div>
     <rn-input id="libraryFilter" clearable placeholder="Filter by name, e.g. doors" title="Shows the scenes, bakes and models whose name has these letters, with the folders they are in"></rn-input>
+    <div id="libraryDrawerBody"></div>
   </div>
   <div id="toolDrawer">
     <div class="drawerHead"><span id="toolTitle" class="section">Tool</span><button id="toolReload" class="icon" title="Mount it again: its module is loaded afresh"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button><button class="icon wikiBtn" data-wiki="tool"><svg viewBox="0 0 16 16"><path d="M8 4C6.3 2.8 4.2 2.5 1.5 3v10c2.7-.5 4.8-.2 6.5 1 1.7-1.2 3.8-1.5 6.5-1V3c-2.7-.5-4.8-.2-6.5 1zM8 4v10"/></svg></button><button id="toolClose" class="act" title="Close (Settings, Tools, opens it again)"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>

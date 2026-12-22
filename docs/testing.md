@@ -58,10 +58,10 @@ Last updated 2026-10-30.
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
 | [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
-| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Not run |
+| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
-| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
+| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Partly run: 1 to 5 passed in game (test 41, 2026-12-22); H1, H2 by script when the game is closed |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Done (all 9 steps, 2026-12-22; answers on world-objects.md) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1539,6 +1539,8 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 | 4 | Edit off; Settings: the switch off; Edit on | The camera starts at V's view |
 | 5 | The switch on again, then restart the game, load the save, Edit on | The camera goes to where the last Edit session left it |
 
+**Results (2026-12-22, on test 41): steps 1 to 5 passed in game** (the owner). H1 and H2 are EDGEweb's, by script.
+
 ### The Library drawer's filter (Unreleased)
 
 Asked for by the owner in EB15's run on 2026-12-22, built the same day: a filter box at the bottom of the Library drawer (`#libraryFilter`). The tree keeps the scenes, bakes and models whose name has the letters typed, with the folders they are in shown and open; places with nothing that matches go (`libraryRows` in main.ts). The filter is the drawer's: putting the Library back in the window clears it.
@@ -1555,6 +1557,12 @@ Before: the Library in its drawer (the icon at the top right of the Library tree
 | 4 | The box's ✕ | The whole tree again, its folders open or closed as they were |
 | 5 | Filter to a scene, click it | Selected Scene shows it; Open works as usual |
 | 6 | Filter, then put the Library back in the window | The whole tree, and the box empty when the drawer opens again |
+
+**Results (2026-12-22, on test 41): passed, all 6 steps.** The owner asked the same day for the box at the top, above the tree; moved (to deploy). Check at the next deploy:
+
+| # | Do | Expect |
+|---|---|---|
+| R1 | Open the Library drawer | Look: is the "Filter by name" box at the top, under the drawer's title row and above the tree? |
 
 ### B3e-1 Paths in the editor (Unreleased)
 
