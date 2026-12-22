@@ -52,8 +52,8 @@ Last updated 2026-10-30.
 | [The Preview drawer's empty picture](#the-preview-drawers-empty-picture-unreleased) | In REDnode's host, then in the game | Unreleased | 2026-12-08 (steps 1 to 3 by script) | Partly run: 1 to 3 as expected, their Looks passed by the owner on 2026-12-09; step 4 in game waits (EB5) |
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Partly run: 1 to 6 as expected, their Looks with the owner; 7 to 10 in game wait (EB7) |
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
-| [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
-| [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
+| [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (5 steps, test 40, 2026-12-22) |
+| [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (test 40, 2026-12-22; step 1 at an earlier start) |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (built, not deployed) | Not run |
@@ -1419,6 +1419,8 @@ Found in the run above. With Edit on, World tab, Pick under the cursor on.
 | 4 | Pick a rock, press F10, then F10 again | The outline goes with the first F10 and comes back with the second |
 | 5 | Pick a rock, turn Edit off, then on | The outline goes with Edit off and comes back with Edit on, the rock still in Selected Node |
 
+**Results (2026-12-22, on test 40): passed, all 5 steps** (the owner: "all works"). Found the same afternoon, apart from this test: a world pick's 3D preview stayed on "Reading the model from its file..." (a `canyon_rocks_large_a` rock) until something else changed, since the drawer was drawn again only with the next snapshot; fixed in 6263d79 (`modelCame` draws it when the model comes), to deploy.
+
 ### A bake's sector record (Unreleased)
 
 Found in the same run: a baked crate's sector was looked for in the game's archives only. Needs a bake packed and in the game (the `box_scene` crates at x −1942, y −2768, z 80 do).
@@ -1428,6 +1430,10 @@ Found in the same run: a baked crate's sector was looked for in the game's archi
 | 1 | The first start after the update: wait for EDGEbuilder's log to say "Mods: ..." | It reads the mod archives again once (they are cached from now on) |
 | 2 | Edit on, World tab, Pick under the cursor on: click a baked crate | Selected Node shows it with its sector `edgebuilder\box_scene\box_scene.streamingsector`. EDGEbuilder's log has no "its sector record was not read" line |
 | 3 | The session, through REDnode's MCP tools: `edgebuilder__select` with sector `edgebuilder\box_scene\box_scene.streamingsector`, entry 0 (as REDcode would) | The Sector drawer opens on the bake and lists its 3 entries, entry 0 picked |
+
+Step 2 needs `box_scene` not open: while it is, a click on a crate picks the scene's own object (Selected Object), even with its previews off because its bake is in the game.
+
+**Results (2026-12-22, on test 40): passed.** Step 1 is the one-time read at the first start after test 36, which happened at an earlier start, unwatched. Step 2 by the owner, after closing Box Scene (its first try picked the scene's crate, hence the note above); no "its sector record was not read" line in the log. Step 3 by the session: the drawer shows `box_scene`, "3 entries, streamed in now", entry 0 picked. Found in step 3: Selected Node, reached through `select`, names the sector by its hash (`0x29e2610ad52186cf`) and says the entry "may place several copies", though the drawer's row says ×1; the cursor pick of step 2 had the name. To look into: `select` does not read the bake's record the way the cursor pick now does.
 
 ### Find again after a game update (Unreleased)
 
