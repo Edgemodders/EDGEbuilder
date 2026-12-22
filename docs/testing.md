@@ -60,7 +60,7 @@ Last updated 2026-10-30.
 | [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
-| [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
+| [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Partly run: 1 to 5 passed in game (test 41, 2026-12-22); H1, H2 by script when the game is closed |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Done (all 9 steps, 2026-12-22; answers on world-objects.md) |
@@ -1603,6 +1603,8 @@ Before: B3e-1's scene open, with its paths, Edit on.
 | 3 | Make a path with **Shift+P** points only (they have no facing), **Fly along** | The camera looks along the way the path goes |
 | 4 | The session, through REDnode's MCP tools: `edgebuilder__paths`, then `edgebuilder__pathSample` with the first path's id and step 1 | `paths` lists every path of the open scene with its points in the world and its length; `pathSample` gives a place every metre, the last at the path's length as Selected Object shows it |
 | 5 | **Fly along**, then Edit off before it ends | It stops, and the view is V's again |
+
+**Results (2026-12-22, on test 41): passed, all 5 steps** (the owner; step 4 by the session through REDnode's MCP tools: `paths` gave New Test Scene's two paths, Path 1 with camera facings and Path 2 of Shift+P points with none, 129.703 m, as Selected Object's 129.7 m; `pathSample` of Path 1 every metre gave 63 places from its first point to its last, 61.84 m, the facing held after the last point that has one). Seen in step 3, as designed: a path of Shift+P points runs as a curve through the air between them, so on uneven ground it can dip into it; the owner, the same day: fine as it is (move the path up, or add points: a point picked, P or Shift+P puts the new one after it). Click-on-the-line to add a point and following the ground were offered and not wanted for now.
 
 ### The scene's name in Selected Scene (0.14.1)
 
