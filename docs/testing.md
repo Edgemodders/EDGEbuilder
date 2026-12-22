@@ -1717,6 +1717,20 @@ The bake for step 7 is `scripts/remove-probe-bake.mjs`: REDbridge's `sector.buil
 - **A click cannot pick the trash cans.** REDnode's world node registry gives an instanced entry (3232, `worldInstancedMeshNode`) the place 0, 0, 0 and its mesh's own box (0.58 × 0.6 × 1.2 m at the origin), not the places of its copies, so no pick along the cursor's line meets it. Its copies' places are only in REDbridge's `sector.nodes`. A `worldBakedDestructionNode` (entry 1282) also covers the three cans, a kind EDGEbuilder's picker does not look at. Both are for R1: picking a copy needs the copies' places, from REDnode (a request to file, with the owner's yes) or from REDbridge.
 - The cans were picked through the Sector drawer instead (the session's `select` through REDnode's MCP tools, entry 3232). **Two clicks on that row flew the camera to the world's origin**, the entry's own place. Fixed after the run: an instanced entry stands at its first copy (`placeOf` in sectors.ts, in the smoke test), for the drawer's fly, `focus` and a removal's place, so find again finds it among the copies.
 
+**Steps 1 to 6, answered (the owner; pictures before and after through REDnode's `game_image`, pins on the copies' places from REDbridge):**
+
+| Step | Target | What happened | Answers |
+|---|---|---|---|
+| 2 | T1, the crate (2614, cooked static mesh) | Gone; its lid (2580, its own entry) stayed in the air. V could not walk into the space, but the lid may be what stopped V | R-1: a cooked static mesh hides live. R-2 live: not settled (the lid); the bake removes the lid too, so step 8 settles it |
+| 3 | T2, the trash cans (3232, `worldInstancedMeshNode`, 3 copies) | **None went.** REDnode marked the entry hidden (`hidden: true`), but the game kept drawing the three cans; REDnode has no render proxy for this kind ("meshes, decals and bent meshes only"), so it can neither hide nor outline it. The concrete frame round the cans is a `worldBakedDestructionNode` (1282): hidden through REDnode's MCP tools it went, and came back when shown | R-1, R-6 live: an instanced mesh cannot be hidden live on 2.51 with REDnode 0.97.0. A baked destruction node can, but EDGEbuilder's picker does not take that kind |
+| 4 | T3, the soda cans (1410, `worldInstancedDestructibleMeshNode`, 4 copies) | **All four went**, as Selected Node said ("Remove takes all 4"); they were outlined when picked | R-1, R-6 live: an instanced destructible mesh hides live, as a whole entry |
+| 5 | A look from about 300 m | The crate stayed gone | R-3: no far view of it remained |
+| 6 | Restore all three, close the scene | Back | |
+
+For R1, from this: one copy of an instanced entry can only be removed by a bake (ArchiveXL's `instanceDeletions`), not live, until REDnode can hide an instanced mesh (a REDnode request, with the owner's yes); the picker should also take baked destruction nodes, and needs the copies' places to pick an instanced entry with a click (REDnode's registry has none).
+
+Step 7's bake also removes the crate's lid (2580), so that only the crate's kept-apart collision actor stands in its place: step 8 then answers R-2.
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:

@@ -23,6 +23,8 @@ const sector = "base\\worlds\\03_night_city\\_compiled\\default\\exterior_-23_18
 const removals = [
   // T1 the cargo crate, the whole entry; its collision actor (entry 3579, actor 24) is left, for R-2 baked.
   { sector, index: 2614, kind: "cookedStaticMeshNode" },
+  // T1's lid, its own entry: it stayed in the air in step 2 and may have stopped V, so it goes too (R0's run, 2026-12-22).
+  { sector, index: 2580, kind: "cookedStaticMeshNode" },
   // T2 one of three trash cans: copy 0 only (R-6).
   { sector, index: 3232, kind: "instancedMeshNode", instances: [0] },
   // T3 one of four soda cans: copy 0 only (R-6, a destructible).
