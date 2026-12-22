@@ -223,6 +223,8 @@ The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's
 4. **The picker takes destruction nodes** (baked and physical) as meshes.
 5. Unchanged: whole entries for instanced destructibles live (one copy in a bake), far views cannot be taken, and the bake's REDbridge needs REDbridge's next release (single copies and actors).
 
+**Agreed with the owner on 2026-12-22 (points 1 to 4, EB21)**, and a REDnode request filed at the owner's yes the same day for hiding and outlining an instanced mesh live, and its copies' places in the registry ([REDnode #74](https://github.com/Edgemodders/REDnode/issues/74)). R1 builds 1 to 4 after Paths' tests.
+
 The assistant tools the owner agreed in the same reply (place, move, duplicate, remove, pattern, ground height, measure, each with a dry run and one undo step) are for later planning, with the service's rule for change in scene.md.
 
 ## Sector Tools (S1 to S3, EDGEbuilder #9)
