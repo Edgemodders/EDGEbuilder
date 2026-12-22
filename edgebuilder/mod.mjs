@@ -1971,11 +1971,18 @@ function nodeRows(items, text2, limit, keep) {
         ...i.ref ? { ref: i.ref } : {},
         ...i.hash ? { hash: i.hash } : {},
         ...i.appearance ? { appearance: i.appearance } : {},
-        position: [i.transform.position[0] ?? 0, i.transform.position[1] ?? 0, i.transform.position[2] ?? 0],
+        // An instanced entry's own place is the world's origin (its copies keep theirs): its first copy's place, so a
+        // fly goes there and a removal's place is a copy's (find again looks for it among the copies). R0 run, 2026-12-22.
+        position: placeOf(i),
         ...i.instances?.length ? { copies: i.instances.length } : {}
       })
     )
   };
+}
+function placeOf(i) {
+  const first = i.instances?.[0]?.position;
+  const p = first && first.length === 3 ? first : i.transform.position;
+  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
 }
 function placesEntity(kind) {
   return /Entity|Device/.test(kind) && kind !== "worldEntityProxyMeshNode";
@@ -4345,7 +4352,7 @@ async function filterSector(text2) {
 async function sectorThing(view, item) {
   const key = `${view.hash}:${item.index}`;
   const resource = item.resource ?? void 0;
-  const position = [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0];
+  const position = placeOf(item);
   if (placesEntity(item.kind) && item.hash) {
     const entity = await world2.entity(item.hash).catch(() => null);
     const cls = entity ? String(await entity.GetClassName().catch(() => "")) : "";
@@ -4425,7 +4432,7 @@ async function serviceFocus(where) {
     return { focused: true, streamed: r.streamed, note };
   }
   const item = sectorItems.find((i) => i.index === where.entry);
-  if (item) state.sectors.fly = { seq: ++flySeq, position: [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0] };
+  if (item) state.sectors.fly = { seq: ++flySeq, position: placeOf(item) };
   publish();
   if (overlayMode && overlayMode !== "interactive") {
     const note = "The camera is there. Press F10 in the game to look around and fly (right button held, W A S D).";

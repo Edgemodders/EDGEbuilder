@@ -156,11 +156,20 @@ export function nodeRows(items: SectorItem[], text: string, limit: number, keep?
         ...(i.ref ? { ref: i.ref } : {}),
         ...(i.hash ? { hash: i.hash } : {}),
         ...(i.appearance ? { appearance: i.appearance } : {}),
-        position: [i.transform.position[0] ?? 0, i.transform.position[1] ?? 0, i.transform.position[2] ?? 0],
+        // An instanced entry's own place is the world's origin (its copies keep theirs): its first copy's place, so a
+        // fly goes there and a removal's place is a copy's (find again looks for it among the copies). R0 run, 2026-12-22.
+        position: placeOf(i),
         ...(i.instances?.length ? { copies: i.instances.length } : {}),
       }),
     ),
   };
+}
+
+/** Where an entry stands: its first copy for an instanced entry (whose own place is the origin), else its own place. */
+export function placeOf(i: Pick<SectorItem, "transform" | "instances">): [number, number, number] {
+  const first = (i.instances?.[0] as { position?: number[] } | undefined)?.position;
+  const p = first && first.length === 3 ? first : i.transform.position;
+  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
 }
 
 /** Whether a node places an entity (a door, a device, a prop with its own logic): its stand-in goes with it. */

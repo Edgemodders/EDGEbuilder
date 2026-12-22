@@ -810,6 +810,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
   const project = { name: "P", dir: "x", archive: "x", raw: "x", resources: "x" };
   const replaced = checkBake({ file: "f", name: "Doors", objects: [], project, bridgeReady: true, needs: [], worldEdits: [{ ...edits[0], id: "a", what: "door", label: "V's door", fingerprint: { position: [0, 0, 0] } }], replacedSectors: [v] });
   assert.ok(replaced.some((c) => c.tone === "warn" && /ArchiveXL refuses the removal/.test(c.text)), "a project that replaces a sector it removes from is warned about");
+  // R0's run (2026-12-22): an instanced entry's own place is the origin; it stands where its first copy is.
+  const cansEntry = { transform: { position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }, instances: [{ position: [-1444.99, 1204.37, 19.03] }, { position: [-1445.3, 1204.81, 19.03] }] };
+  assert.deepEqual(m.placeOf(cansEntry), [-1444.99, 1204.37, 19.03], "an instanced entry stands at its first copy");
+  assert.deepEqual(m.placeOf({ transform: { position: [1, 2, 3] } }), [1, 2, 3], "anything else at its own place");
   console.log("sectors: ok");
 }
 

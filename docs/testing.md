@@ -1713,6 +1713,10 @@ The bake for step 7 is `scripts/remove-probe-bake.mjs`: REDbridge's `sector.buil
 | 8 | Load the save, go to the street. Walk into where the crate stood, and into the ad stand (T4) | Look: is the crate gone and one trash can and one soda can gone (the others still there), does V stop where the crate stood, and does V walk through the ad stand? | R-5, R-6, R-2 baked |
 | 9 | Quit. The session reads ArchiveXL's log and the game's | No errors, no crash | R-5 |
 
+**Run on test 39, 2026-12-22 (under way; the owner, V teleported to the street by the session).** Found at step 3:
+- **A click cannot pick the trash cans.** REDnode's world node registry gives an instanced entry (3232, `worldInstancedMeshNode`) the place 0, 0, 0 and its mesh's own box (0.58 × 0.6 × 1.2 m at the origin), not the places of its copies, so no pick along the cursor's line meets it. Its copies' places are only in REDbridge's `sector.nodes`. A `worldBakedDestructionNode` (entry 1282) also covers the three cans, a kind EDGEbuilder's picker does not look at. Both are for R1: picking a copy needs the copies' places, from REDnode (a request to file, with the owner's yes) or from REDbridge.
+- The cans were picked through the Sector drawer instead (the session's `select` through REDnode's MCP tools, entry 3232). **Two clicks on that row flew the camera to the world's origin**, the entry's own place. Fixed after the run: an instanced entry stands at its first copy (`placeOf` in sectors.ts, in the smoke test), for the drawer's fly, `focus` and a removal's place, so find again finds it among the copies.
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:

@@ -44,7 +44,7 @@ import {
   type BakeProject,
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
-import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
+import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placeOf, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
 import { DefaultKinds, KindLabels, LostText, MeshNodeKinds, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
@@ -2751,7 +2751,7 @@ async function filterSector(text: string): Promise<void> {
 async function sectorThing(view: SectorView, item: SectorItem): Promise<WorldThing> {
   const key = `${view.hash}:${item.index}`;
   const resource = item.resource ?? undefined;
-  const position: V3 = [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0];
+  const position: V3 = placeOf(item);
   if (placesEntity(item.kind) && item.hash) {
     const entity = await world.entity(item.hash).catch(() => null);
     const cls = entity ? String(await (entity.GetClassName as () => Promise<unknown>)().catch(() => "")) : "";
@@ -2839,7 +2839,7 @@ export async function serviceFocus(where: { sector: string; entry: number }): Pr
     return { focused: true, streamed: r.streamed, note };
   }
   const item = sectorItems.find((i) => i.index === where.entry);
-  if (item) state.sectors.fly = { seq: ++flySeq, position: [item.transform.position[0] ?? 0, item.transform.position[1] ?? 0, item.transform.position[2] ?? 0] };
+  if (item) state.sectors.fly = { seq: ++flySeq, position: placeOf(item) };
   publish();
   // REDcode calls this from VS Code, usually with the overlay passive: the editor camera flies there, but
   // the page hears no mouse or keys to move it until the overlay is interactive (REDcode's hand test, 2026-12-01).
