@@ -773,6 +773,112 @@ function lookOf(fwd) {
 }
 
 // src/paths.ts
+var Alpha = 0.5;
+var Tiny = 1e-6;
+function segmentsOf(path13) {
+  const pts = path13.points;
+  const n = pts.length;
+  if (n < 2) return [];
+  const closed = !!path13.closed && n > 2;
+  const count = closed ? n : n - 1;
+  const at = (i) => pts[(i % n + n) % n].position;
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const j = (i + 1) % n;
+    const p1 = at(i);
+    const p2 = at(j);
+    const p0 = closed || i > 0 ? at(i - 1) : sub(mul(p1, 2), p2);
+    const p3 = closed || j < n - 1 ? at(j + 1) : sub(mul(p2, 2), p1);
+    const smooth1 = (pts[i].join ?? "smooth") === "smooth";
+    const smooth2 = (pts[j].join ?? "smooth") === "smooth";
+    const d1 = Math.pow(len(sub(p1, p0)), Alpha);
+    const d2 = Math.pow(len(sub(p2, p1)), Alpha);
+    const d3 = Math.pow(len(sub(p3, p2)), Alpha);
+    let b1 = p1;
+    let b2 = p2;
+    if (d2 > Tiny) {
+      if (smooth1) b1 = d1 > Tiny ? mul(add(add(mul(p2, d1 * d1), mul(p0, -d2 * d2)), mul(p1, 2 * d1 * d1 + 3 * d1 * d2 + d2 * d2)), 1 / (3 * d1 * (d1 + d2))) : add(p1, mul(sub(p2, p1), 1 / 3));
+      if (smooth2) b2 = d3 > Tiny ? mul(add(add(mul(p1, d3 * d3), mul(p3, -d2 * d2)), mul(p2, 2 * d3 * d3 + 3 * d3 * d2 + d2 * d2)), 1 / (3 * d3 * (d3 + d2))) : add(p2, mul(sub(p1, p2), 1 / 3));
+    }
+    out.push({ from: i, to: j, p: [p1, b1, b2, p2] });
+  }
+  return out;
+}
+function bezier(s, u) {
+  const [a, b, c, d] = s.p;
+  const v2 = 1 - u;
+  return add(add(mul(a, v2 * v2 * v2), mul(b, 3 * v2 * v2 * u)), add(mul(c, 3 * v2 * u * u), mul(d, u * u * u)));
+}
+function samplePath(path13, perSegment = 32) {
+  const segs = segmentsOf(path13);
+  if (!segs.length) return path13.points.length ? [{ at: path13.points[0].position, along: 0, segment: 0, u: 0 }] : [];
+  const out = [{ at: segs[0].p[0], along: 0, segment: 0, u: 0 }];
+  segs.forEach((s, k) => {
+    const straight = (path13.points[s.from].join ?? "smooth") === "corner" && (path13.points[s.to].join ?? "smooth") === "corner";
+    const steps = straight ? 1 : perSegment;
+    for (let i = 1; i <= steps; i++) {
+      const u = i / steps;
+      const at = bezier(s, u);
+      const last = out[out.length - 1];
+      out.push({ at, along: last.along + len(sub(at, last.at)), segment: k, u });
+    }
+  });
+  return out;
+}
+function pathLength(path13) {
+  const s = samplePath(path13);
+  return s.length ? s[s.length - 1].along : 0;
+}
+function slerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  let bb = b;
+  if (d < 0) {
+    d = -d;
+    bb = [-b[0], -b[1], -b[2], -b[3]];
+  }
+  if (d > 0.9995) return qNorm([a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t, a[2] + (bb[2] - a[2]) * t, a[3] + (bb[3] - a[3]) * t]);
+  const th = Math.acos(d);
+  const s = Math.sin(th);
+  const wa = Math.sin((1 - t) * th) / s;
+  const wb = Math.sin(t * th) / s;
+  return [a[0] * wa + bb[0] * wb, a[1] * wa + bb[1] * wb, a[2] * wa + bb[2] * wb, a[3] * wa + bb[3] * wb];
+}
+function facingOn(path13, s, u) {
+  const a = path13.points[s.from].facing;
+  const b = path13.points[s.to].facing;
+  if (a && b) return slerp(a, b, u);
+  return a ?? b;
+}
+function pointAt(path13, distance, samples = samplePath(path13)) {
+  if (!samples.length) return void 0;
+  const segs = segmentsOf(path13);
+  const d = Math.max(0, Math.min(distance, samples[samples.length - 1].along));
+  let i = 1;
+  while (i < samples.length - 1 && samples[i].along < d) i++;
+  const a = samples[Math.max(0, i - 1)];
+  const b = samples[Math.min(samples.length - 1, i)];
+  const span = b.along - a.along;
+  const f = span > Tiny ? (d - a.along) / span : 0;
+  const at = add(a.at, mul(sub(b.at, a.at), f));
+  const tangent = span > Tiny ? mul(sub(b.at, a.at), 1 / span) : [0, 1, 0];
+  if (!segs.length) return { at, facing: path13.points[0]?.facing, tangent };
+  const seg = segs[b.segment];
+  const u = b.segment === a.segment ? a.u + (b.u - a.u) * f : b.u * f;
+  return { at, facing: facingOn(path13, seg, u), tangent };
+}
+function resample(path13, step2) {
+  const samples = samplePath(path13);
+  const total = samples.length ? samples[samples.length - 1].along : 0;
+  const out = [];
+  const s = Math.max(0.05, step2);
+  for (let d = 0; d < total; d += s) {
+    const p = pointAt(path13, d, samples);
+    out.push({ at: p.at, ...p.facing ? { facing: p.facing } : {}, along: d });
+  }
+  const end = pointAt(path13, total, samples);
+  if (end) out.push({ at: end.at, ...end.facing ? { facing: end.facing } : {}, along: total });
+  return out;
+}
 function pathInWorld(path13, t) {
   const rot = t.rotation;
   const s = t.scale;
@@ -4926,18 +5032,42 @@ function listScenes() {
     }))
   );
 }
-function sceneRefs(which) {
-  let data;
-  let file = scene.file;
+function serviceScene(which) {
   if (!which && !scene.file) throw new Error("No scene is open: name one, as scenes() gives them");
-  if (!which || sameFile(which, scene.file) || which.toLowerCase() === scene.name.toLowerCase() || which === scene.id) data = scene.data();
-  else {
-    const all = listScenes();
-    const found = all.find((s) => path12.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
-    if (!found) throw new Error(`No scene "${which}": scenes() lists them`);
-    file = found.file;
-    data = readSceneFile(file);
-  }
+  if (!which || sameFile(which, scene.file) || which.toLowerCase() === scene.name.toLowerCase() || which === scene.id) return { data: scene.data(), file: scene.file };
+  const all = listScenes();
+  const found = all.find((s) => path12.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
+  if (!found) throw new Error(`No scene "${which}": scenes() lists them`);
+  return { data: readSceneFile(found.file), file: found.file };
+}
+function servicePaths(which) {
+  const { data, file } = serviceScene(which);
+  return {
+    scene: data.name,
+    file,
+    paths: data.objects.filter((o) => o.kind === "path").map((o) => {
+      const world3 = pathInWorld(readPath(o.path) ?? { points: [] }, o.transform);
+      return {
+        id: o.id,
+        name: o.name ?? o.id,
+        closed: !!world3.closed,
+        length: Math.round(pathLength(world3) * 1e3) / 1e3,
+        points: world3.points.map((p) => ({ position: p.position, join: p.join ?? "smooth", ...p.facing ? { facing: p.facing } : {} }))
+      };
+    })
+  };
+}
+function servicePathSample(a) {
+  const { data } = serviceScene(a.scene || void 0);
+  const o = data.objects.find((x) => x.id === a.id && x.kind === "path");
+  if (!o) throw new Error(`No path "${a.id}" in ${data.name}: paths() lists them`);
+  const world3 = pathInWorld(readPath(o.path) ?? { points: [] }, o.transform);
+  const step2 = Math.max(0.05, Number(a.step) || 0.5);
+  const samples = resample(world3, step2);
+  return { id: o.id, length: samples.length ? samples[samples.length - 1].along : 0, step: step2, samples };
+}
+function sceneRefs(which) {
+  const { data, file } = serviceScene(which);
   return {
     scene: data.name,
     file,
@@ -5895,6 +6025,8 @@ export {
   listScenes,
   sceneRefs,
   serviceFocus,
+  servicePathSample,
+  servicePaths,
   serviceScenesEditing,
   serviceSelect
 };

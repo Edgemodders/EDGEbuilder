@@ -57,6 +57,7 @@ Last updated 2026-10-30.
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built, test 37) | Not run: checked outside the game on 2.51 |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built) | Not run |
+| [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
@@ -1502,6 +1503,20 @@ Before: a save loaded, a scene open (a new one is fine), EDGEbuilder's own camer
 | 11 | **Close** the scene, open it again | Both paths come back as they were. The session reads the file: format 3, two `path` objects |
 | 12 | Bake tab | A note: the paths are not baked, being data for other tools. No warning about them |
 | 13 | Edit off, then on | The paths are not drawn while Edit is off, and are again with Edit on |
+
+### B3e-2 Fly along and paths for other tools (Unreleased)
+
+Built on 2026-12-22 with B3e-1. **Fly along** in Selected Object moves the editor camera along the path at the Speed beside it, facing as the points face (`flyAlong`, `advanceFlight` in viewport.ts, `pointAt` in paths.ts). EDGEbuilder's service has `paths(scene?)` (each path in world space) and `pathSample(id, step, scene?)` (places every `step` metres), and `refs()` names paths as kind `path` (`servicePaths`, `servicePathSample` in the mod; `edgebuilder/service.mjs`).
+
+Before: B3e-1's scene open, with its paths, Edit on.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Select the path made with P. Selected Object: Speed 3, **Fly along** | Look: does the camera glide along the line from its first point to its last, turning as it faced when the points were set? The message line gives the path's length and the seconds it takes |
+| 2 | Speed 10, **Fly along**; press **Esc** halfway | Faster; Esc stops the camera where it is, and the camera keys work again |
+| 3 | Make a path with **Shift+P** points only (they have no facing), **Fly along** | The camera looks along the way the path goes |
+| 4 | The session, through REDnode's MCP tools: `edgebuilder__paths`, then `edgebuilder__pathSample` with the first path's id and step 1 | `paths` lists every path of the open scene with its points in the world and its length; `pathSample` gives a place every metre, the last at the path's length as Selected Object shows it |
+| 5 | **Fly along**, then Edit off before it ends | It stops, and the view is V's again |
 
 ### The scene's name in Selected Scene (0.14.1)
 

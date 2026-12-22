@@ -187,6 +187,43 @@ function pathLength(path) {
   const s = samplePath(path);
   return s.length ? s[s.length - 1].along : 0;
 }
+function slerp(a, b, t) {
+  let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  let bb = b;
+  if (d < 0) {
+    d = -d;
+    bb = [-b[0], -b[1], -b[2], -b[3]];
+  }
+  if (d > 0.9995) return qNorm([a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t, a[2] + (bb[2] - a[2]) * t, a[3] + (bb[3] - a[3]) * t]);
+  const th = Math.acos(d);
+  const s = Math.sin(th);
+  const wa = Math.sin((1 - t) * th) / s;
+  const wb = Math.sin(t * th) / s;
+  return [a[0] * wa + bb[0] * wb, a[1] * wa + bb[1] * wb, a[2] * wa + bb[2] * wb, a[3] * wa + bb[3] * wb];
+}
+function facingOn(path, s, u) {
+  const a = path.points[s.from].facing;
+  const b = path.points[s.to].facing;
+  if (a && b) return slerp(a, b, u);
+  return a ?? b;
+}
+function pointAt(path, distance, samples = samplePath(path)) {
+  if (!samples.length) return void 0;
+  const segs = segmentsOf(path);
+  const d = Math.max(0, Math.min(distance, samples[samples.length - 1].along));
+  let i = 1;
+  while (i < samples.length - 1 && samples[i].along < d) i++;
+  const a = samples[Math.max(0, i - 1)];
+  const b = samples[Math.min(samples.length - 1, i)];
+  const span = b.along - a.along;
+  const f = span > Tiny ? (d - a.along) / span : 0;
+  const at = add(a.at, mul(sub(b.at, a.at), f));
+  const tangent = span > Tiny ? mul(sub(b.at, a.at), 1 / span) : [0, 1, 0];
+  if (!segs.length) return { at, facing: path.points[0]?.facing, tangent };
+  const seg = segs[b.segment];
+  const u = b.segment === a.segment ? a.u + (b.u - a.u) * f : b.u * f;
+  return { at, facing: facingOn(path, seg, u), tangent };
+}
 function pathInWorld(path, t) {
   const rot = t.rotation;
   const s = t.scale;
@@ -540,6 +577,7 @@ var Viewport = class {
     if (!on) {
       this.cancel();
       this.disarm();
+      this.flight = void 0;
       this.box = void 0;
       this.rmb = this.mmb = false;
       this.unlock();
@@ -573,7 +611,10 @@ var Viewport = class {
   /** The editor camera's entity from the mod's state, or none (V's camera). */
   setCamera(entityId) {
     if (entityId === this.camEntity) return;
-    if (!entityId) this.keepCameraPose();
+    if (!entityId) {
+      this.keepCameraPose();
+      this.flight = void 0;
+    }
     this.camEntity = entityId;
     this.camComp = null;
     this.calib = void 0;
@@ -716,6 +757,45 @@ var Viewport = class {
     }
     this.pathPoint = { id: o.id, index: next };
     this.hooks.pathPoint?.(this.pathPoint);
+  }
+  /** B3e-2 Fly along: the editor camera moving along a path, its samples taken once at the start. */
+  flight;
+  /** Fly along: the editor camera along the path at `speed` m/s, facing as the points face (else along the path). Esc stops. */
+  flyAlong(id, speed) {
+    const o = this.objects.find((x) => x.id === id && x.kind === "path");
+    if (!this.edit || !this.camEntity || !this.camPos) return this.hooks.status("Fly along moves EDGEbuilder's own camera: turn Edit on (with the camera on in Settings) first.");
+    if (!o?.path || o.path.points.length < 2) return this.hooks.status("A path needs two points or more to fly along.");
+    const world3 = pathInWorld(o.path, o.transform);
+    const samples = samplePath(world3);
+    const length = samples[samples.length - 1].along;
+    this.cancel();
+    this.flight = { id, speed: Math.max(0.1, speed), along: 0, last: performance.now(), world: world3, samples, length };
+    this.hooks.status(`Flying along ${o.name ?? o.id}: ${length.toFixed(1)} m at ${this.flight.speed} m/s, ${(length / this.flight.speed).toFixed(1)} s. Esc stops.`);
+    this.kick();
+  }
+  get flying() {
+    return !!this.flight;
+  }
+  stopFlight(why) {
+    if (!this.flight) return;
+    this.flight = void 0;
+    if (why) this.hooks.status(why);
+  }
+  /** One frame of Fly along: the camera's place and look at the distance flown so far. */
+  advanceFlight() {
+    const f = this.flight;
+    if (!f) return;
+    if (!this.camEntity || !this.camPos) return this.stopFlight();
+    const now = performance.now();
+    f.along = Math.min(f.length, f.along + f.speed * (now - f.last) / 1e3);
+    f.last = now;
+    const p = pointAt(f.world, f.along, f.samples);
+    if (p) {
+      this.camPos = [...p.at];
+      this.look = lookOf(p.facing ? qRotate(p.facing, [0, 1, 0]) : p.tangent);
+      this.camDirty = true;
+    }
+    if (f.along >= f.length) this.stopFlight("Fly along: at the end of the path.");
   }
   /** C, or the panel's button: the picked point smooth or a corner. */
   toggleJoin() {
@@ -937,11 +1017,12 @@ var Viewport = class {
         return;
       }
       this.frame++;
-      this.wantEscape(!!(this.drag || this.placing || this.box));
+      this.wantEscape(!!(this.drag || this.placing || this.box || this.flight));
       this.probeIfMoved();
       this.hoverWorldIfMoved();
       this.flushMove();
       this.flyWhenReady();
+      this.advanceFlight();
       this.flyAndSend();
       const ok = await this.updateCamera();
       if (ok && this.edit && !this.builderAsked && this.cam) {
@@ -1735,6 +1816,7 @@ var Viewport = class {
     if (fieldFocused()) return;
     const key = e.key.toLowerCase();
     if (this.rmb && "wasdqe".includes(key)) return;
+    if (key === "escape" && this.flight) return this.stopFlight("Fly along stopped.");
     if (key === "escape" && this.placing) {
       this.disarm();
       return this.hooks.status("Drop at click cancelled.");
@@ -4950,6 +5032,11 @@ $2("pathClosed").addEventListener("change", (e) => {
   if (o) post({ type: "path", id: o.id, change: { op: "closed", closed: !!e.detail.checked } });
 });
 $2("pathJoin").addEventListener("click", () => viewport.toggleJoin());
+$2("pathFly").addEventListener("click", () => {
+  const o = onePath();
+  const speed = Number($2("pathSpeed").value) || 3;
+  if (o) viewport.flyAlong(o.id, speed);
+});
 $2("pathDeletePoint").addEventListener("click", () => viewport.deletePoint());
 $2("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
 $2("clear").addEventListener("click", () => post({ type: "clear" }));

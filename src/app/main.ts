@@ -3489,6 +3489,11 @@ $("pathClosed").addEventListener("change", (e) => {
   if (o) post({ type: "path", id: o.id, change: { op: "closed", closed: !!(e as CustomEvent<{ checked: boolean }>).detail.checked } });
 });
 $("pathJoin").addEventListener("click", () => viewport.toggleJoin());
+$("pathFly").addEventListener("click", () => {
+  const o = onePath();
+  const speed = Number(($("pathSpeed") as HTMLElement & { value: string }).value) || 3;
+  if (o) viewport.flyAlong(o.id, speed);
+});
 $("pathDeletePoint").addEventListener("click", () => viewport.deletePoint());
 $("rebuild").addEventListener("click", () => post({ type: "rebuild" }));
 $("clear").addEventListener("click", () => post({ type: "clear" }));

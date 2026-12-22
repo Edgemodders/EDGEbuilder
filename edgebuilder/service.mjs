@@ -5,7 +5,7 @@
 // argument checks and the MCP tools, and a bundler drops comments. It runs in EDGEbuilder's Node
 // mod after mod.mjs, so the import below is the same running module: the same open scene.
 
-import { listScenes, sceneRefs, serviceFocus, serviceScenesEditing, serviceSelect } from './mod.mjs';
+import { listScenes, sceneRefs, serviceFocus, servicePaths, servicePathSample, serviceScenesEditing, serviceSelect } from './mod.mjs';
 
 /**
  * @event scene-changed {{ name: string, id: string, file: string, objects: number }} The open scene changed: an edit was saved, or another scene was opened, made, renamed or closed (then name, id and file are empty). id is the scene's own id, kept through a rename or a move. Sent half a second after the last save.
@@ -22,7 +22,7 @@ export function scenes() {
 }
 
 /**
- * A scene's objects with their node references, for placing quest steps against them: the id, the ref the bake gives the node (edgebuilder/<scene>/<id> when the object has none of its own), kind (mesh, entity, light or npc), resource, a person's Character record, appearance, group, world position [x, y, z] in metres and rotation as a quaternion [x, y, z, w].
+ * A scene's objects with their node references, for placing quest steps against them: the id, the ref the bake gives the node (edgebuilder/<scene>/<id> when the object has none of its own), kind (mesh, entity, light, npc or path; a path's points come from paths()), resource, a person's Character record, appearance, group, world position [x, y, z] in metres and rotation as a quaternion [x, y, z, w].
  * @tool
  * @readonly
  * @param {string} [scene] The scene's name, id or full file path, as scenes() gives them. Leave it out for the scene open in EDGEbuilder (none may be open).
@@ -30,6 +30,30 @@ export function scenes() {
  */
 export function refs(scene) {
   return sceneRefs(scene || undefined);
+}
+
+/**
+ * A scene's paths (B3e): rows of points made in EDGEbuilder for a camera or another tool to follow. For each: its id, name, whether it is closed (the last point joins the first), its length in metres, and its points in world space: position [x, y, z] in metres, join ("smooth": the path curves through it, "corner": it turns sharply), and facing, the camera's facing when the point was set, a quaternion [x, y, z, w], when it has one. The curve between points is in EDGEbuilder's docs (paths.html, The curve); pathSample gives places along it ready to play.
+ * @tool
+ * @readonly
+ * @param {string} [scene] The scene's name, id or full file path, as scenes() gives them. Leave it out for the scene open in EDGEbuilder.
+ * @returns {{ scene: string, file: string, paths: { id: string, name: string, closed: boolean, length: number, points: { position: number[], join: string, facing?: number[] }[] }[] }} The scene's name, its file and its paths.
+ */
+export function paths(scene) {
+  return servicePaths(scene || undefined);
+}
+
+/**
+ * Places along one path every step metres, from its start to its end (both included), in world space: at [x, y, z], along (metres from the start), and facing [x, y, z, w] where the path's points have facings (blended between them). For moving a camera along the path at an even speed: the time is the tool's.
+ * @tool
+ * @readonly
+ * @param {string | { scene?: string, id: string, step?: number }} id The path's id, as paths() gives it, or { scene, id, step }.
+ * @param {number} [step] Metres between places, 0.5 when left out (at least 0.05).
+ * @param {string} [scene] The scene's name, id or file. Leave it out for the open scene.
+ * @returns {{ id: string, length: number, step: number, samples: { at: number[], along: number, facing?: number[] }[] }} The path's id, its length, the step and the places.
+ */
+export function pathSample(id, step, scene) {
+  return servicePathSample(typeof id === 'object' && id ? id : { id, step, scene });
 }
 
 /**

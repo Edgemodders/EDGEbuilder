@@ -54,7 +54,7 @@ import { isTextureLine, loadFab, type BridgeCall, type FabCore, type FabPrepared
 import { cleanFolderName, fileNameOf, folderIn, readLibraryRoot, refOf, scanShelf, slugOf, suggestedLibraryRoot, toRecycleBin, whereIs, writeLibraryRoot } from "./scenes";
 import { copyOf, duplicate as copySelection, makeGroup, pasteOf, standPoint, ungroup as openGroups, upright, type Clip } from "./arrange";
 import { add, basisFromMatrix, lookOf, mul, qLook, sub, type GameMatrix, type V3 } from "./math";
-import { toPathSpace } from "./paths";
+import { pathInWorld, pathLength, readPath, resample, toPathSpace } from "./paths";
 import { AnyLook, Features, type PreviewPart, type AssetEntry, type AssetFrom, type AssetInfo, type AssetKind, type BakeRecord, type LibraryBake, type PageMessage, type PathChange, type DropLike, type Place, type PlaceRoot, type SceneObject, type SceneTransform, type Snapshot, type DoorState, type SectorView, type WorldEdit, type WorldKind, type WorldNodeRef, type WorldPicked, type WorldThing } from "./protocol";
 
 /** A base-game entity template that is a bare entity: no components, no appearances. The editor camera is this with a camera component attached. */
@@ -3613,19 +3613,51 @@ export interface ServiceRef {
 }
 
 /** The open scene's objects, or another scene's by file or name. */
-export function sceneRefs(which?: string): { scene: string; file: string; refs: ServiceRef[] } {
-  let data: SceneFile;
-  let file = scene.file;
+/** A scene for the service, by name, id or file; the open one when none is named. */
+function serviceScene(which?: string): { data: SceneFile; file: string } {
   if (!which && !scene.file) throw new Error("No scene is open: name one, as scenes() gives them");
-  if (!which || sameFile(which, scene.file) || which.toLowerCase() === scene.name.toLowerCase() || which === scene.id) data = scene.data();
-  else {
-    const all = listScenes();
-    const found =
-      all.find((s) => path.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
-    if (!found) throw new Error(`No scene "${which}": scenes() lists them`);
-    file = found.file;
-    data = readSceneFile(file);
-  }
+  if (!which || sameFile(which, scene.file) || which.toLowerCase() === scene.name.toLowerCase() || which === scene.id) return { data: scene.data(), file: scene.file };
+  const all = listScenes();
+  const found =
+    all.find((s) => path.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
+  if (!found) throw new Error(`No scene "${which}": scenes() lists them`);
+  return { data: readSceneFile(found.file), file: found.file };
+}
+
+/** B3e: a scene's paths in world space, for EDGEdirector and other tools. */
+export function servicePaths(which?: string): { scene: string; file: string; paths: { id: string; name: string; closed: boolean; length: number; points: { position: number[]; join: string; facing?: number[] }[] }[] } {
+  const { data, file } = serviceScene(which);
+  return {
+    scene: data.name,
+    file,
+    paths: data.objects
+      .filter((o) => o.kind === "path")
+      .map((o) => {
+        const world = pathInWorld(readPath(o.path) ?? { points: [] }, o.transform);
+        return {
+          id: o.id,
+          name: o.name ?? o.id,
+          closed: !!world.closed,
+          length: Math.round(pathLength(world) * 1000) / 1000,
+          points: world.points.map((p) => ({ position: p.position, join: p.join ?? "smooth", ...(p.facing ? { facing: p.facing } : {}) })),
+        };
+      }),
+  };
+}
+
+/** B3e: places and facings every `step` metres along a path, world space, ready to play. */
+export function servicePathSample(a: { scene?: string; id: string; step?: number }): { id: string; length: number; step: number; samples: { at: number[]; facing?: number[]; along: number }[] } {
+  const { data } = serviceScene(a.scene || undefined);
+  const o = data.objects.find((x) => x.id === a.id && x.kind === "path");
+  if (!o) throw new Error(`No path "${a.id}" in ${data.name}: paths() lists them`);
+  const world = pathInWorld(readPath(o.path) ?? { points: [] }, o.transform);
+  const step = Math.max(0.05, Number(a.step) || 0.5);
+  const samples = resample(world, step);
+  return { id: o.id, length: samples.length ? samples[samples.length - 1].along : 0, step, samples };
+}
+
+export function sceneRefs(which?: string): { scene: string; file: string; refs: ServiceRef[] } {
+  const { data, file } = serviceScene(which);
   return {
     scene: data.name,
     file,

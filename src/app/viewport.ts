@@ -39,7 +39,7 @@ import {
   qLook,
 } from "../math";
 import type { PathChange, PathData, SceneObject, SceneTransform, Snapshot } from "../protocol";
-import { pathInWorld, samplePath, toPathSpace } from "../paths";
+import { pathInWorld, pointAt, samplePath, toPathSpace } from "../paths";
 
 type Axis = "x" | "y" | "z";
 
@@ -313,6 +313,7 @@ export class Viewport {
     if (!on) {
       this.cancel();
       this.disarm();
+      this.flight = undefined;
       this.box = undefined;
       this.rmb = this.mmb = false;
       this.unlock();
@@ -351,7 +352,10 @@ export class Viewport {
   /** The editor camera's entity from the mod's state, or none (V's camera). */
   setCamera(entityId: string | undefined): void {
     if (entityId === this.camEntity) return;
-    if (!entityId) this.keepCameraPose();
+    if (!entityId) {
+      this.keepCameraPose();
+      this.flight = undefined;
+    }
     this.camEntity = entityId;
     this.camComp = null;
     this.calib = undefined; // another camera: learn the screen again
@@ -517,6 +521,50 @@ export class Viewport {
     // The new point is picked once the mod's answer brings it (setScene keeps it only if it is there).
     this.pathPoint = { id: o.id, index: next };
     this.hooks.pathPoint?.(this.pathPoint);
+  }
+
+  /** B3e-2 Fly along: the editor camera moving along a path, its samples taken once at the start. */
+  private flight: { id: string; speed: number; along: number; last: number; world: PathData; samples: ReturnType<typeof samplePath>; length: number } | undefined;
+
+  /** Fly along: the editor camera along the path at `speed` m/s, facing as the points face (else along the path). Esc stops. */
+  flyAlong(id: string, speed: number): void {
+    const o = this.objects.find((x) => x.id === id && x.kind === "path");
+    if (!this.edit || !this.camEntity || !this.camPos) return this.hooks.status("Fly along moves EDGEbuilder's own camera: turn Edit on (with the camera on in Settings) first.");
+    if (!o?.path || o.path.points.length < 2) return this.hooks.status("A path needs two points or more to fly along.");
+    const world = pathInWorld(o.path, o.transform);
+    const samples = samplePath(world);
+    const length = samples[samples.length - 1].along;
+    this.cancel();
+    this.flight = { id, speed: Math.max(0.1, speed), along: 0, last: performance.now(), world, samples, length };
+    this.hooks.status(`Flying along ${o.name ?? o.id}: ${length.toFixed(1)} m at ${this.flight.speed} m/s, ${(length / this.flight.speed).toFixed(1)} s. Esc stops.`);
+    this.kick();
+  }
+
+  get flying(): boolean {
+    return !!this.flight;
+  }
+
+  stopFlight(why?: string): void {
+    if (!this.flight) return;
+    this.flight = undefined;
+    if (why) this.hooks.status(why);
+  }
+
+  /** One frame of Fly along: the camera's place and look at the distance flown so far. */
+  private advanceFlight(): void {
+    const f = this.flight;
+    if (!f) return;
+    if (!this.camEntity || !this.camPos) return this.stopFlight();
+    const now = performance.now();
+    f.along = Math.min(f.length, f.along + (f.speed * (now - f.last)) / 1000);
+    f.last = now;
+    const p = pointAt(f.world, f.along, f.samples);
+    if (p) {
+      this.camPos = [...p.at] as V3;
+      this.look = lookOf(p.facing ? qRotate(p.facing as Q, [0, 1, 0]) : p.tangent);
+      this.camDirty = true;
+    }
+    if (f.along >= f.length) this.stopFlight("Fly along: at the end of the path.");
   }
 
   /** C, or the panel's button: the picked point smooth or a corner. */
@@ -760,11 +808,12 @@ export class Viewport {
         return;
       }
       this.frame++;
-      this.wantEscape(!!(this.drag || this.placing || this.box));
+      this.wantEscape(!!(this.drag || this.placing || this.box || this.flight));
       this.probeIfMoved();
       this.hoverWorldIfMoved();
       this.flushMove();
       this.flyWhenReady();
+      this.advanceFlight();
       this.flyAndSend();
       const ok = await this.updateCamera();
       if (ok && this.edit && !this.builderAsked && this.cam) {
@@ -1635,6 +1684,7 @@ export class Viewport {
     if (fieldFocused()) return;
     const key = e.key.toLowerCase();
     if (this.rmb && "wasdqe".includes(key)) return; // flying
+    if (key === "escape" && this.flight) return this.stopFlight("Fly along stopped.");
     if (key === "escape" && this.placing) {
       this.disarm();
       return this.hooks.status("Drop at click cancelled.");

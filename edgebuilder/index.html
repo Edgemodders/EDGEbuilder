@@ -388,6 +388,12 @@
               <rn-button id="pathJoin" variant="ghost" disabled title="C: the picked point is a corner (the path turns sharply there) or smooth (it curves through)">Make a corner</rn-button>
               <rn-button id="pathDeletePoint" variant="ghost" disabled title="Delete, with a point picked">Delete point</rn-button>
             </div>
+            <div class="grid">
+              <rn-input id="pathSpeed" label="Speed, m/s" value="3" title="How fast Fly along moves the camera. A tool that plays the path (EDGEdirector) sets its own time"></rn-input>
+            </div>
+            <div class="row">
+              <rn-button id="pathFly" variant="ghost" title="Moves EDGEbuilder's camera along the path, facing as its points face (along the path where none does). Esc stops. Needs Edit on">Fly along</rn-button>
+            </div>
             <div id="pathNote" class="count"></div>
           </div>
           <div id="solidRow" hidden>
