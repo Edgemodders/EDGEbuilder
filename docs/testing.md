@@ -55,7 +55,8 @@ Last updated 2026-10-30.
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
-| [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
+| [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Partly run (1 to 3 passed) |
+| [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (built, not deployed) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
@@ -1467,6 +1468,27 @@ Changed on 2026-12-22, after R0's run: a click cannot pick an instanced mesh on 
 | 3 | Click a door | Neither line |
 | 4 | The session picks the pair of trash cans again; **Remove from world**, then open the Bake tab | Look: does the Bake tab say that 1 removal takes several copies (2 in all), and that removed meshes may still show from far off? (The cans themselves stay in view: an instanced mesh cannot be hidden live on 2.51) |
 | 5 | Scene tab: **Restore** the trash cans | Their removal is gone from the scene |
+
+**Results (2026-12-22, on test 40):** steps 1 to 3 passed (step 3 with a door picked from World > Nearby). Found on the way:
+
+- **Open: a click on a door far from V picks what is behind it.** Before Scan Doors, a click on a door in front of the camera picked the street. The picker asks REDnode's `world.near` for doors, which looks only around V (30 m, `NearRadius`), and a door's collision is not in the groups the click's line tests, so the line goes on to the street. The owner, 2026-12-22: a door in front of the camera must be picked when clicked, wherever V is; held for now, kept here to solve. Ways agreed as possible: search as far as the point under the cursor (capped near 200 m), or ask REDnode for `world.near` around a given point (not filed).
+- **Go to on the trash cans changed nothing**: the session's pick through the service had already flown the camera there, and an instanced mesh cannot be outlined on 2.51 (REDnode #74), so nothing showed the cans were picked. Asked for the same day, and built: Selected Node's **Add Pin** and **Look At** (below).
+
+### Selected Node's Add Pin and Look At (Unreleased)
+
+Asked for by the owner on 2026-12-22 in the run above, built the same day. **Add Pin** (`#worldPin`) puts one of REDnode's pins (`world.pin`, #43) at the picked thing, its foot at the bottom middle of its box; the button becomes **Remove Pin**. One pin per thing (by its key, `pinIds` in mod.ts, `worldObjects.pinned`); never saved: REDnode takes them when EDGEbuilder stops or the game session ends (`checkPins` after a load). **Look At** (`#worldLook`) turns the editor camera where it stands to face the middle of the thing's box (`lookToward` in viewport.ts; turns Edit on first, as Go to does). The box is the tooltip's (`tipFor`): the registry's box for a mesh, a door-sized one otherwise.
+
+Before: a scene open, Edit on, World tab, **Meshes** on.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Pick a mesh (a click), then **Add Pin** | Look: does a pin stand at the mesh, labelled with its file name and its entry and sector? The button says **Remove Pin** |
+| 2 | Fly 50 m off, pick something else, then pick the first mesh again | The pin is still there; the button says **Remove Pin** again for that mesh, **Add Pin** for the other |
+| 3 | **Remove Pin** | The pin goes; the button says **Add Pin** |
+| 4 | The session picks the pair of trash cans (entry 3229) in the Sector drawer; **Add Pin** | Look: does the pin stand at the cans, though they have no outline? |
+| 5 | Turn the camera away from the cans; **Look At** | Look: does the camera, where it is, now face the cans? |
+| 6 | Edit off, then **Look At** with something picked | Edit goes on and the camera faces it |
+| 7 | Load a save | The pins are gone, and Selected Node's button says **Add Pin** |
 
 ### Remember camera position (Unreleased)
 

@@ -117,6 +117,12 @@ declare module "rednode" {
     spawned?(): { id: EntityId; attached: boolean; scene?: string }[];
     /** The entities near V, nearest first (REDnode 0.4x and later). */
     near?(options?: { radius?: number; files?: boolean; uses?: string[] }): Promise<NearEntity[]>;
+    /** A glowing pin with a label, drawn by REDnode's overlay (#43); gone when the package stops or the game session ends. Answers its id. */
+    pin?(options: { at: { x: number; y: number; z: number }; title: string; text?: string; style?: { color?: string; scale?: "fit" | "world" | "screen"; pinHeight?: number } }): Promise<number>;
+    /** Removes one of this package's pins; false when there was none with that id. */
+    unpin?(id: number): Promise<boolean>;
+    /** This package's pins. */
+    pins?(): Promise<{ id: number }[]>;
     /** The files an entity uses: its template's path hash and the rest. */
     files?(entity: GameRef | EntityId | string): Promise<{ template: string | null; components: number; files: string[] }>;
     /** Starts the world node registry (#24) and answers its state; it knows sectors that load after it starts (REDnode 0.67.3 and later, experimental). */

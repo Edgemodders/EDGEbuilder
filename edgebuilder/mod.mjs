@@ -2717,6 +2717,7 @@ async function checkWorld() {
   }
   if (state.world === "ready" && before !== "ready") {
     void startRegistry().then(() => applyEdits());
+    void checkPins();
     lookAtBakes();
     void inTurn("Show scenes that are on", () => reloadOn());
     previewsBackSoon();
@@ -3938,6 +3939,44 @@ async function applyEdits() {
   console.log(`World edits: ${done} of ${all.length} removal${all.length === 1 ? "" : "s"} in the game${lost ? `; ${lost} not found after a game update` : ""}${done + lost < all.length ? "; the rest when their part of the world loads" : ""}`);
   const lostHere = scene.worldEdits.filter((e) => state.worldObjects.lost?.[e.id]);
   if (lostHere.length) say(`${lostHere.length === 1 ? `${lostHere[0].label} was` : `${lostHere.length} of ${scene.name}'s removals were`} not found after a game update, so ${lostHere.length === 1 ? "it is" : "they are"} not removed: the Scene tab marks ${lostHere.length === 1 ? "it" : "them"}.`, "warn");
+}
+var pinIds = /* @__PURE__ */ new Map();
+function publishPins() {
+  state.worldObjects.pinned = [...pinIds.keys()];
+}
+async function togglePin(at) {
+  const p = state.worldObjects.picked;
+  if (!p) return say("Pick something first: with Edit on, click it, or pick it on the World tab.", "warn");
+  if (typeof world2.pin !== "function") return say("Pins need a newer REDnode (world.pin).", "warn");
+  const had = pinIds.get(p.key);
+  if (had !== void 0) {
+    pinIds.delete(p.key);
+    try {
+      await world2.unpin(had);
+    } catch {
+    }
+  } else {
+    const [x, y, z] = at ?? p.position;
+    const title = (p.resource ? path12.basename(p.resource) : p.label).slice(0, 80);
+    const text2 = (p.node ? `entry ${p.node.entry} in ${path12.basename(p.node.sector || p.node.sectorHash)}` : p.className).slice(0, 160);
+    try {
+      pinIds.set(p.key, await world2.pin({ at: { x, y, z }, title, text: text2 }));
+    } catch (err) {
+      say(`Add Pin: ${err.message}`, "warn");
+    }
+  }
+  publishPins();
+}
+async function checkPins() {
+  if (!pinIds.size || typeof world2.pins !== "function") return;
+  try {
+    const live = new Set((await world2.pins()).map((x) => x.id));
+    for (const [key, id] of pinIds) if (!live.has(id)) pinIds.delete(key);
+  } catch {
+    return;
+  }
+  publishPins();
+  publish();
 }
 async function removePicked() {
   const p = state.worldObjects.picked;
@@ -5212,6 +5251,10 @@ channel.on((m) => {
         break;
       case "world.remove":
         await inTurn("Remove from world", () => removePicked());
+        break;
+      case "world.pin":
+        await togglePin(m.at);
+        publish();
         break;
       case "project.pick":
         pickProject(m.dir);

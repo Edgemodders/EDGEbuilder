@@ -1639,6 +1639,9 @@ function renderWorld(s: Snapshot): void {
     $("worldRestore").hidden = true;
     for (const id of DoorButtons) $(id).hidden = true;
     $("worldGo").setAttribute("disabled", "");
+    $("worldLook").setAttribute("disabled", "");
+    $("worldPin").setAttribute("disabled", "");
+    $("worldPin").textContent = "Add Pin";
     $("worldRedcode").hidden = true;
     return;
   }
@@ -1683,6 +1686,11 @@ function renderWorld(s: Snapshot): void {
   $("doorRestore").hidden = !canSet || !kept;
   for (const id of ["doorOpen", "doorClose", "doorLock"]) if (!s.scene.file) $(id).title = "Open a scene first: a door's state is kept in the open scene";
   $("worldGo").toggleAttribute("disabled", s.world !== "ready");
+  $("worldLook").toggleAttribute("disabled", s.world !== "ready");
+  const pinned = !!wo.pinned?.includes(picked.key);
+  $("worldPin").textContent = pinned ? "Remove Pin" : "Add Pin";
+  $("worldPin").title = pinned ? "Take its pin away" : "A pin at it, seen from far off and through walls. One per object; not saved";
+  $("worldPin").toggleAttribute("disabled", s.world !== "ready");
   // EDGEbuilder #11: its sector in REDcode's sector view, when REDcode's service is there and the sector is named.
   $("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
 }
@@ -1770,6 +1778,29 @@ $("worldRestore").addEventListener("click", () => {
 $("worldGo").addEventListener("click", () => {
   const p = state?.worldObjects.picked;
   if (p) flyToThing(p);
+});
+/** The middle of a world thing's box (the tooltip's corners), for Look At and its pin. */
+function middleOf(t: WorldThing): V3 {
+  const c = tipFor(t).corners;
+  return [0, 1, 2].map((i) => (Math.min(...c.map((v) => v[i])) + Math.max(...c.map((v) => v[i]))) / 2) as V3;
+}
+$("worldLook").addEventListener("click", () => {
+  const p = state?.worldObjects.picked;
+  if (!p || !state || state.world !== "ready" || state.settings.editorCamera === false) return;
+  const edit = $("edit") as HTMLElement & { checked: boolean };
+  if (!edit.checked) {
+    edit.checked = true;
+    viewport.setEdit(true);
+  }
+  viewport.lookToward(middleOf(p));
+});
+$("worldPin").addEventListener("click", () => {
+  const p = state?.worldObjects.picked;
+  if (!p) return;
+  // A pin stands on the ground: its foot at the bottom middle of the box.
+  const c = tipFor(p).corners;
+  const m = middleOf(p);
+  post({ type: "world.pin", at: [m[0], m[1], Math.min(...c.map((v) => v[2]))] });
 });
 $("worldEdits").addEventListener(
   "click",

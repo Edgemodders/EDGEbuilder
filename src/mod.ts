@@ -677,6 +677,7 @@ async function checkWorld(): Promise<void> {
   }
   if (state.world === "ready" && before !== "ready") {
     void startRegistry().then(() => applyEdits());
+    void checkPins();
     lookAtBakes();
     void inTurn("Show scenes that are on", () => reloadOn());
     previewsBackSoon();
@@ -2265,6 +2266,57 @@ async function applyEdits(): Promise<void> {
   if (lostHere.length) say(`${lostHere.length === 1 ? `${lostHere[0].label} was` : `${lostHere.length} of ${scene.name}'s removals were`} not found after a game update, so ${lostHere.length === 1 ? "it is" : "they are"} not removed: the Scene tab marks ${lostHere.length === 1 ? "it" : "them"}.`, "warn");
 }
 
+// ---- Selected Node's pins ---------------------------------------------------------------------------
+//
+// Add Pin puts one of REDnode's pins (world.pin, #43) at the picked thing, so a thing the game cannot
+// outline (an instanced mesh on 2.51, REDnode #74) can still be found. One per thing, by its key; never
+// saved: REDnode takes them away when EDGEbuilder stops or the game session ends.
+
+const pinIds = new Map<string, number>();
+
+function publishPins(): void {
+  state.worldObjects.pinned = [...pinIds.keys()];
+}
+
+/** Add Pin, or Remove Pin when the picked thing has one. `at` is the page's aim point (the middle of its box). */
+async function togglePin(at?: [number, number, number]): Promise<void> {
+  const p = state.worldObjects.picked;
+  if (!p) return say("Pick something first: with Edit on, click it, or pick it on the World tab.", "warn");
+  if (typeof world.pin !== "function") return say("Pins need a newer REDnode (world.pin).", "warn");
+  const had = pinIds.get(p.key);
+  if (had !== undefined) {
+    pinIds.delete(p.key);
+    try {
+      await world.unpin!(had);
+    } catch {
+      // Already gone with the game session.
+    }
+  } else {
+    const [x, y, z] = at ?? p.position;
+    const title = (p.resource ? path.basename(p.resource) : p.label).slice(0, 80);
+    const text = (p.node ? `entry ${p.node.entry} in ${path.basename(p.node.sector || p.node.sectorHash)}` : p.className).slice(0, 160);
+    try {
+      pinIds.set(p.key, await world.pin({ at: { x, y, z }, title, text }));
+    } catch (err) {
+      say(`Add Pin: ${(err as Error).message}`, "warn");
+    }
+  }
+  publishPins();
+}
+
+/** After a load: forget pins REDnode no longer has (they go with the game session). */
+async function checkPins(): Promise<void> {
+  if (!pinIds.size || typeof world.pins !== "function") return;
+  try {
+    const live = new Set((await world.pins()).map((x) => x.id));
+    for (const [key, id] of pinIds) if (!live.has(id)) pinIds.delete(key);
+  } catch {
+    return;
+  }
+  publishPins();
+  publish();
+}
+
 /** Remove from world: the picked door (or mesh) hidden now and kept in the scene. One undo step. */
 async function removePicked(): Promise<void> {
   const p = state.worldObjects.picked;
@@ -3806,6 +3858,10 @@ channel.on<PageMessage>((m) => {
         break;
       case "world.remove":
         await inTurn("Remove from world", () => removePicked());
+        break;
+      case "world.pin":
+        await togglePin(m.at);
+        publish();
         break;
       case "project.pick":
         pickProject(m.dir);

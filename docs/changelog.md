@@ -18,6 +18,8 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - EDGEbuilder's REDnode service has `paths` and `pathSample`: a scene's paths in the world, and places along one every few metres, for EDGEdirector and other packages (and assistants, as `edgebuilder__paths` and `edgebuilder__pathSample`).
 - The Library drawer has a filter box at its bottom: type part of a name and the tree shows only the scenes, bakes and models whose name has it, with the folders they are in opened.
 - Settings, **Remember camera position** (off by default): when you turn Edit off, the view goes back to V as before; when you turn Edit on again, EDGEbuilder's camera goes back to where you left it.
+- Selected Node has **Add Pin**: a pin at the picked object, seen from far off and through walls, for objects the game cannot outline (such as a row of trash cans placed as one). It becomes **Remove Pin**; one pin per object, and pins are not saved.
+- Selected Node has **Look At**: the camera stays where it is and turns to face the picked object.
 
 **Changed**
 

@@ -34,6 +34,7 @@ import {
   type Q,
   type Ray,
   type V3,
+  lookAt,
   lookAxes,
   lookOf,
   qLook,
@@ -199,6 +200,8 @@ export class Viewport {
   private lastPos: V3 | undefined;
   private look: Look | undefined;
   private flyAsk: { object: SceneObject; until: number } | undefined;
+  /** Selected Node's Look At: the point to turn the camera to, once the editor camera is there. */
+  private lookAsk: { point: V3; until: number } | undefined;
   private camDirty = false;
   private builderAsked = false;
   /** Builder mode paused: the overlay left interactive mode (F10), V has the view back; nothing moves or is drawn. */
@@ -1341,7 +1344,22 @@ export class Viewport {
     this.kick();
   }
 
+  /** Selected Node's Look At: the camera stays where it is and turns to face the point. Waits for the camera, since Edit may just have gone on. */
+  lookToward(point: V3): void {
+    this.lookAsk = { point, until: performance.now() + 8000 };
+    this.kick();
+  }
+
   private flyWhenReady(): void {
+    if (this.lookAsk) {
+      if (performance.now() > this.lookAsk.until) this.lookAsk = undefined;
+      else if (this.camEntity && this.camPos && this.look) {
+        const l = lookAt(this.camPos, this.lookAsk.point);
+        this.look = { yaw: l.yaw, pitch: Math.max(-89, Math.min(89, l.pitch)) };
+        this.camDirty = true;
+        this.lookAsk = undefined;
+      }
+    }
     if (!this.flyAsk) return;
     if (performance.now() > this.flyAsk.until) this.flyAsk = undefined;
     else if (this.camEntity && this.camPos && this.look) {

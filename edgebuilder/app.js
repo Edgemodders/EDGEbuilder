@@ -129,6 +129,9 @@ function lookAxes(l) {
   const q = qLook(l);
   return { fwd: qRotate(q, [0, 1, 0]), right: qRotate(q, [1, 0, 0]), up: qRotate(q, [0, 0, 1]) };
 }
+function lookAt(from2, to) {
+  return lookOf(sub(to, from2));
+}
 
 // src/paths.ts
 var Alpha = 0.5;
@@ -523,6 +526,8 @@ var Viewport = class {
   lastPos;
   look;
   flyAsk;
+  /** Selected Node's Look At: the point to turn the camera to, once the editor camera is there. */
+  lookAsk;
   camDirty = false;
   builderAsked = false;
   /** Builder mode paused: the overlay left interactive mode (F10), V has the view back; nothing moves or is drawn. */
@@ -1503,7 +1508,21 @@ var Viewport = class {
     this.flyAsk = { object, until: performance.now() + 8e3 };
     this.kick();
   }
+  /** Selected Node's Look At: the camera stays where it is and turns to face the point. Waits for the camera, since Edit may just have gone on. */
+  lookToward(point) {
+    this.lookAsk = { point, until: performance.now() + 8e3 };
+    this.kick();
+  }
   flyWhenReady() {
+    if (this.lookAsk) {
+      if (performance.now() > this.lookAsk.until) this.lookAsk = void 0;
+      else if (this.camEntity && this.camPos && this.look) {
+        const l = lookAt(this.camPos, this.lookAsk.point);
+        this.look = { yaw: l.yaw, pitch: Math.max(-89, Math.min(89, l.pitch)) };
+        this.camDirty = true;
+        this.lookAsk = void 0;
+      }
+    }
     if (!this.flyAsk) return;
     if (performance.now() > this.flyAsk.until) this.flyAsk = void 0;
     else if (this.camEntity && this.camPos && this.look) {
@@ -3499,6 +3518,9 @@ function renderWorld(s) {
     $2("worldRestore").hidden = true;
     for (const id of DoorButtons) $2(id).hidden = true;
     $2("worldGo").setAttribute("disabled", "");
+    $2("worldLook").setAttribute("disabled", "");
+    $2("worldPin").setAttribute("disabled", "");
+    $2("worldPin").textContent = "Add Pin";
     $2("worldRedcode").hidden = true;
     return;
   }
@@ -3540,6 +3562,11 @@ function renderWorld(s) {
   $2("doorRestore").hidden = !canSet || !kept;
   for (const id of ["doorOpen", "doorClose", "doorLock"]) if (!s.scene.file) $2(id).title = "Open a scene first: a door's state is kept in the open scene";
   $2("worldGo").toggleAttribute("disabled", s.world !== "ready");
+  $2("worldLook").toggleAttribute("disabled", s.world !== "ready");
+  const pinned = !!wo.pinned?.includes(picked2.key);
+  $2("worldPin").textContent = pinned ? "Remove Pin" : "Add Pin";
+  $2("worldPin").title = pinned ? "Take its pin away" : "A pin at it, seen from far off and through walls. One per object; not saved";
+  $2("worldPin").toggleAttribute("disabled", s.world !== "ready");
   $2("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
 }
 function redcodePlace(s) {
@@ -3618,6 +3645,27 @@ $2("worldRestore").addEventListener("click", () => {
 $2("worldGo").addEventListener("click", () => {
   const p = state?.worldObjects.picked;
   if (p) flyToThing(p);
+});
+function middleOf(t) {
+  const c = tipFor(t).corners;
+  return [0, 1, 2].map((i) => (Math.min(...c.map((v2) => v2[i])) + Math.max(...c.map((v2) => v2[i]))) / 2);
+}
+$2("worldLook").addEventListener("click", () => {
+  const p = state?.worldObjects.picked;
+  if (!p || !state || state.world !== "ready" || state.settings.editorCamera === false) return;
+  const edit = $2("edit");
+  if (!edit.checked) {
+    edit.checked = true;
+    viewport.setEdit(true);
+  }
+  viewport.lookToward(middleOf(p));
+});
+$2("worldPin").addEventListener("click", () => {
+  const p = state?.worldObjects.picked;
+  if (!p) return;
+  const c = tipFor(p).corners;
+  const m = middleOf(p);
+  post({ type: "world.pin", at: [m[0], m[1], Math.min(...c.map((v2) => v2[2]))] });
 });
 $2("worldEdits").addEventListener(
   "click",

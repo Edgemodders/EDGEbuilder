@@ -404,6 +404,8 @@ export interface Snapshot {
     note?: string;
     /** R1 find again: removals (by edit id) whose node was not found after a game update, with why; not removed. */
     lost?: Record<string, string>;
+    /** The things with a pin from Selected Node's Add Pin, by key: one each, for this session only. */
+    pinned?: string[];
   };
   /** S1 (EDGEbuilder #9): the World tab's Sectors sub-tab and the Sector drawer. */
   sectors: Sectors;
@@ -642,6 +644,8 @@ export type PageMessage =
   | { type: "world.kinds"; kinds: WorldKind[] }
   /** Remove the picked thing from the world: hidden now, kept in the scene. One undo step. */
   | { type: "world.remove" }
+  /** Selected Node's Add Pin / Remove Pin: one pin at the picked thing, or the one there taken away. Not saved. */
+  | { type: "world.pin"; at?: [number, number, number] }
   /** D2: open, close, lock or unlock the picked door, kept in the scene. One undo step. */
   | { type: "world.door"; act: "open" | "close" | "lock" | "unlock" }
   /** S1: find sectors around V, around the camera (at its place) or by name or grid. */
