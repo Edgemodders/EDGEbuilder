@@ -200,7 +200,7 @@ So a removal must be **found again, not kept by number**: by the id hash where t
 - it can take its collision actors along when they are found by place;
 - far stand-ins and occluders cannot be taken along, so the panel says so.
 
-The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's `sector.build`: a REDbridge request, once the in-game half confirms them. Listing a sector's collision actors with their places also needs REDbridge, since EDGEbuilder should not read a 1.6 MB node as JSON each time. (Both since built on REDbridge's main, 1603254, 2026-12-14, not in a release yet.)
+The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's `sector.build`: a REDbridge request, once the in-game half confirms them. Listing a sector's collision actors with their places also needs REDbridge, since EDGEbuilder should not read a 1.6 MB node as JSON each time. (Both since built on REDbridge's main, 1603254, 2026-12-14, and **released in REDbridge 0.25.0 on 2026-12-22** at EDGEbuilder's ask, with R0 credited as their in-game confirmation: https://github.com/Edgemodders/REDbridge/releases/tag/v0.25.0. The wiki's page on them: https://edgemodders.ai/wiki/redbridge/building.html.)
 
 **R0 results in the game (2026-12-22, the owner, on game 2.51 with REDnode 0.97.0; testing.md, "R0 Remove anything: the probe in game").** Live removals on test 39, the bake on test 40, written with REDbridge's main:
 
@@ -221,7 +221,7 @@ The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's
 2. **Instanced meshes**: picked from their copies' places, which REDbridge's `sector.nodes` has (not from REDnode's registry), so a click can pick one copy. One copy is removed in a bake only; the panel says it stays in view until then. A live hide would need REDnode to hide an instanced mesh (a REDnode request, only with the owner's yes).
 3. **Collision kept apart and player blockers**: taken along in a bake (`actorDeletions`, the destruction node's entry); live, the panel says V may still bump into it.
 4. **The picker takes destruction nodes** (baked and physical) as meshes.
-5. Unchanged: whole entries for instanced destructibles live (one copy in a bake), far views cannot be taken, and the bake's REDbridge needs REDbridge's next release (single copies and actors).
+5. Unchanged: whole entries for instanced destructibles live (one copy in a bake), far views cannot be taken, and the bake's REDbridge needs REDbridge's next release (single copies and actors): **REDbridge 0.25.0, released 2026-12-22**, so R1 requires REDbridge 0.25.0 or later for these.
 
 **Agreed with the owner on 2026-12-22 (points 1 to 4, EB21)**, and a REDnode request filed at the owner's yes the same day for hiding and outlining an instanced mesh live, and its copies' places in the registry ([REDnode #74](https://github.com/Edgemodders/REDnode/issues/74)). R1 builds 1 to 4 after Paths' tests.
 
