@@ -1434,7 +1434,11 @@ Found in the same run: a baked crate's sector was looked for in the game's archi
 
 Step 2 needs `box_scene` not open: while it is, a click on a crate picks the scene's own object (Selected Object), even with its previews off because its bake is in the game.
 
-**Results (2026-12-22, on test 40): passed.** Step 1 is the one-time read at the first start after test 36, which happened at an earlier start, unwatched. Step 2 by the owner, after closing Box Scene (its first try picked the scene's crate, hence the note above); no "its sector record was not read" line in the log. Step 3 by the session: the drawer shows `box_scene`, "3 entries, streamed in now", entry 0 picked. Found in step 3: Selected Node, reached through `select`, names the sector by its hash (`0x29e2610ad52186cf`) and says the entry "may place several copies", though the drawer's row says ×1; the cursor pick of step 2 had the name. To look into: `select` does not read the bake's record the way the cursor pick now does.
+**Results (2026-12-22, on test 40): passed.** Step 1 is the one-time read at the first start after test 36, which happened at an earlier start, unwatched. Step 2 by the owner, after closing Box Scene (its first try picked the scene's crate, hence the note above); no "its sector record was not read" line in the log. Step 3 by the session: the drawer shows `box_scene`, "3 entries, streamed in now", entry 0 picked. Found in step 3: Selected Node, reached through `select`, names the sector by its hash (`0x29e2610ad52186cf`) and says the entry "may place several copies", though the drawer's row says ×1; the cursor pick of step 2 had the name. To look into: `select` does not read the bake's record the way the cursor pick now does. **Fixed the same day** (to deploy): a bake's sector is in no hash list, so `findNode` now takes its path from the Sector drawer row it was picked from (or the open drawer's sector) when the hashes match (`sectorHash` of `edgebuilder\box_scene\box_scene.streamingsector` is `0x29e2610ad52186cf`, as seen). Check at the next deploy:
+
+| # | Do | Expect |
+|---|---|---|
+| R1 | At the `box_scene` crates, with Box Scene closed: the session runs `select` with the bake's sector, entry 0 | Selected Node names the sector `box_scene.streamingsector` (not its hash) and says nothing about several copies |
 
 ### Find again after a game update (Unreleased)
 

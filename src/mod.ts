@@ -1810,7 +1810,10 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
       return;
     }
     const found = node;
-    const sector = await pathOf(found.sector);
+    let sector = await pathOf(found.sector);
+    // A bake's sector is in no hash list: picked from the Sector drawer (or REDcode's select), its path is
+    // known there. Without it, Selected Node named the sector by its hash and read no record (EB14, 2026-12-22).
+    if (!sector) sector = [p.fromSector, state.sectors.open?.path].find((s) => !!s && sectorHash(s) === found.sector.toLowerCase()) ?? "";
     p.node = refOfNode(found, sector);
     // Its proxy mesh, when the registry has it loaded. Hidden with it: a hidden entity does not come in
     // after a save loads, and the game then shows its proxy in its place (D1a test, step 9). The bake removes it too (D0).

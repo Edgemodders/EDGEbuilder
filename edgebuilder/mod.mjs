@@ -3589,7 +3589,8 @@ async function findNode(p, seq) {
       return;
     }
     const found = node;
-    const sector = await pathOf(found.sector);
+    let sector = await pathOf(found.sector);
+    if (!sector) sector = [p.fromSector, state.sectors.open?.path].find((s) => !!s && sectorHash(s) === found.sector.toLowerCase()) ?? "";
     p.node = refOfNode(found, sector);
     if (isNodeKind(p.what) && placesEntity(found.kind)) hits.push(...await nodesAt(p.position));
     const proxies = isNodeKind(p.what) && !placesEntity(found.kind) ? [] : proxiesAmong(hits, found, p.position);
