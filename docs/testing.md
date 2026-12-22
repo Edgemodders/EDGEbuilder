@@ -56,8 +56,8 @@ Last updated 2026-10-30.
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Not run |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-15 (built, test 37) | Not run: checked outside the game on 2.51 |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Not run |
-| [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built) | Not run |
-| [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built) | Not run |
+| [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
+| [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Not run (H1, H2 by script when the game is closed) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-13 (the half outside the game); targets 2026-12-15 | Not run: ready for the owner (steps 1 to 6 on any build with REDnode 0.97.0; 7 to 9 after them) |
@@ -1485,6 +1485,8 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 ### B3e-1 Paths in the editor (Unreleased)
 
 [Paths](paths.md), agreed with the owner on 2026-12-22 and built the same day: the `path` kind (scene format 3), `src/paths.ts` (the curve, length, places along it; in the smoke test), New path, P and Shift+P, picking a point or the line, the gizmo on both, C, Delete, Closed. Drawn by the page over the game (`drawPaths`, `pathUnder` in viewport.ts); the mod keeps points in the path's own space (`newPath`, `changePath`). Fly along and the service come in B3e-2.
+
+Deployed as 0.14.1 test 39 on 2026-12-22, with the game closed (through EDGEdeck's command line, its tools not being connected that session); so is B3e-2 below.
 
 Before: a save loaded, a scene open (a new one is fine), EDGEbuilder's own camera on (Settings), Edit on.
 
