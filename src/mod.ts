@@ -2190,6 +2190,13 @@ async function hideEdit(e: WorldEdit): Promise<boolean> {
     return false;
   }
   const id = registryId(e.node);
+  // Not streamed in: asking REDnode now only logs an error every round (2026-12-22), so wait until it is.
+  const live = typeof world.node === "function" ? await world.node(id).catch(() => null) : null;
+  if (live && !live.streamed) {
+    pendingHides.set(id, e);
+    hideAgainSoon();
+    return false;
+  }
   let done = await hideNode(id, e.id);
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!(await hideNode(registryId(p), `the proxy of ${e.id}`))) done = false;
@@ -2231,6 +2238,9 @@ function standInNote(n: number): string {
   return n ? ` ${n === 1 ? "It shows as its stand-in" : `${n} show as their stand-ins`} until the area loads again (fast travel away and back, or load a save): removed before the last load, the working ${n === 1 ? "door is" : "doors are"} not in the game yet.` : "";
 }
 
+/** How many removals the log last said were waiting. */
+let waitSaid = 0;
+
 function hideAgainSoon(): void {
   if (hideTimer) return;
   hideTimer = setTimeout(() => {
@@ -2238,7 +2248,9 @@ function hideAgainSoon(): void {
     if (!pendingHides.size || state.world !== "ready") return;
     void (async () => {
       for (const e of [...pendingHides.values()]) await hideEdit(e);
-      if (pendingHides.size) console.log(`${pendingHides.size} removal${pendingHides.size === 1 ? "" : "s"} wait for their part of the world to load`);
+      // Said once per change, not every round.
+      if (pendingHides.size && pendingHides.size !== waitSaid) console.log(`${pendingHides.size} removal${pendingHides.size === 1 ? "" : "s"} wait for their part of the world to load`);
+      waitSaid = pendingHides.size;
     })();
   }, 10_000);
 }

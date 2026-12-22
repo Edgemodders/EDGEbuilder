@@ -3878,6 +3878,12 @@ async function hideEdit(e) {
     return false;
   }
   const id = registryId(e.node);
+  const live = typeof world2.node === "function" ? await world2.node(id).catch(() => null) : null;
+  if (live && !live.streamed) {
+    pendingHides.set(id, e);
+    hideAgainSoon();
+    return false;
+  }
   let done = await hideNode(id, e.id);
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!await hideNode(registryId(p), `the proxy of ${e.id}`)) done = false;
@@ -3910,6 +3916,7 @@ async function showEdit(e) {
 function standInNote(n) {
   return n ? ` ${n === 1 ? "It shows as its stand-in" : `${n} show as their stand-ins`} until the area loads again (fast travel away and back, or load a save): removed before the last load, the working ${n === 1 ? "door is" : "doors are"} not in the game yet.` : "";
 }
+var waitSaid = 0;
 function hideAgainSoon() {
   if (hideTimer) return;
   hideTimer = setTimeout(() => {
@@ -3917,7 +3924,8 @@ function hideAgainSoon() {
     if (!pendingHides.size || state.world !== "ready") return;
     void (async () => {
       for (const e of [...pendingHides.values()]) await hideEdit(e);
-      if (pendingHides.size) console.log(`${pendingHides.size} removal${pendingHides.size === 1 ? "" : "s"} wait for their part of the world to load`);
+      if (pendingHides.size && pendingHides.size !== waitSaid) console.log(`${pendingHides.size} removal${pendingHides.size === 1 ? "" : "s"} wait for their part of the world to load`);
+      waitSaid = pendingHides.size;
     })();
   }, 1e4);
 }

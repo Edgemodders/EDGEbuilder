@@ -1419,7 +1419,7 @@ Found in the run above. With Edit on, World tab, Pick under the cursor on.
 | 4 | Pick a rock, press F10, then F10 again | The outline goes with the first F10 and comes back with the second |
 | 5 | Pick a rock, turn Edit off, then on | The outline goes with Edit off and comes back with Edit on, the rock still in Selected Node |
 
-**Results (2026-12-22, on test 40): passed, all 5 steps** (the owner: "all works"). Found the same afternoon, apart from this test: a world pick's 3D preview stayed on "Reading the model from its file..." (a `canyon_rocks_large_a` rock) until something else changed, since the drawer was drawn again only with the next snapshot; fixed in 6263d79 (`modelCame` draws it when the model comes), to deploy.
+**Results (2026-12-22, on test 40): passed, all 5 steps** (the owner: "all works"). Found the same afternoon, apart from this test: a world pick's 3D preview stayed on "Reading the model from its file..." (a `canyon_rocks_large_a` rock) until something else changed, since the drawer was drawn again only with the next snapshot (confirmed: switching Show tooltip, which sends a snapshot, made it appear); fixed in 6263d79 (`modelCame` draws it when the model comes), to deploy.
 
 ### A bake's sector record (Unreleased)
 
