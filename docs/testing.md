@@ -56,7 +56,7 @@ Last updated 2026-10-30.
 | [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (test 40, 2026-12-22; step 1 at an earlier start) |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
-| [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (built, not deployed) | Not run |
+| [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Not run |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Not run |
@@ -1483,6 +1483,8 @@ Changed on 2026-12-22, after R0's run: a click cannot pick an instanced mesh on 
 ### Selected Node's Add Pin and Look At (Unreleased)
 
 Asked for by the owner on 2026-12-22 in the run above, built the same day. **Add Pin** (`#worldPin`) puts one of REDnode's pins (`world.pin`, #43) at the picked thing, its foot at the bottom middle of its box; the button becomes **Remove Pin**. One pin per thing (by its key, `pinIds` in mod.ts, `worldObjects.pinned`); never saved: REDnode takes them when EDGEbuilder stops or the game session ends (`checkPins` after a load). **Look At** (`#worldLook`) turns the editor camera where it stands to face the middle of the thing's box (`lookToward` in viewport.ts; turns Edit on first, as Go to does). The box is the tooltip's (`tipFor`): the registry's box for a mesh, a door-sized one otherwise.
+
+Deployed as 0.14.1 test 41 on 2026-12-22, with the game closed, with the preview fix (6263d79) and the quieter wait for removals (b34360b); R0's bake taken out of the game at the same deploy.
 
 Before: a scene open, Edit on, World tab, **Meshes** on.
 
