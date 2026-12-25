@@ -58,6 +58,7 @@ Last updated 2026-10-30.
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
 | [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
+| [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (built, not deployed) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
@@ -1521,6 +1522,20 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 | 6 | Scene tab: **Restore** it | The graffiti is back |
 | 7 | **Decals** off; click the same spot | The wall is picked (Selected Node names a mesh) |
 | 8 | **Decals** on; click a part of the wall with no decal | The wall is picked |
+
+### R1 Destruction nodes in the picker (Unreleased)
+
+R1 point 4, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-24 in EDGEweb's nightly run with the game closed: a mesh pick also takes `worldBakedDestructionNode` and `worldPhysicalDestructionNode` (`MeshNodeKinds` in worldedits.ts). R0 found the trash cans' concrete frame (a baked destruction node) hides live but could not be picked, and the ad stand's physical destruction node (PlayerBlocker collision, entry 2356) still stopped V after its collision actor was baked away. Smoke test only; it needs the game.
+
+Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport V), a scene open, Edit on, World tab, **Pick under the cursor** on.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Click the concrete frame around the trio of trash cans | Selected Node: "BakedDestruction ...", `worldBakedDestructionNode`, its entry and sector. Look: is the frame outlined? |
+| 2 | **Remove from world** | Look: is the frame gone, the cans still there? |
+| 3 | Scene tab: **Restore** it | The frame is back |
+| 4 | Click the ad stand | Selected Node names a mesh, or `worldPhysicalDestructionNode` (entry 2356) where the click meets that node first |
+| 5 | Click an ordinary wall nearby | The wall is picked, not a destruction node around it |
 
 ### Remember camera position (Unreleased)
 

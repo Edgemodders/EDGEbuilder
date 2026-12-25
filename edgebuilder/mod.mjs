@@ -1258,7 +1258,19 @@ function scanShelf(root) {
 
 // src/worldedits.ts
 var DoorClasses = /* @__PURE__ */ new Set(["Door", "BunkerDoor", "MovableWallScreen", "Window"]);
-var MeshNodeKinds = ["worldMeshNode", "worldInstancedMeshNode", "worldInstancedDestructibleMeshNode", "worldCookedStaticMeshNode", "worldStaticMeshNode", "worldBendedMeshNode", "worldFoliageNode"];
+var MeshNodeKinds = [
+  "worldMeshNode",
+  "worldInstancedMeshNode",
+  "worldInstancedDestructibleMeshNode",
+  "worldCookedStaticMeshNode",
+  "worldStaticMeshNode",
+  "worldBendedMeshNode",
+  "worldFoliageNode",
+  // R1 point 4 (agreed 2026-12-22): destruction nodes, baked and physical. R0 found the trash cans' concrete
+  // frame (baked) hides live but could not be picked, and the ad stand's physical one (PlayerBlocker) blocks V.
+  "worldBakedDestructionNode",
+  "worldPhysicalDestructionNode"
+];
 function kindOfClass(type) {
   if (type === "FakeDoor") return "fakeDoor";
   if (DoorClasses.has(type) || /door/i.test(type)) return "door";

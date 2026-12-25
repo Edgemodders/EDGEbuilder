@@ -13,7 +13,19 @@ export const DoorClasses = new Set(["Door", "BunkerDoor", "MovableWallScreen", "
  * The node classes a mesh pick looks at, as REDnode's registry names them (it matches the class exactly): static meshes,
  * and instanced destructibles, which is what a bake writes for a solid object and what the game uses for many props.
  */
-export const MeshNodeKinds = ["worldMeshNode", "worldInstancedMeshNode", "worldInstancedDestructibleMeshNode", "worldCookedStaticMeshNode", "worldStaticMeshNode", "worldBendedMeshNode", "worldFoliageNode"];
+export const MeshNodeKinds = [
+  "worldMeshNode",
+  "worldInstancedMeshNode",
+  "worldInstancedDestructibleMeshNode",
+  "worldCookedStaticMeshNode",
+  "worldStaticMeshNode",
+  "worldBendedMeshNode",
+  "worldFoliageNode",
+  // R1 point 4 (agreed 2026-12-22): destruction nodes, baked and physical. R0 found the trash cans' concrete
+  // frame (baked) hides live but could not be picked, and the ad stand's physical one (PlayerBlocker) blocks V.
+  "worldBakedDestructionNode",
+  "worldPhysicalDestructionNode",
+];
 
 /** Which kind of the picker's list a game class is, or none. */
 export function kindOfClass(type: string): WorldKind | undefined {
