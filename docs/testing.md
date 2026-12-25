@@ -61,7 +61,7 @@ Last updated 2026-10-30.
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
-| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Partly run: 1 to 5 passed in game (test 41, 2026-12-22); H1, H2 by script when the game is closed |
+| [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Passed (1 to 5 in game on test 41, 2026-12-22; H1, H2 by script, 2026-12-24) |
 | [The scene's name in Selected Scene](#the-scenes-name-in-selected-scene-0141) | In the game | 0.14.1 | 2026-12-04 (test 34) | Pass (4 steps); "Open" became "Opened" after |
 | [R0 Remove anything: the probe in game](#r0-remove-anything-the-probe-in-game) | In the game | R0 | 2026-12-22 (steps 1 to 6 on test 39; the bake deployed with test 40) | Done (all 9 steps, 2026-12-22; answers on world-objects.md) |
 | [B4c-0 Quest places probe](#b4c-0-quest-places-probe) | In the game, no EDGEbuilder | B4c | 2026-12-13 (round 1 checked outside the game) | Not run: waits on EDGEquest's test quest (#13) |
@@ -1543,7 +1543,7 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 | 4 | Edit off; Settings: the switch off; Edit on | The camera starts at V's view |
 | 5 | The switch on again, then restart the game, load the save, Edit on | The camera goes to where the last Edit session left it |
 
-**Results (2026-12-22, on test 41): steps 1 to 5 passed in game** (the owner). H1 and H2 are EDGEweb's, by script.
+**Results (2026-12-22, on test 41): steps 1 to 5 passed in game** (the owner). **H1 and H2 passed by script on 2026-12-24** (EDGEweb's nightly run, main at 0.14.1, REDnode's host with APPDATA, LOCALAPPDATA and the data folder on scratch): the third switch, off, with its tooltip; on, `edgebuilder.rememberCamera` is `1` and still is after the host is stopped 8 s later and started again. **The test has passed.** Found: stopped about 2 s after the click, the host came back with the switch off and nothing stored (Chromium had likely not written localStorage yet), so a setting changed just before a crash or a hard stop of the game can be lost. Kept as a known limit for now; moving the page's switches into the mod's `settings.json` would close it.
 
 ### The Library drawer's filter (Unreleased)
 
