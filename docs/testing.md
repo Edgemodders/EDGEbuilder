@@ -57,8 +57,8 @@ Last updated 2026-10-30.
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
-| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (built, not deployed) | Not run |
-| [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (built, not deployed) | Not run |
+| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Not run |
+| [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Not run |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
@@ -1509,6 +1509,8 @@ Before: a scene open, Edit on, World tab, **Meshes** on.
 ### Decals (Unreleased)
 
 Asked for by the owner on 2026-12-22 ("a modder will want to remove them"), built the same day. A **Decals** switch on the World tab (`kindDecal`, the `decal` kind), off by default. With it on, a click asks REDnode's registry for decals (`worldStaticDecalNode`, `DecalNodeKinds`) along the line before meshes, and takes the nearest that starts no further than 0.3 m behind the first solid surface the line hit (`decalUnderRay`, `DecalReach` in worldedits.ts; in the smoke test). A decal is a registry node like a mesh (`isNodeKind`): picked by its node, outlined and hidden live by REDnode (decals have a render proxy), no stand-in of its own, removed whole in a bake. A removal of one says `"what": "decal"` in the scene (format 3 draft). Its file is a material, so its Preview drawer says "No 3D preview for this kind of file." (EB5 step 4).
+
+Deployed as 0.14.1 test 42 on 2026-12-26 with the game closed, with destruction nodes in the picker, the Library filter at the top, a bake's entry named through the service, the World tab's "Looking..." fix and the quieter wait for removals.
 
 Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall with graffiti or a poster in view.
 
