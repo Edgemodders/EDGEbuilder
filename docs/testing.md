@@ -59,7 +59,7 @@ Last updated 2026-10-30.
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
 | [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Not run |
 | [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Not run |
-| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22); R1, the box moved to the top, at the next deploy |
+| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22; R1, the box at the top, by script, 2026-12-28) |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Passed (1 to 5 in game on test 41, 2026-12-22; H1, H2 by script, 2026-12-24) |
@@ -1584,6 +1584,8 @@ Before: the Library in its drawer (the icon at the top right of the Library tree
 | # | Do | Expect |
 |---|---|---|
 | R1 | Open the Library drawer | Look: is the "Filter by name" box at the top, under the drawer's title row and above the tree? |
+
+**R1 passed by script on 2026-12-28** (EDGEweb's nightly run, main at 909441d, REDnode's host on scratch folders): the box at y 108, between the title row (y 82) and the tree (y 152).
 
 ### B3e-1 Paths in the editor (Unreleased)
 
