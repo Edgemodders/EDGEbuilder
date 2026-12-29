@@ -57,7 +57,7 @@ Last updated 2026-10-30.
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
-| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Failed at steps 2, 3 (EDGEweb's run, 2026-12-28: 2.51's cooked decal class); fixed, to deploy |
+| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Failed at steps 2, 3 (EDGEweb's run, 2026-12-28: 2.51's cooked decal class); fixed, test 43 deployed 2026-12-29, run 2 not run |
 | [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Passed by EDGEweb's run (5 steps, test 42, game 2.51, 2026-12-28) |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22; R1, the box at the top, by script, 2026-12-28) |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
@@ -1515,6 +1515,8 @@ Before: a scene open, Edit on, World tab, **Meshes** on.
 ### Decals (Unreleased)
 
 Asked for by the owner on 2026-12-22 ("a modder will want to remove them"), built the same day. A **Decals** switch on the World tab (`kindDecal`, the `decal` kind), off by default. With it on, a click asks REDnode's registry for decals (`worldStaticDecalNode`, `DecalNodeKinds`) along the line before meshes, and takes the nearest that starts no further than 0.3 m behind the first solid surface the line hit (`decalUnderRay`, `DecalReach` in worldedits.ts; in the smoke test). A decal is a registry node like a mesh (`isNodeKind`): picked by its node, outlined and hidden live by REDnode (decals have a render proxy), no stand-in of its own, removed whole in a bake. A removal of one says `"what": "decal"` in the scene (format 3 draft). Its file is a material, so its Preview drawer says "No 3D preview for this kind of file." (EB5 step 4).
+
+**Deployed again as 0.14.1 test 43 on 2026-12-29** (by EDGEweb through EDGEdeck, the owner having closed the game for deploys; main bd81202): the cooked decal class, cooked bent meshes, and the collision line's fix (A bake's sector record, R2). Run 2 of this test, EB5 step 4 and R2 go to EDGEweb's next test session.
 
 Deployed as 0.14.1 test 42 on 2026-12-26 with the game closed, with destruction nodes in the picker, the Library filter at the top, a bake's entry named through the service, the World tab's "Looking..." fix and the quieter wait for removals.
 
