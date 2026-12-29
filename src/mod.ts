@@ -1958,7 +1958,7 @@ async function worldPick(origin: V3, dir: V3, free = false): Promise<void> {
   if (t?.door) return pickThing(t.door);
   if (t?.node) return pickMesh(t.node, t.physicsHit);
   await clearPicked();
-  if (t?.physicsHit) say("Nothing to pick there: what the click hit has no node of its own (the game keeps some walls only in a sector's collision, or inside a bigger piece such as a road).", "info");
+  if (t?.physicsHit) say("Nothing to pick there: what the click hit is not something EDGEbuilder can pick (a wall the game keeps only in a sector's collision, part of a bigger piece such as a road, or a machine or other device).", "info");
   publish();
 }
 
