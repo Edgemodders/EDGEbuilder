@@ -1289,7 +1289,7 @@ function isNodeKind(what) {
   return what === "mesh" || what === "decal";
 }
 function decalUnderRay(hits, wallAt) {
-  return hits.find((h) => h.distance !== void 0 && (wallAt === void 0 || h.distance <= wallAt + DecalReach));
+  return hits.find((h) => h.distance !== void 0 && (wallAt === void 0 || h.distance <= wallAt + DecalReach && h.holdsHit !== false));
 }
 var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes", decal: "Decals" };
 var DefaultKinds = ["door", "fakeDoor"];

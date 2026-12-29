@@ -588,6 +588,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
     assert.equal(m.decalUnderRay([behind], 10), undefined, "a decal behind the wall is no pick");
     assert.equal(m.decalUnderRay([behind], undefined)?.id, "b", "nothing solid hit: the nearest decal");
     assert.equal(m.decalUnderRay([{ id: "x" }], undefined), undefined, "a hit with no distance is no pick");
+    assert.equal(m.decalUnderRay([{ id: "patch", distance: 5, holdsHit: false }, { id: "g", distance: 5.55, holdsHit: true }], 5.6)?.id, "g", "a decal whose box the line only crossed is passed over");
     assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
     assert.equal(m.KindLabels.decal, "Decals");
     // Meshes: a bent mesh's big box wins only when the hit was on its own collision (test 43's road by a wall).

@@ -32,6 +32,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
+- With **Decals** on, a click no longer picks a decal out of sight whose box the click only passed through (a road patch on the deck above a beam).
 - With **Pick under the cursor**, a click on a wall no longer picks a road or another long bent piece whose box reaches over it; where the wall has no node of its own, the message line says there is nothing to pick there.
 - The Bake tab no longer speaks of stand-in meshes for removed meshes and decals, which have none.
 - A mesh picked from the Sector drawer (or from REDcode) no longer stays on "Collision data: reading..." in Selected Node; when its file cannot be read, it says so.

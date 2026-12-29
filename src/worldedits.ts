@@ -69,8 +69,11 @@ export function isNodeKind(what: WorldKind | undefined): boolean {
  * The decal a click means: the nearest one along the line that starts no further than `DecalReach` behind the
  * first solid surface it hit (any, with none hit). Hits come nearest first, with `distance` along the line.
  */
-export function decalUnderRay<T extends { distance?: number }>(hits: T[], wallAt: number | undefined): T | undefined {
-  return hits.find((h) => h.distance !== undefined && (wallAt === undefined || h.distance <= wallAt + DecalReach));
+export function decalUnderRay<T extends { distance?: number; holdsHit?: boolean }>(hits: T[], wallAt: number | undefined): T | undefined {
+  // With a hit, the decal's box must also hold the hit point: a road patch on the deck above, whose box the line
+  // crossed on its way to a beam below, took the click (EDGEweb's run of test 44, 2026-12-29). Without REDnode's
+  // holdsHit (older REDnode), the reach alone decides.
+  return hits.find((h) => h.distance !== undefined && (wallAt === undefined || (h.distance <= wallAt + DecalReach && h.holdsHit !== false)));
 }
 
 /** What each kind is called on the World tab. */
