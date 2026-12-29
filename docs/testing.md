@@ -1441,7 +1441,11 @@ Step 2 needs `box_scene` not open: while it is, a click on a crate picks the sce
 |---|---|---|
 | R1 | At the `box_scene` crates, with Box Scene closed: the session runs `select` with the bake's sector, entry 0 | Selected Node names the sector `box_scene.streamingsector` (not its hash) and says nothing about several copies |
 
-**R1 passed by EDGEweb's run on 2026-12-29** (0.14.1 test 42, game 2.51): REDcode's sector view made the pick (Show in Game, then a plain pick: `focus` and `select`) through REDnode's editor channel, which a test session lets tools use without an Allow (`mod_call` asks every time, so that way waited on the owner). Selected Node: "worldInstancedDestructibleMeshNode, entry 0 (node 0) in box_scene.streamingsector", nothing about copies; the drawer listed the 3 entries, entry 0 picked, the crate outlined. Seen beside the step: "Collision data: reading..." never finished on a pick from the drawer, since the collision was read only when the record gave the file; fixed the same day (to deploy): read for any mesh, "not known" when it cannot be.
+**R1 passed by EDGEweb's run on 2026-12-29** (0.14.1 test 42, game 2.51): REDcode's sector view made the pick (Show in Game, then a plain pick: `focus` and `select`) through REDnode's editor channel, which a test session lets tools use without an Allow (`mod_call` asks every time, so that way waited on the owner). Selected Node: "worldInstancedDestructibleMeshNode, entry 0 (node 0) in box_scene.streamingsector", nothing about copies; the drawer listed the 3 entries, entry 0 picked, the crate outlined. Seen beside the step: "Collision data: reading..." never finished on a pick from the drawer, since the collision was read only when the record gave the file; fixed the same day (to deploy): read for any mesh, "not known" when it cannot be. Check on test 43:
+
+| # | Do | Expect |
+|---|---|---|
+| R2 | Pick a mesh entry from the Sector drawer (or through REDcode's select), such as the box_scene crate | Within a few seconds Selected Node's "Collision data" says Yes, No or "not known", never "reading..." for long |
 
 ### Find again after a game update (Unreleased)
 
