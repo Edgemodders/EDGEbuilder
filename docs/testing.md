@@ -1441,6 +1441,8 @@ Step 2 needs `box_scene` not open: while it is, a click on a crate picks the sce
 |---|---|---|
 | R1 | At the `box_scene` crates, with Box Scene closed: the session runs `select` with the bake's sector, entry 0 | Selected Node names the sector `box_scene.streamingsector` (not its hash) and says nothing about several copies |
 
+R1 waits on the owner at the desk: the call goes through REDnode's `mod_call`, which asks the player every time and which a test session leaves out on purpose (EDGEweb, 2026-12-28). No button in EDGEbuilder's window reaches the same path: World > Sectors finds the game's sectors, not a bake's, so the Sector drawer cannot open the bake from the window.
+
 ### Find again after a game update (Unreleased)
 
 R1's first part, built on 2026-12-15 at the owner's word (EB13; [World objects, "A game patch renumbers entries"](world-objects.md#remove-anything-r0-r1)). Game 2.51 renumbered sector entries, and EDGEbuilder hid a removal by its number alone. Now each removal is checked against the node at its number (REDnode's registry live, REDbridge's `sector.nodes` for a bake): by its global id where it has one, else by class, file and place within 10 cm. When it is something else, the removal is found again in its sector and keeps its new number; when nothing looks like it, it is neither hidden nor baked, and the Scene tab marks it **not found** (`looksLike`, `placeAgain` in worldedits.ts, in the smoke test; `placeEdit`, `placeEditsForBake` in the mod).
