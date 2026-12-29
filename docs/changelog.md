@@ -32,6 +32,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
+- A mesh picked from the Sector drawer (or from REDcode) no longer stays on "Collision data: reading..." in Selected Node; when its file cannot be read, it says so.
 - An entry of a bake picked from the Sector drawer (or from REDcode) shows its sector by name in Selected Node, with what its record says, not the sector's hash and "may place several copies".
 - The World tab could keep saying "Looking for the doors near V..." after the look had ended, with **Pick under the cursor** or **Show tooltip** on.
 - A removal whose part of the world is not loaded no longer fills EDGEbuilder's log with an error line every 10 seconds while it waits; the log says once how many removals wait.

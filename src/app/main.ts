@@ -1593,6 +1593,7 @@ function collisionLine(p: WorldThing): string {
   if (p.what !== "mesh" || !p.resource || !/.mesh$/i.test(p.resource)) return "";
   if (p.collision === true) return "Collision data: Yes (a copy can be made solid)";
   if (p.collision === false) return "Collision data: No (a copy cannot be made solid: it needs a collision box)";
+  if (p.collision === null) return "Collision data: not known (its file could not be read)";
   return "";
 }
 
@@ -2910,7 +2911,7 @@ function renderWorldPreview(s: Snapshot): void {
     ["Kind", `${p.className}${p.what === "door" ? " (a door that opens)" : p.what === "fakeDoor" ? " (a painted-on door)" : ""}`],
     ["Solid", solid],
   ];
-  if (res && p.what === "mesh") lines.push(["Collision data", coll === true ? "Yes: a copy can be made solid" : coll === false ? "No: a copy cannot be made solid, it needs a collision box" : "reading..."]);
+  if (res && p.what === "mesh") lines.push(["Collision data", coll === true ? "Yes: a copy can be made solid" : coll === false ? "No: a copy cannot be made solid, it needs a collision box" : p.collision === null ? "not known: its file could not be read" : "reading..."]);
   if (p.resource) lines.push(["Path", p.resource]);
   if (p.appearance) lines.push(["Look", p.appearance]);
   if (b) lines.push(["Size", `${((b.max[0] - b.min[0]) * sc[0]).toFixed(2)} × ${((b.max[1] - b.min[1]) * sc[1]).toFixed(2)} × ${((b.max[2] - b.min[2]) * sc[2]).toFixed(2)} m${sc.some((v) => Math.abs(v - 1) > 1e-3) ? ` (scaled ${sc.map((v) => v.toFixed(2)).join(", ")})` : ""}`]);

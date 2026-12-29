@@ -53,7 +53,7 @@ Last updated 2026-10-30.
 | [The wiki from each tab and drawer](#the-wiki-from-each-tab-and-drawer-unreleased) | In REDnode's host (1 to 6), then in the game (7 to 10) | #14 | 2026-12-14 (1 to 6 by script) | Passed (1 to 6 by script, 2026-12-14; 7 to 10 in game on test 41, 2026-12-22; the Looks dropped as covered, 2026-12-26) |
 | [Pick with REDnode's collision groups](#pick-with-rednodes-collision-groups-unreleased) | In the game | REDnode #60 | 2026-12-14 (test 35) | Passed |
 | [Outlines after an unpick](#outlines-after-an-unpick-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (5 steps, test 40, 2026-12-22) |
-| [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (test 40, 2026-12-22; step 1 at an earlier start) |
+| [A bake's sector record](#a-bakes-sector-record-unreleased) | In the game | Found in EB10 | 2026-12-14 (built) | Passed (test 40, 2026-12-22; step 1 at an earlier start; R1 passed by EDGEweb's run on test 42, 2026-12-29) |
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
@@ -1441,7 +1441,7 @@ Step 2 needs `box_scene` not open: while it is, a click on a crate picks the sce
 |---|---|---|
 | R1 | At the `box_scene` crates, with Box Scene closed: the session runs `select` with the bake's sector, entry 0 | Selected Node names the sector `box_scene.streamingsector` (not its hash) and says nothing about several copies |
 
-R1 waits on the owner at the desk: the call goes through REDnode's `mod_call`, which asks the player every time and which a test session leaves out on purpose (EDGEweb, 2026-12-28). No button in EDGEbuilder's window reaches the same path: World > Sectors finds the game's sectors, not a bake's, so the Sector drawer cannot open the bake from the window.
+**R1 passed by EDGEweb's run on 2026-12-29** (0.14.1 test 42, game 2.51): REDcode's sector view made the pick (Show in Game, then a plain pick: `focus` and `select`) through REDnode's editor channel, which a test session lets tools use without an Allow (`mod_call` asks every time, so that way waited on the owner). Selected Node: "worldInstancedDestructibleMeshNode, entry 0 (node 0) in box_scene.streamingsector", nothing about copies; the drawer listed the 3 entries, entry 0 picked, the crate outlined. Seen beside the step: "Collision data: reading..." never finished on a pick from the drawer, since the collision was read only when the record gave the file; fixed the same day (to deploy): read for any mesh, "not known" when it cannot be.
 
 ### Find again after a game update (Unreleased)
 

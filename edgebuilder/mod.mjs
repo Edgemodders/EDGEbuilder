@@ -3620,14 +3620,14 @@ async function findNode(p, seq) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
           if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path12.basename(item.resource)}`;
-          if (p.what === "mesh" && p.collision === void 0) {
-            const c = await meshCollision(item.resource).catch(() => void 0);
-            if (c !== void 0) p.collision = c;
-          }
         }
       } catch (err) {
         console.log(`${p.label}: its sector record was not read (${err.message})`);
       }
+    }
+    if (p.what === "mesh" && p.collision === void 0 && p.resource && /\.mesh$/i.test(p.resource)) {
+      const c = await meshCollision(p.resource).catch(() => void 0);
+      p.collision = c === void 0 ? null : c;
     }
     if (seq !== pickSeq) return;
     p.warnings = [...questWarnings(p.ref, sector), ...removeNotes(found.kind, p.copies)];

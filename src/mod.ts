@@ -1834,14 +1834,16 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
           if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path.basename(item.resource)}`;
-          if (p.what === "mesh" && p.collision === undefined) {
-            const c = await meshCollision(item.resource).catch(() => undefined);
-            if (c !== undefined) p.collision = c;
-          }
         }
       } catch (err) {
         console.log(`${p.label}: its sector record was not read (${(err as Error).message})`);
       }
+    }
+    // Its collision data, for a mesh that came with its file already (a Sector drawer row, REDcode's select): read
+    // here too, and "not known" when it cannot be read, so the panel never stays on "reading..." (EDGEweb's run, 2026-12-29).
+    if (p.what === "mesh" && p.collision === undefined && p.resource && /\.mesh$/i.test(p.resource)) {
+      const c = await meshCollision(p.resource).catch(() => undefined);
+      p.collision = c === undefined ? null : c;
     }
     if (seq !== pickSeq) return;
     p.warnings = [...questWarnings(p.ref, sector), ...removeNotes(found.kind, p.copies)];
