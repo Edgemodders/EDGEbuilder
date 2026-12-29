@@ -57,8 +57,8 @@ Last updated 2026-10-30.
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
-| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Not run |
-| [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Not run |
+| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Failed at steps 2, 3 (EDGEweb's run, 2026-12-28: 2.51's cooked decal class); fixed, to deploy |
+| [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Passed by EDGEweb's run (5 steps, test 42, game 2.51, 2026-12-28) |
 | [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22; R1, the box at the top, by script, 2026-12-28) |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
@@ -1518,12 +1518,14 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 |---|---|---|
 | 1 | World tab, Nearby | A **Decals** switch after Meshes, off; its tooltip says what it picks |
 | 2 | **Decals** on; move the cursor over the graffiti | Look: is the graffiti outlined, not the wall under it? |
-| 3 | Click it | Selected Node: "StaticDecal ...", its `.mi` file, `worldStaticDecalNode`, its entry and sector. The Preview drawer says "No 3D preview for this kind of file." |
+| 3 | Click it | Selected Node: "CookedStaticDecal ...", `worldCookedStaticDecalNode`, its entry and sector, and within a second or two its `.mi` file (read from the sector). The Preview drawer says "No 3D preview for this kind of file." |
 | 4 | **Remove from world** | Look: is the graffiti gone, with the wall still there? The Scene tab lists the removal |
 | 5 | Bake tab | 1 removal listed; no line about several copies |
 | 6 | Scene tab: **Restore** it | The graffiti is back |
 | 7 | **Decals** off; click the same spot | The wall is picked (Selected Node names a mesh) |
 | 8 | **Decals** on; click a part of the wall with no decal | The wall is picked |
+
+**Run by EDGEweb in the game on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51, an empty scene of its own): step 1 as expected; **steps 2 and 3 failed**: with Decals on, graffiti was neither outlined nor picked. Cause: game 2.51 cooks its decals, `worldCookedStaticDecalNode` (REDnode's registry has 44,925 and no `worldStaticDecalNode`), and the picker asked only for the latter. REDnode's registry gives a cooked decal no file; the sector's record names it (`graffiti_common_j_censored.mi` for entry 1101, read with REDbridge 0.25.0). Fixed the same day (to deploy): `DecalNodeKinds` takes both classes; step 3 above names the cooked class. Steps 4 to 8, and EB5 step 4, wait on the fix in the game. Found in the same run: the walls by R0's bench are `worldCookedBendedMeshNode`, which the mesh pick did not take (2.51 has none of `worldBendedMeshNode`): added to `MeshNodeKinds` with it.
 
 ### R1 Destruction nodes in the picker (Unreleased)
 
@@ -1538,6 +1540,8 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 | 3 | Scene tab: **Restore** it | The frame is back |
 | 4 | Click the ad stand | Selected Node names a mesh, or `worldPhysicalDestructionNode` (entry 2356) where the click meets that node first |
 | 5 | Click an ordinary wall nearby | The wall is picked, not a destruction node around it |
+
+**Passed by EDGEweb's run on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51; every picture looked at): 1, "BakedDestruction megabuilding_deco_bench_ab.mesh", `worldBakedDestructionNode`, entry 1282 in `exterior_-23_18_0_0`, outlined; 2, the concrete gone, the cans stay, the Scene tab lists it (the frame's inner steel bars stay: they are not part of that node); 3, back after Restore; 4, `worldPhysicalDestructionNode`, entry 2356 (`ad_digital_stand_frame_a_screen_d_dst.mesh`); 5, the concrete pillar behind it, `worldCookedStaticMeshNode`, entry 3136.
 
 ### Remember camera position (Unreleased)
 

@@ -20,6 +20,8 @@ export const MeshNodeKinds = [
   "worldCookedStaticMeshNode",
   "worldStaticMeshNode",
   "worldBendedMeshNode",
+  // 2.51 cooks bent meshes too (walls by R0's bench; 1,422 in the registry, none of worldBendedMeshNode): 2026-12-28.
+  "worldCookedBendedMeshNode",
   "worldFoliageNode",
   // R1 point 4 (agreed 2026-12-22): destruction nodes, baked and physical. R0 found the trash cans' concrete
   // frame (baked) hides live but could not be picked, and the ad stand's physical one (PlayerBlocker) blocks V.
@@ -35,7 +37,9 @@ export function kindOfClass(type: string): WorldKind | undefined {
 }
 
 /** The node classes a decal pick looks at: graffiti, posters, stains and road markings painted on a surface. */
-export const DecalNodeKinds = ["worldStaticDecalNode"];
+// Game 2.51 cooks its decals: REDnode's registry knows 44,925 worldCookedStaticDecalNode and no worldStaticDecalNode
+// (EDGEweb's run of test 42, 2026-12-28). Its registry gives a cooked decal no resource: the sector's record names it.
+export const DecalNodeKinds = ["worldCookedStaticDecalNode", "worldStaticDecalNode"];
 
 /**
  * How far behind the surface the click's line hit a decal may still start, in metres: a decal lies a few

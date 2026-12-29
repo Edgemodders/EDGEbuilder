@@ -1265,6 +1265,8 @@ var MeshNodeKinds = [
   "worldCookedStaticMeshNode",
   "worldStaticMeshNode",
   "worldBendedMeshNode",
+  // 2.51 cooks bent meshes too (walls by R0's bench; 1,422 in the registry, none of worldBendedMeshNode): 2026-12-28.
+  "worldCookedBendedMeshNode",
   "worldFoliageNode",
   // R1 point 4 (agreed 2026-12-22): destruction nodes, baked and physical. R0 found the trash cans' concrete
   // frame (baked) hides live but could not be picked, and the ad stand's physical one (PlayerBlocker) blocks V.
@@ -1276,7 +1278,7 @@ function kindOfClass(type) {
   if (DoorClasses.has(type) || /door/i.test(type)) return "door";
   return void 0;
 }
-var DecalNodeKinds = ["worldStaticDecalNode"];
+var DecalNodeKinds = ["worldCookedStaticDecalNode", "worldStaticDecalNode"];
 var DecalReach = 0.3;
 function isNodeKind(what) {
   return what === "mesh" || what === "decal";
