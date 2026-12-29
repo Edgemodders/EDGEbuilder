@@ -45,7 +45,7 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placeOf, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, isNodeKind, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
+import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, isNodeKind, meshUnderRay, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
@@ -1937,8 +1937,9 @@ async function pickTarget(origin: V3, dir: V3, kinds: WorldKind[]): Promise<{ do
       // REDnode casts the physics line over the floor groups (REDnode #60): a bake's solid objects are in Dynamic.
       const r = await world.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: MeshNodeKinds, groups: FloorGroups });
       const physicsHit = r.physicsHit;
-      const n = r.hits.find((h) => h.holdsHit) ?? (physicsHit ? undefined : r.hits[0]);
-      if (n) return { node: n, physicsHit };
+      const n = meshUnderRay(r.hits, !!physicsHit);
+      // Nothing to pick, though the click hit something: told, not silent (a wall in the game's cooked collision only).
+      return n ? { node: n, physicsHit } : physicsHit ? { physicsHit } : undefined;
     } catch (err) {
       console.log(`Mesh pick: ${(err as Error).message}`);
     }
@@ -1957,6 +1958,7 @@ async function worldPick(origin: V3, dir: V3, free = false): Promise<void> {
   if (t?.door) return pickThing(t.door);
   if (t?.node) return pickMesh(t.node, t.physicsHit);
   await clearPicked();
+  if (t?.physicsHit) say("Nothing to pick there: what the click hit has no node of its own (the game keeps some walls only in a sector's collision, or inside a bigger piece such as a road).", "info");
   publish();
 }
 

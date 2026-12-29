@@ -1278,6 +1278,11 @@ function kindOfClass(type) {
   if (DoorClasses.has(type) || /door/i.test(type)) return "door";
   return void 0;
 }
+var BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
+function meshUnderRay(hits, physicsHit) {
+  const fits = (h) => !BentNodeKinds.includes(h.kind) || h.fromHit === true;
+  return physicsHit ? hits.find((h) => h.holdsHit && fits(h)) : hits.find(fits);
+}
 var DecalNodeKinds = ["worldCookedStaticDecalNode", "worldStaticDecalNode"];
 var DecalReach = 0.3;
 function isNodeKind(what) {
@@ -1519,7 +1524,8 @@ function checkBake(input) {
   }
   const doorStates = (input.worldEdits ?? []).filter((e) => e.action === "door").length;
   if (doorStates) say2("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
-  if (removals.length) say2("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions, with ${removals.length === 1 ? "its" : "their"} stand-in meshes, so the baked mod needs ArchiveXL. Finding the stand-ins can take half a minute the first time.`);
+  const standIns = removals.some((r) => r.hash);
+  if (removals.length) say2("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${removals.length === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
   const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
   const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);
   if (many.length) say2("info", `${many.length === 1 ? "1 removal takes" : `${many.length} removals take`} several copies of a mesh at once (${many.reduce((n, e) => n + (e.copies ?? 1), 0)} in all): the game places them as one entry, and a removal takes the whole entry.`);
@@ -3703,8 +3709,8 @@ async function pickTarget(origin, dir, kinds) {
     try {
       const r = await world2.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: MeshNodeKinds, groups: FloorGroups });
       const physicsHit = r.physicsHit;
-      const n = r.hits.find((h) => h.holdsHit) ?? (physicsHit ? void 0 : r.hits[0]);
-      if (n) return { node: n, physicsHit };
+      const n = meshUnderRay(r.hits, !!physicsHit);
+      return n ? { node: n, physicsHit } : physicsHit ? { physicsHit } : void 0;
     } catch (err) {
       console.log(`Mesh pick: ${err.message}`);
     }
@@ -3721,6 +3727,7 @@ async function worldPick(origin, dir, free = false) {
   if (t?.door) return pickThing(t.door);
   if (t?.node) return pickMesh(t.node, t.physicsHit);
   await clearPicked();
+  if (t?.physicsHit) say("Nothing to pick there: what the click hit has no node of its own (the game keeps some walls only in a sector's collision, or inside a bigger piece such as a road).", "info");
   publish();
 }
 var hoverNext;

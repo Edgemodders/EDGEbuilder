@@ -590,6 +590,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
     assert.equal(m.decalUnderRay([{ id: "x" }], undefined), undefined, "a hit with no distance is no pick");
     assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
     assert.equal(m.KindLabels.decal, "Decals");
+    // Meshes: a bent mesh's big box wins only when the hit was on its own collision (test 43's road by a wall).
+    const road = { kind: "worldCookedBendedMeshNode", holdsHit: true, fromHit: false };
+    const wall = { kind: "worldCookedStaticMeshNode", holdsHit: true };
+    assert.equal(m.meshUnderRay([road], true), undefined, "a road's box holding a wall's hit is no pick");
+    assert.equal(m.meshUnderRay([road, wall], true), wall, "the wall behind the road's box");
+    assert.equal(m.meshUnderRay([{ ...road, fromHit: true }], true)?.fromHit, true, "a bent mesh hit on its own collision");
+    assert.equal(m.meshUnderRay([{ kind: "worldMeshNode" }], true), undefined, "with a hit, a box must hold it");
+    assert.equal(m.meshUnderRay([road, { kind: "worldMeshNode" }], false)?.kind, "worldMeshNode", "no hit: the first that is not bent");
   }
   // A node's box holding a physics hit: in the world, or in the mesh's own space (turned 90 degrees, scaled 2).
   const worldBox = { min: [9, -1, 0], max: [11, 1, 1] };

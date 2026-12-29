@@ -179,6 +179,8 @@ declare module "rednode" {
     holdsHit?: boolean;
     volume?: number;
     entity?: string;
+    /** For world.pick: this node is what the collision line hit (its own collision, or its entity's). REDnode 0.93.0 and later. */
+    fromHit?: boolean;
   }
   export interface PickOptions {
     from?: WorldPoint;

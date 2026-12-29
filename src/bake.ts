@@ -158,7 +158,9 @@ export function checkBake(input: {
   }
   const doorStates = (input.worldEdits ?? []).filter((e) => e.action === "door").length;
   if (doorStates) say("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
-  if (removals.length) say("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions, with ${removals.length === 1 ? "its" : "their"} stand-in meshes, so the baked mod needs ArchiveXL. Finding the stand-ins can take half a minute the first time.`);
+  // Stand-in meshes go with entities (doors, devices), which have a global id; a mesh or a decal has none (EDGEweb, 2026-12-29).
+  const standIns = removals.some((r) => r.hash);
+  if (removals.length) say("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${removals.length === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
   // R1: what the removals take beyond what was clicked, and what they cannot take, said again before the bake.
   const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
   const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);

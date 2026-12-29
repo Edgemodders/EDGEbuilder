@@ -36,6 +36,19 @@ export function kindOfClass(type: string): WorldKind | undefined {
   return undefined;
 }
 
+/** Bent meshes (roads, curbs, long walls): their boxes are far bigger than their shapes. */
+export const BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
+
+/**
+ * The mesh a click means, from REDnode's pick (nearest first). With a physics hit: the first node whose box holds it;
+ * a bent mesh only when the hit was on its own collision (`fromHit`), since a road's 31 m box held a hit on a wall
+ * beside it (EDGEweb's run of test 43, 2026-12-29). With none: the first that is not a bent mesh, or one hit itself.
+ */
+export function meshUnderRay<T extends { kind: string; holdsHit?: boolean; fromHit?: boolean }>(hits: T[], physicsHit: boolean): T | undefined {
+  const fits = (h: T) => !BentNodeKinds.includes(h.kind) || h.fromHit === true;
+  return physicsHit ? hits.find((h) => h.holdsHit && fits(h)) : hits.find(fits);
+}
+
 /** The node classes a decal pick looks at: graffiti, posters, stains and road markings painted on a surface. */
 // Game 2.51 cooks its decals: REDnode's registry knows 44,925 worldCookedStaticDecalNode and no worldStaticDecalNode
 // (EDGEweb's run of test 42, 2026-12-28). Its registry gives a cooked decal no resource: the sector's record names it.

@@ -32,6 +32,8 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
+- With **Pick under the cursor**, a click on a wall no longer picks a road or another long bent piece whose box reaches over it; where the wall has no node of its own, the message line says there is nothing to pick there.
+- The Bake tab no longer speaks of stand-in meshes for removed meshes and decals, which have none.
 - A mesh picked from the Sector drawer (or from REDcode) no longer stays on "Collision data: reading..." in Selected Node; when its file cannot be read, it says so.
 - An entry of a bake picked from the Sector drawer (or from REDcode) shows its sector by name in Selected Node, with what its record says, not the sector's hash and "may place several copies".
 - The World tab could keep saying "Looking for the doors near V..." after the look had ended, with **Pick under the cursor** or **Show tooltip** on.
