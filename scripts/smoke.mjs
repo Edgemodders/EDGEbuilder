@@ -603,6 +603,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
     }
     assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
     assert.equal(m.KindLabels.decal, "Decals");
+    // The Library drawer's filter: a scene only in a subfolder counts for the shelf's root (EDGEweb, 2026-12-30).
+    assert.ok(m.folderUnder("Alleys/Kabuki", ""), "a nested scene is under the shelf's root");
+    assert.ok(m.folderUnder("Alleys/Kabuki", "Alleys") && !m.folderUnder("Alleyways", "Alleys"), "under a folder, not a name that starts the same");
     // Meshes: a bent mesh's big box wins only when the hit was on its own collision (test 43's road by a wall).
     const road = { kind: "worldCookedBendedMeshNode", holdsHit: true, fromHit: false };
     const wall = { kind: "worldCookedStaticMeshNode", holdsHit: true };

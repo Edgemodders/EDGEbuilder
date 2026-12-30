@@ -10,7 +10,7 @@ import { holdEscape } from "./escape";
 import { Viewport, busyText, fieldFocused, type WorldTip } from "./viewport";
 import { ToolDrawer } from "./tools";
 import { doorStateText } from "../worldedits";
-import { exploreSegments } from "../explore";
+import { exploreSegments, folderUnder } from "../explore";
 import { pathInWorld, pathLength } from "../paths";
 import helpHtml from "./help.md";
 import { setupWiki } from "./wiki";
@@ -798,7 +798,7 @@ function libraryRows(s: Snapshot): string {
   const isPicked = (v: Picked) => !!picked && JSON.stringify(picked) === JSON.stringify(v);
   const want = (name: string) => !libraryFilter || name.toLowerCase().includes(libraryFilter);
   // While filtering, a folder shows when something in it (or below it) matches, and stays open.
-  const under = (itemFolder: string, f: string) => itemFolder === f || itemFolder.startsWith(`${f}/`);
+  const under = folderUnder;
   const closed = (key: string) => !libraryFilter && closedFolders.has(key);
   for (const sh of s.library.shelves) {
     const hasMatch = (f: string) =>

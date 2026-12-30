@@ -10,3 +10,12 @@ export function exploreSegments(root: string, assetPath: string): string[] {
   const cut = name.indexOf("_");
   return cut > 0 ? [name.slice(0, cut).toLowerCase(), assetPath] : [assetPath];
 }
+
+/**
+ * Whether an item in `itemFolder` (a Library shelf's folder, "/"-separated, "" for the shelf's root) is in folder `f`
+ * or below it. Every folder is under the root: the Library drawer's filter skipped a shelf whose matches were all in
+ * subfolders (EDGEweb, 2026-12-30: "New Test" did not find New Test Scene in Alleys/Kabuki).
+ */
+export function folderUnder(itemFolder: string, f: string): boolean {
+  return f === "" || itemFolder === f || itemFolder.startsWith(`${f}/`);
+}

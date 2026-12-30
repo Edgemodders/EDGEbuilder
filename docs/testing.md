@@ -1620,6 +1620,12 @@ Before: the Library in its drawer (the icon at the top right of the Library tree
 
 **R1 passed by script on 2026-12-28** (EDGEweb's nightly run, main at 909441d, REDnode's host on scratch folders): the box at y 108, between the title row (y 82) and the tree (y 152).
 
+**Found by EDGEweb on 2026-12-30** (test 45, beside EDGEfab's test): the filter skipped a shelf whose only matches were in subfolders ("New Test" said nothing has it in its name, while New Test Scene sits in Library > Alleys > Kabuki); step 2's scenes were in the root, so the test did not show it. `under(folder, "")` asked for a folder starting with "/". Fixed the same day (to deploy): `folderUnder` in explore.ts counts every folder as under the root (in the smoke test). Check on the next deploy:
+
+| # | Do | Expect |
+|---|---|---|
+| R2 | Library drawer: type `new test` | New Test Scene, with Alleys and Kabuki open above it |
+
 ### B3e-1 Paths in the editor (Unreleased)
 
 [Paths](paths.md), agreed with the owner on 2026-12-22 and built the same day: the `path` kind (scene format 3), `src/paths.ts` (the curve, length, places along it; in the smoke test), New path, P and Shift+P, picking a point or the line, the gizmo on both, C, Delete, Closed. Drawn by the page over the game (`drawPaths`, `pathUnder` in viewport.ts); the mod keeps points in the path's own space (`newPath`, `changePath`). Fly along and the service come in B3e-2.
