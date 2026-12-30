@@ -1288,8 +1288,31 @@ var DecalReach = 0.3;
 function isNodeKind(what) {
   return what === "mesh" || what === "decal";
 }
-function decalUnderRay(hits, wallAt) {
-  return hits.find((h) => h.distance !== void 0 && (wallAt === void 0 || h.distance <= wallAt + DecalReach && h.holdsHit !== false));
+function decalUnderRay(hits, wallAt, hitPoint) {
+  const reached = hits.filter((h) => h.distance !== void 0 && (wallAt === void 0 || h.distance <= wallAt + DecalReach));
+  if (wallAt === void 0) return reached[0];
+  if (!hitPoint) return reached.find((h) => h.holdsHit !== false);
+  let best;
+  for (const h of reached) {
+    if (!h.bounds) {
+      if (h.holdsHit !== false && !best) best = { h, off: 1 };
+      continue;
+    }
+    const off = boxOffCentre(h.bounds, hitPoint);
+    if (off === void 0) continue;
+    if (!best || off < best.off) best = { h, off };
+  }
+  return best?.h;
+}
+var DecalHold = 0.02;
+function boxOffCentre(b, p) {
+  let worst = 0;
+  for (let i = 0; i < 3; i++) {
+    if (p[i] < b.min[i] - DecalHold || p[i] > b.max[i] + DecalHold) return void 0;
+    const half = Math.max((b.max[i] - b.min[i]) / 2, DecalHold);
+    worst = Math.max(worst, Math.abs(p[i] - (b.min[i] + b.max[i]) / 2) / half);
+  }
+  return worst;
 }
 var KindLabels = { door: "Doors", fakeDoor: "Painted-on doors", mesh: "Meshes", decal: "Decals" };
 var DefaultKinds = ["door", "fakeDoor"];
@@ -3699,7 +3722,7 @@ async function pickTarget(origin, dir, kinds) {
   if (kinds.includes("decal") && typeof world2.pick === "function") {
     try {
       const r = await world2.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: DecalNodeKinds, groups: FloorGroups });
-      const n = decalUnderRay(r.hits, r.physicsHit?.distance);
+      const n = decalUnderRay(r.hits, r.physicsHit?.distance, r.physicsHit?.point);
       if (n) return { node: n, physicsHit: r.physicsHit };
     } catch (err) {
       console.log(`Decal pick: ${err.message}`);

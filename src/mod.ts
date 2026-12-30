@@ -1926,7 +1926,7 @@ async function pickTarget(origin: V3, dir: V3, kinds: WorldKind[]): Promise<{ do
   if (kinds.includes("decal") && typeof world.pick === "function") {
     try {
       const r = await world.pick({ from: toPoint(origin), dir: toPoint(dir), max: 80, limit: 8, kinds: DecalNodeKinds, groups: FloorGroups });
-      const n = decalUnderRay(r.hits, r.physicsHit?.distance);
+      const n = decalUnderRay(r.hits, r.physicsHit?.distance, r.physicsHit?.point);
       if (n) return { node: n, physicsHit: r.physicsHit };
     } catch (err) {
       console.log(`Decal pick: ${(err as Error).message}`);

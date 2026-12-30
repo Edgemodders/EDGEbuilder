@@ -69,11 +69,46 @@ export function isNodeKind(what: WorldKind | undefined): boolean {
  * The decal a click means: the nearest one along the line that starts no further than `DecalReach` behind the
  * first solid surface it hit (any, with none hit). Hits come nearest first, with `distance` along the line.
  */
-export function decalUnderRay<T extends { distance?: number; holdsHit?: boolean }>(hits: T[], wallAt: number | undefined): T | undefined {
-  // With a hit, the decal's box must also hold the hit point: a road patch on the deck above, whose box the line
-  // crossed on its way to a beam below, took the click (EDGEweb's run of test 44, 2026-12-29). Without REDnode's
-  // holdsHit (older REDnode), the reach alone decides.
-  return hits.find((h) => h.distance !== undefined && (wallAt === undefined || (h.distance <= wallAt + DecalReach && h.holdsHit !== false)));
+export function decalUnderRay<T extends { distance?: number; holdsHit?: boolean; bounds?: { min: number[]; max: number[] } }>(
+  hits: T[],
+  wallAt: number | undefined,
+  hitPoint?: V3,
+): T | undefined {
+  const reached = hits.filter((h) => h.distance !== undefined && (wallAt === undefined || h.distance <= wallAt + DecalReach));
+  if (wallAt === undefined) return reached[0];
+  // With a hit, the decal's box must hold the hit point: a road patch on the deck above, whose box the line crossed on
+  // its way to a beam below, took the click (EDGEweb's runs of tests 44 and 45). REDnode's holdsHit has a tolerance
+  // (it said yes 4 cm below the patch's box), so with the hit point the world box is checked here to DecalHold, and of
+  // the boxes that hold it, the one it sits most centrally in wins. Without the point or a box, holdsHit decides.
+  if (!hitPoint) return reached.find((h) => h.holdsHit !== false);
+  let best: { h: T; off: number } | undefined;
+  for (const h of reached) {
+    if (!h.bounds) {
+      if (h.holdsHit !== false && !best) best = { h, off: 1 };
+      continue;
+    }
+    const off = boxOffCentre(h.bounds, hitPoint);
+    if (off === undefined) continue;
+    if (!best || off < best.off) best = { h, off };
+  }
+  return best?.h;
+}
+
+/** How far a decal's box may miss the click's hit point and still hold it, in metres. */
+export const DecalHold = 0.02;
+
+/**
+ * Whether a world box holds a point to `DecalHold`, and if so how far off its middle the point is, as the largest share
+ * of a half-extent over the three axes (0 at the middle, 1 at a face); undefined when it does not hold it.
+ */
+export function boxOffCentre(b: { min: number[]; max: number[] }, p: V3): number | undefined {
+  let worst = 0;
+  for (let i = 0; i < 3; i++) {
+    if (p[i] < b.min[i] - DecalHold || p[i] > b.max[i] + DecalHold) return undefined;
+    const half = Math.max((b.max[i] - b.min[i]) / 2, DecalHold);
+    worst = Math.max(worst, Math.abs(p[i] - (b.min[i] + b.max[i]) / 2) / half);
+  }
+  return worst;
 }
 
 /** What each kind is called on the World tab. */

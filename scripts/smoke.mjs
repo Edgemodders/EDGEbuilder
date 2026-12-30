@@ -589,6 +589,18 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
     assert.equal(m.decalUnderRay([behind], undefined)?.id, "b", "nothing solid hit: the nearest decal");
     assert.equal(m.decalUnderRay([{ id: "x" }], undefined), undefined, "a hit with no distance is no pick");
     assert.equal(m.decalUnderRay([{ id: "patch", distance: 5, holdsHit: false }, { id: "g", distance: 5.55, holdsHit: true }], 5.6)?.id, "g", "a decal whose box the line only crossed is passed over");
+    {
+      // Test 45's beam: the road patch's box ends 4 cm above the hit (REDnode still said holdsHit), the lettering's box holds it.
+      const hit = [-1436.662, 1210.771, 22.213];
+      const patch = { id: "patch", distance: 5.839, holdsHit: true, bounds: { min: [-1437.5, 1210.0, 22.254], max: [-1433.1, 1212.0, 22.987] } };
+      const text = { id: "text", distance: 3.582, holdsHit: true, bounds: { min: [-1437.0, 1209.0, 21.5], max: [-1436.3, 1212.5, 22.6] } };
+      assert.equal(m.decalUnderRay([patch], 5.686, hit), undefined, "a box 4 cm off the hit does not hold it");
+      assert.equal(m.decalUnderRay([patch, text], 5.686, hit)?.id, "text", "the box that holds the hit wins");
+      const big = { id: "dirt", distance: 4, bounds: { min: [-1438, 1208, 20], max: [-1435, 1213, 24] } };
+      assert.equal(m.decalUnderRay([big, text], 5.686, hit)?.id, "dirt", "of two that hold it, the one it sits most centrally in");
+      assert.equal(m.boxOffCentre({ min: [0, 0, 0], max: [2, 2, 2] }, [1, 1, 1]), 0);
+      assert.equal(m.boxOffCentre({ min: [0, 0, 0], max: [2, 2, 2] }, [1, 1, 2.05]), undefined);
+    }
     assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
     assert.equal(m.KindLabels.decal, "Decals");
     // Meshes: a bent mesh's big box wins only when the hit was on its own collision (test 43's road by a wall).
