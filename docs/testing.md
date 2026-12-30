@@ -57,9 +57,9 @@ Last updated 2026-10-30.
 | [Find again after a game update](#find-again-after-a-game-update-unreleased) | In the game | R1, EB13 | 2026-12-22 (test 39) | Passed (5 steps; step 1 again after an older scene-switch fault, fixed in 8dcc032) |
 | [What Remove says](#what-remove-says-unreleased) | In the game | R1 | 2026-12-17 (built, test 38) | Passed (5 steps, test 40, 2026-12-22) |
 | [Selected Node's Add Pin and Look At](#selected-nodes-add-pin-and-look-at-unreleased) | In the game | Asked for in EB17 | 2026-12-22 (test 41) | Passed (7 steps, test 41, 2026-12-22) |
-| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Passed by EDGEweb's run (8 steps: 1 to 6 on test 43, 7 and 8 on test 44, 2026-12-29); check R1 (a decal the line only crosses) on the next deploy |
+| [Decals](#decals-unreleased) | In the game | Asked for in EB5's run | 2026-12-22 (test 42) | Passed by EDGEweb's run (8 steps: 1 to 6 on test 43, 7 and 8 on test 44, 2026-12-29); check R1 (a decal the line only crosses) passed by EDGEweb's run on test 46, 2026-12-30 |
 | [R1 Destruction nodes in the picker](#r1-destruction-nodes-in-the-picker-unreleased) | In the game | R1 point 4 | 2026-12-24 (test 42) | Passed by EDGEweb's run (5 steps, test 42, game 2.51, 2026-12-28) |
-| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22; R1, the box at the top, by script, 2026-12-28) |
+| [The Library drawer's filter](#the-library-drawers-filter-unreleased) | In the game | Asked for in EB15 | 2026-12-22 (built, test 40) | Passed (6 steps, test 41, 2026-12-22; R1, the box at the top, by script, 2026-12-28; R2, nested scenes, by EDGEweb's run on test 46, 2026-12-30) |
 | [B3e-1 Paths in the editor](#b3e-1-paths-in-the-editor-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (13 steps, test 41, 2026-12-22) |
 | [B3e-2 Fly along and paths for other tools](#b3e-2-fly-along-and-paths-for-other-tools-unreleased) | In the game | B3e | 2026-12-22 (built, test 39) | Passed (5 steps, test 41, 2026-12-22) |
 | [Remember camera position](#remember-camera-position-unreleased) | In the game | The owner's ask | 2026-12-17 (built, test 38) | Passed (1 to 5 in game on test 41, 2026-12-22; H1, H2 by script, 2026-12-24) |
@@ -1531,6 +1531,8 @@ Deployed as 0.14.1 test 45 on 2026-12-30 at 03:42 (by EDGEweb, on the owner's ye
 
 **R1 failed in EDGEweb's run on 2026-12-30** (13:54 to 13:56, test 45, REDnode 0.106.3): the bare beam under the left lamp still took `asphalt_patch_01_e_old.mi` (twice); 19 px lower and on the letters it took `small_text_e.mi`, outlined by its letters (the graffiti half is right); under the next lamp `dirt_a.mi`, really drawn there. Measured with `world.pick` from the same camera: the hit at (−1436.662, 1210.771, 22.213), 5.686 m; the patch's box is z 22.254 to 22.987, so the hit is 4 cm below it, yet REDnode answered `holdsHit: true` (a tolerance). Fixed the same day (to deploy): with the pick's hit point, EDGEbuilder checks the decal's world box itself to 2 cm (`DecalHold`, `boxOffCentre`), and of the boxes that hold the hit, the one it sits most centrally in wins (in the smoke test with these numbers). R1 runs again on the next build.
 
+**R1 run 2 passed by EDGEweb's run on 2026-12-30** (17:35 to 17:40, test 46, main c06722e): V at (−1440, 1208), yaw 290; five clicks on the bare beam under the left lamp and under the next: `small_text_e.mi` (entry 768) each time, outlined; never `asphalt_patch_01_e_old.mi`; the letters "IS" pick the graffiti. As on test 44, bare beam near the letters gives the graffiti, whose box is larger than the letters (the known limit above).
+
 **Deployed as 0.14.1 test 44 on 2026-12-29 16:51** (by EDGEweb through EDGEdeck, on the owner's yes to it; main 7b7f99c): step 7's fix. Run 3 (step 7, or the whole test) goes to EDGEweb's next test session; that session needs its **Run code** box ticked, since EDGEbuilder holds REDnode's bridge permission and REDnode lets a script use its window only then (not run on 2026-12-29 for want of it; the app opened cleanly on test 44).
 
 **Run 3, step 7 passed by EDGEweb's run on 2026-12-29** (18:08 to 18:11, test 44, Run code ticked): five clicks on graffiti with Decals off, two on the "MERCY IS FOR THE WEAK" beam and three on the red wall at (−1440, 1205.5, 19) where run 2 picked the road: nothing picked each time, and the message line said there is nothing to pick there; no road. Control: a click on the edge of that wall and the ceiling picked the ceiling slab (`worldCookedStaticMeshNode`, entry 1529 in `exterior_-6_4_0_2`). No wall there has a node of its own, so "the wall is picked" was not seen. **Step 8 runs again on test 44**: the mend changed the mesh pick it uses, and run 2's click had picked a pipe behind the railing (`pipe_large_01_l600_a.mesh`), not a wall, so it never showed what the step asks (EDGEweb, 2026-12-29: step 8 is "not run" in run 3's record until then). Seen beside the step: a click on a snack machine (a device, not a mesh node) gave the same message, whose words named only walls and roads; reworded the same day to name devices too (to deploy; the step's expectation is unchanged).
@@ -1625,6 +1627,8 @@ Before: the Library in its drawer (the icon at the top right of the Library tree
 | # | Do | Expect |
 |---|---|---|
 | R2 | Library drawer: type `new test` | New Test Scene, with Alleys and Kabuki open above it |
+
+**R2 passed by EDGEweb's run on 2026-12-30** (test 46, in the game): "new test" leaves Library > Alleys > Kabuki > New Test Scene.
 
 ### B3e-1 Paths in the editor (Unreleased)
 
