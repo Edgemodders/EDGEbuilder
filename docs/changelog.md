@@ -10,6 +10,22 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+## 0.14.1 (2026-12-30)
+
+<!-- nexus
+New: Paths: rows of camera points for EDGEdirector and other tools, with Fly along to try a camera move
+New: A Decals switch: pick graffiti, posters and stains, and remove them live and in a bake
+New: Selected Node: Add Pin for objects the game cannot outline, and Look At to face what is picked
+New: The EDGE wiki inside the game: a book beside Edit and in each drawer
+New: Open in REDcode: a sector from the Sector drawer or Selected Node opens in REDcode's 3D view
+New: Delete a scene on the Library tab; a ✕ in the title bar closes EDGEbuilder; scene files have an id
+New: Settings, Remember camera position; a filter box in the Library drawer
+Changed: Selected Node says what a removal takes (several copies, far views) before you remove it
+Fixed: On game 2.51, removals find their objects again after the game renumbered them
+Fixed: On game 2.51, decals, bent walls and destruction nodes can be picked; roads no longer take wall clicks
+Needs: REDnode 0.81.0 or later (on game 2.51, REDnode 0.97.0 or later)
+-->
+
 **New**
 
 - A book button beside **Edit** opens the EDGE wiki's page on the tab you are on, and each drawer has a book for its own page. The page shows in a drawer at the left of the screen, so you stay in the game; **Open in browser** at its top shows it in your browser (https://github.com/Edgemodders/EDGEbuilder/issues/14).
@@ -22,6 +38,11 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - The World tab has a **Decals** switch: with it on, a click picks graffiti, a poster, a stain or a road marking instead of the wall or ground it is painted on, and **Remove from world** takes it away, live and in a bake.
 - **Pick under the cursor** takes destruction nodes too (the game's breakable pieces and some barriers that block the player), so they can be removed like any mesh, and the bent walls and railings game 2.51 places as cooked bent meshes.
 - Selected Node has **Look At**: the camera stays where it is and turns to face the picked object.
+- **Open in REDcode** (https://github.com/Edgemodders/EDGEbuilder/issues/11): the arrow at the top of the Sector drawer and the button in Selected Node open the sector in REDcode's 3D sector view in VS Code, with the picked entry picked. Shown when REDcode's REDnode package is in the game; needs REDcode 0.10.18 or later, and your OK once in REDnode's Mod Manager (EDGEbuilder, Calls, redcode.openSector). Pressed again before the OK, it says it is still waiting.
+- Tools, a first probe (T0, https://edgemodders.github.io/EDGEbuilder/tools.html): a REDnode package can add a tool that opens in a drawer of EDGEbuilder's. Settings lists installed tools, and only when there is one; the Tools tab follows.
+- A scene file has its own id (`id`, https://edgemodders.github.io/EDGEbuilder/scene.html), made the first time EDGEbuilder saves it and kept through a rename or a move; Save as makes a new one. Other tools (EDGEdirector's sets) find a scene by it, EDGEbuilder's service gives it (`scenes()`, `scene-changed`, and `refs()` takes it), and a Library bake finds a scene moved or renamed inside the Library. Older scene files stay valid and get their id at their next save.
+- **Delete** for a scene, beside Refresh in the Library tab's Selected Scene panel. It asks first, in a dialog at the screen's centre that must be answered before anything else (Esc or a click beside it cancels), then sends the scene's file to Windows' Recycle Bin (where it can be put back). An open scene is closed first, one shown in the world hidden first; bakes made from it stay.
+- A ✕ at the right of EDGEbuilder's title bar closes the window, and first turns Edit off: V's camera and HUD come back, and so do other packages' windows if solo mode hid them. Open it again from REDnode's launcher. The open scene stays in the world, as before when the launcher closed the window.
 
 **Changed**
 
@@ -29,6 +50,17 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 - The Preview drawer says in the middle of an empty 3D picture why it is empty (people have no 3D preview yet), and while a model loads, a spinner turns there with what is being done.
 - Picking a mesh in the world asks REDnode for one line over every floor group (https://github.com/Edgemodders/REDnode/issues/60), where it used to cast four more of its own when REDnode's line passed through a baked object: a pick costs fewer ray casts and picks the same thing.
+- With no scene open, the Drop buttons (Drop where I look, Drop at click, the preview's Drop and Drop a copy) are greyed out, and their tooltip says to open a scene first: a drop goes into the open scene. Before, Drop at click showed the outline but a click dropped nothing.
+- The key you give EDGEbuilder in REDnode (Key binding, in its title bar's menu or the Mod Manager) hides and shows the drawers beside the window too (Objects, Sector, Library, Explorer, Previews, the file picker, a tool's drawer and the preview), not only the window.
+- Needs REDnode 0.81.0 or later (was 0.58.0); on game 2.51, REDnode 0.97.0 or later. With it, when solo mode ends while Edit is on, the windows solo mode hid come back above EDGEbuilder and take your clicks; before, a click on one went to the world (https://github.com/Edgemodders/REDnode/issues/65).
+- A file from your REDcode project that its packed archive has put in the game (an Import, or REDcode's Pack and Play) is one row in Assets, "project <name> · in game", not two (the project's and the packed mod's). Its tooltip says whether it is packed yet.
+- A model picked on the Library tab no longer repeats its name, place, kind, file and what Import does above the Import box: the tree row already shows them (its tooltip the file). Only "Open a REDcode project" shows, when none is open.
+- With no REDcode project open, the Library tab's Import button says why it cannot be pressed in its tooltip: "Open a REDcode Project to receive the import" (https://github.com/Edgemodders/EDGEbuilder/issues/12). The line above it says to press the Refresh beside it once a project is open (it asks REDcode again, as the Bake tab's Refresh does), not the Bake tab's.
+- The message above the tabs has a small ✕ at its top right that closes it until the next message.
+- The window no longer keeps an empty line above the tabs before the first message, so the tabs sit right under the status pills at start.
+- The Library tab's panel for what is picked is titled by what it is: **Selected Scene**, **Selected Bake**, **Selected Folder** or **Selected Asset** (a model or prop to import; it said Selected Scene for all). A bake's list of scenes has a heading, **Scenes in this bake**.
+- In Selected Scene, the scene's name stands out above its details: larger, in the theme's emphasis colour (bright red in the HUD theme, yellow in the others). The line under it says **Opened** or **Shown in the world** when it is.
+- REDcode's Show in Game, when the game's overlay is not taking the mouse: the camera still goes there, and EDGEbuilder now says to press F10 to look around and fly. REDcode shows the same note, from the answer's new `note` field. With the Editor camera setting off, the note says the camera stays with V (https://github.com/Edgemodders/EDGEbuilder/issues/9).
 
 **Fixed**
 
@@ -45,44 +77,6 @@ With each change a player or modder would notice, add a line under **Unreleased*
 - Two clicks on an instanced mesh in the Sector drawer (several copies of one mesh placed as one entry, such as three trash cans) flew the camera to the world's middle, where the entry itself sits; it now flies to the entry's first copy.
 - A scene opened right after a scene whose bake is in the game now removes its own objects from the world. It took the scene before's bake as its own and removed nothing until it was opened again.
 - A scene that removes the game's own objects, made before a game update, removes the right ones after it. Game 2.51 renumbered the objects in each part of the world (V's door went from number 288 to 238), and EDGEbuilder hid an object by its number alone, so on 2.51 it hid whatever had that number now (for V's door, a piece of trash). Each removal is now checked first and found again by its id, or by its file and place, both live and when you bake. One that is not found any more is neither hidden nor baked, and the Scene tab marks it **not found**.
-
-## 0.14.1 (2026-12-03)
-
-<!-- nexus
-New: Open in REDcode: a sector from the Sector drawer or Selected Node opens in REDcode's 3D view, entry picked
-New: Delete a scene on the Library tab: it goes to the Recycle Bin, after a question
-New: A ✕ in the title bar closes EDGEbuilder, turning Edit and solo mode off first
-New: A scene file has its own id, kept through a rename or a move; Library bakes follow their scenes by it
-New: Tools, a first probe: another REDnode package can add a tool that opens in a drawer of EDGEbuilder's
-Changed: The Library tab's panel is titled by what is picked: Scene, Bake, Folder or Asset; a scene's name stands out
-Changed: With no scene open, the Drop buttons are greyed out and say why
-Changed: EDGEbuilder's REDnode key hides and shows the drawers too, not only the window
-Changed: REDcode's Show in Game says to press F10 when the overlay is not taking the mouse
-Changed: A packed project file is one row in Assets; a greyed-out Import says why
-Needs: REDnode 0.81.0 or later
--->
-
-**New**
-
-- **Open in REDcode** (https://github.com/Edgemodders/EDGEbuilder/issues/11): the arrow at the top of the Sector drawer and the button in Selected Node open the sector in REDcode's 3D sector view in VS Code, with the picked entry picked. Shown when REDcode's REDnode package is in the game; needs REDcode 0.10.18 or later, and your OK once in REDnode's Mod Manager (EDGEbuilder, Calls, redcode.openSector). Pressed again before the OK, it says it is still waiting.
-- Tools, a first probe (T0, https://edgemodders.github.io/EDGEbuilder/tools.html): a REDnode package can add a tool that opens in a drawer of EDGEbuilder's. Settings lists installed tools, and only when there is one; the Tools tab follows.
-- A scene file has its own id (`id`, https://edgemodders.github.io/EDGEbuilder/scene.html), made the first time EDGEbuilder saves it and kept through a rename or a move; Save as makes a new one. Other tools (EDGEdirector's sets) find a scene by it, EDGEbuilder's service gives it (`scenes()`, `scene-changed`, and `refs()` takes it), and a Library bake finds a scene moved or renamed inside the Library. Older scene files stay valid and get their id at their next save.
-- **Delete** for a scene, beside Refresh in the Library tab's Selected Scene panel. It asks first, in a dialog at the screen's centre that must be answered before anything else (Esc or a click beside it cancels), then sends the scene's file to Windows' Recycle Bin (where it can be put back). An open scene is closed first, one shown in the world hidden first; bakes made from it stay.
-- A ✕ at the right of EDGEbuilder's title bar closes the window, and first turns Edit off: V's camera and HUD come back, and so do other packages' windows if solo mode hid them. Open it again from REDnode's launcher. The open scene stays in the world, as before when the launcher closed the window.
-
-**Changed**
-
-- With no scene open, the Drop buttons (Drop where I look, Drop at click, the preview's Drop and Drop a copy) are greyed out, and their tooltip says to open a scene first: a drop goes into the open scene. Before, Drop at click showed the outline but a click dropped nothing.
-- The key you give EDGEbuilder in REDnode (Key binding, in its title bar's menu or the Mod Manager) hides and shows the drawers beside the window too (Objects, Sector, Library, Explorer, Previews, the file picker, a tool's drawer and the preview), not only the window.
-- Needs REDnode 0.81.0 or later (was 0.58.0). With it, when solo mode ends while Edit is on, the windows solo mode hid come back above EDGEbuilder and take your clicks; before, a click on one went to the world (https://github.com/Edgemodders/REDnode/issues/65).
-- A file from your REDcode project that its packed archive has put in the game (an Import, or REDcode's Pack and Play) is one row in Assets, "project <name> · in game", not two (the project's and the packed mod's). Its tooltip says whether it is packed yet.
-- A model picked on the Library tab no longer repeats its name, place, kind, file and what Import does above the Import box: the tree row already shows them (its tooltip the file). Only "Open a REDcode project" shows, when none is open.
-- With no REDcode project open, the Library tab's Import button says why it cannot be pressed in its tooltip: "Open a REDcode Project to receive the import" (https://github.com/Edgemodders/EDGEbuilder/issues/12). The line above it says to press the Refresh beside it once a project is open (it asks REDcode again, as the Bake tab's Refresh does), not the Bake tab's.
-- The message above the tabs has a small ✕ at its top right that closes it until the next message.
-- The window no longer keeps an empty line above the tabs before the first message, so the tabs sit right under the status pills at start.
-- The Library tab's panel for what is picked is titled by what it is: **Selected Scene**, **Selected Bake**, **Selected Folder** or **Selected Asset** (a model or prop to import; it said Selected Scene for all). A bake's list of scenes has a heading, **Scenes in this bake**.
-- In Selected Scene, the scene's name stands out above its details: larger, in the theme's emphasis colour (bright red in the HUD theme, yellow in the others). The line under it says **Opened** or **Shown in the world** when it is.
-- REDcode's Show in Game, when the game's overlay is not taking the mouse: the camera still goes there, and EDGEbuilder now says to press F10 to look around and fly. REDcode shows the same note, from the answer's new `note` field. With the Editor camera setting off, the note says the camera stays with V (https://github.com/Edgemodders/EDGEbuilder/issues/9).
 
 ## 0.14.0 (2026-11-27)
 
