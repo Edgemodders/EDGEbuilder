@@ -36,6 +36,82 @@ export function kindOfClass(type: string): WorldKind | undefined {
   return undefined;
 }
 
+/** A sector record's entry as gathering needs it (REDbridge's `sector.nodes` with `bounds`). */
+export interface RecordItem {
+  index: number;
+  kind: string;
+  resource?: string | null;
+  transform?: { position: V3 };
+  bounds?: { min: V3; max: V3 } | null;
+  actors?: { position: V3 }[] | null;
+}
+
+/** What a removal can take along with a picked entry, found in its sector's record (R1 point 1). */
+export type Gathered =
+  | { kind: "entry"; index: number; nodeKind: string; resource?: string; position: V3; why: "on it" | "in it" | "same place" }
+  | { kind: "actors"; index: number; nodeKind: string; position: V3; actors: number[] };
+
+/** Collision node classes whose actors a removal can take along (ArchiveXL's `actorDeletions`). */
+export const CollisionNodeKinds = ["worldCookedCollisionNode", "worldCollisionNode"];
+
+/** How near two entries' places are for one object, in metres: R0's crate and its lid share x and y exactly. */
+export const PartReach = 0.05;
+
+/**
+ * The entries that belong with a picked one, from its sector's record (R1 point 1, from R0 in the game): entries of the
+ * mesh kinds at the same x and y whose boxes touch it (a lid on a crate, a player blocker under an ad stand), and the
+ * actors of collision entries whose places lie in its box (the collision kept apart for it). `box` is the picked
+ * object's box in the world (one copy's, for one copy of an instanced entry).
+ */
+export function gatherParts(picked: { index: number; position: V3; box: { min: V3; max: V3 } }, items: RecordItem[]): Gathered[] {
+  const out: Gathered[] = [];
+  const b = picked.box;
+  const touches = (o: { min: V3; max: V3 }) =>
+    [0, 1, 2].every((i) => o.min[i] <= b.max[i] + PartReach && o.max[i] >= b.min[i] - PartReach);
+  for (const it of items) {
+    if (it.index === picked.index) continue;
+    if (MeshNodeKinds.includes(it.kind) && it.transform && it.bounds) {
+      const p = it.transform.position;
+      if (Math.abs(p[0] - picked.position[0]) > PartReach || Math.abs(p[1] - picked.position[1]) > PartReach) continue;
+      if (!touches(it.bounds)) continue;
+      // A lid sits on top; a bin's sand and rubbish lie inside its box (R1's check on 2026-12-30, trash can 3229).
+      const inside = [0, 1, 2].every((i) => it.bounds!.min[i] >= b.min[i] - PartReach && it.bounds!.max[i] <= b.max[i] + PartReach);
+      out.push({ kind: "entry", index: it.index, nodeKind: it.kind, resource: it.resource ?? undefined, position: p, why: it.bounds.min[2] >= b.max[2] - PartReach ? "on it" : inside ? "in it" : "same place" });
+    } else if (CollisionNodeKinds.includes(it.kind) && it.actors?.length) {
+      // An actor has a place and no size: in the box from above, and up to 30 cm below it (R0's ad stand's actor sat
+      // 24 cm under its box).
+      const actors = it.actors
+        .map((a, i) => ({ a, i }))
+        .filter(({ a }) => a.position[0] >= b.min[0] - PartReach && a.position[0] <= b.max[0] + PartReach && a.position[1] >= b.min[1] - PartReach && a.position[1] <= b.max[1] + PartReach && a.position[2] >= b.min[2] - 0.3 && a.position[2] <= b.max[2] + PartReach)
+        .map(({ i }) => i);
+      if (actors.length) out.push({ kind: "actors", index: it.index, nodeKind: it.kind, position: it.transform?.position ?? [0, 0, 0], actors });
+    }
+  }
+  return out;
+}
+
+/**
+ * R1: a removal's part checked against its sector's record before a bake, as the removal itself is (a game update
+ * renumbers entries): at its number when the class, file and place still match; else found by class, file and place
+ * within 10 cm; a collision part when its entry is still a collision node with that many actors. "lost" leaves it out.
+ */
+export function placePart(
+  part: { node: { entry: number; type: string }; fingerprint?: { resource?: string; position: V3 }; actors?: number[] },
+  items: (RecordItem & { node?: number })[],
+): { at: "here" } | { at: "moved"; entry: number; node?: number } | { at: "lost" } {
+  const near = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= 0.1;
+  if (part.actors?.length) {
+    const it = items.find((i) => i.index === part.node.entry);
+    return it && it.kind === part.node.type && (it.actors?.length ?? 0) > Math.max(...part.actors) ? { at: "here" } : { at: "lost" };
+  }
+  const fp = part.fingerprint;
+  const fits = (i: RecordItem) => i.kind === part.node.type && (!fp?.resource || !i.resource || i.resource.toLowerCase() === fp.resource.toLowerCase()) && (!fp || !i.transform || near(i.transform.position, fp.position));
+  const at = items.find((i) => i.index === part.node.entry);
+  if (at && fits(at)) return { at: "here" };
+  const moved = fp ? items.find((i) => i.index !== part.node.entry && fits(i)) : undefined;
+  return moved ? { at: "moved", entry: moved.index, node: moved.node } : { at: "lost" };
+}
+
 /** Bent meshes (roads, curbs, long walls): their boxes are far bigger than their shapes. */
 export const BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
 
@@ -267,7 +343,9 @@ export function doorActions(now: DoorState, want: DoorState): ("ActionToggleLock
 /** What changes between two lists of edits: the removals to hide (new) and to show again (gone). */
 export function editsDiff(before: WorldEdit[], after: WorldEdit[]): { hide: WorldEdit[]; show: WorldEdit[] } {
   // A door's state is part of its key: a changed state is taken back and applied again.
-  const key = (e: WorldEdit) => `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}`;
+  // R1: so are a removal's copies and parts, so an Undo of a copy joining a removal shows the part it hid.
+  const key = (e: WorldEdit) =>
+    `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}${e.instances?.length ? `|i${e.instances.join(",")}` : ""}${e.parts?.length ? `|p${e.parts.map((p) => `${registryId(p.node).toLowerCase()}:${p.actors?.join(",") ?? ""}`).join(";")}` : ""}`;
   const was = new Set(before.map(key));
   const now = new Set(after.map(key));
   return { hide: after.filter((e) => !was.has(key(e))), show: before.filter((e) => !now.has(key(e))) };
@@ -366,7 +444,7 @@ export const FarText = "From far off the game may still draw it: far views are m
 export function removeNotes(kind: string, copies: number | undefined): string[] {
   const out: string[] = [];
   if (/Instanced/.test(kind)) {
-    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}.`);
+    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}, or pick one copy below (that one goes only in a bake).`);
     else if (copies === undefined) out.push("Its entry may place several copies of this mesh as one: Remove takes them all.");
   } else if (/Foliage/.test(kind)) out.push("It holds many plants as one: Remove takes them all.");
   if (/Mesh/.test(kind) && !/Proxy|Occluder|Collision/.test(kind)) out.push(FarText);

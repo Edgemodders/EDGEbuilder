@@ -3549,11 +3549,14 @@ function renderWorld(s) {
   ].filter(Boolean).join("\n");
   $2("worldWarnings").textContent = picked2.warnings.join("\n");
   $2("worldWarnings").hidden = !picked2.warnings.length;
-  const removed = !!picked2.removedBy;
+  const removedEdit = picked2.removedBy ? s.scene.worldEdits.find((e) => e.id === picked2.removedBy) : void 0;
+  const gone = removedEdit?.instances?.length && (picked2.copyPlaces?.length ?? 0) > removedEdit.instances.length ? removedEdit.instances : void 0;
+  renderCopiesAndParts(picked2, gone);
+  const removed = !!picked2.removedBy && !(gone && picked2.copy !== void 0 && !gone.includes(picked2.copy));
   $2("worldRemove").hidden = removed;
   $2("worldRemove").toggleAttribute("disabled", removed || !s.scene.file || wo.status === "unavailable" || !node && !!picked2.note && !picked2.note.startsWith("Looking"));
   $2("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
-  $2("worldRestore").hidden = !removed;
+  $2("worldRestore").hidden = !picked2.removedBy;
   const canSet = picked2.what === "door" && !!d && (d.open !== void 0 || d.locked !== void 0) && !removed;
   const off = !s.scene.file || s.world !== "ready" || !node && !!picked2.note && !picked2.note.startsWith("Looking");
   const want = kept?.door ?? {};
@@ -3574,6 +3577,33 @@ function renderWorld(s) {
   $2("worldPin").toggleAttribute("disabled", s.world !== "ready");
   $2("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
 }
+var copiesHtml = "";
+var partsHtml = "";
+function renderCopiesAndParts(p, gone) {
+  const n = p.copyPlaces?.length ?? 0;
+  const removed = !!p.removedBy && !(gone && p.copy !== void 0 && !gone.includes(p.copy));
+  const button = (i) => gone?.includes(i) ? `<button data-copy="${i}" aria-pressed="${p.copy === i}" class="gone" title="Copy ${i + 1} is in this scene's removal: it goes in the bake">${i + 1}</button>` : `<button data-copy="${i}" aria-pressed="${p.copy === i}" title="Copy ${i + 1}, at ${p.copyPlaces[i].map((v2) => v2.toFixed(1)).join(", ")}">${i + 1}</button>`;
+  const copies = n > 1 && (!p.removedBy || gone) ? `<span>Copies:</span>${gone ? "" : `<button data-copy="all" aria-pressed="${p.copy === void 0}">All ${n}</button>`}${Array.from({ length: Math.min(n, 16) }, (_, i) => button(i)).join("")}` : "";
+  if (copies !== copiesHtml) $2("worldCopies").innerHTML = copiesHtml = copies;
+  $2("worldCopies").hidden = !copies;
+  const parts = p.parts ?? [];
+  const html = parts.length && !removed ? `<div>Takes along:</div>${parts.map(
+    (x, i) => `<label><input type="checkbox" data-part="${i}"${x.on ? " checked" : ""}> ${esc(x.label)} <span class="why">(${esc(x.why)}${x.actors?.length ? "; only in a bake, V may still bump into it until then" : ""})</span></label>`
+  ).join("")}` : "";
+  if (html !== partsHtml) $2("worldParts").innerHTML = partsHtml = html;
+  $2("worldParts").hidden = !html;
+}
+$2("worldCopies").addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-copy]");
+  if (!b) return;
+  const v2 = b.dataset.copy;
+  post({ type: "world.copy", copy: v2 === "all" ? null : Number(v2) });
+});
+$2("worldParts").addEventListener("change", (e) => {
+  const box = e.target;
+  if (box.dataset.part === void 0) return;
+  post({ type: "world.part", index: Number(box.dataset.part), on: box.checked });
+});
 function redcodePlace(s) {
   const picked2 = s.worldObjects.picked;
   if (picked2?.node?.sector) return { sector: picked2.node.sector, entry: picked2.node.entry };

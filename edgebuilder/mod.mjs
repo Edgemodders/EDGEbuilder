@@ -1278,6 +1278,40 @@ function kindOfClass(type) {
   if (DoorClasses.has(type) || /door/i.test(type)) return "door";
   return void 0;
 }
+var CollisionNodeKinds = ["worldCookedCollisionNode", "worldCollisionNode"];
+var PartReach = 0.05;
+function gatherParts(picked, items) {
+  const out = [];
+  const b = picked.box;
+  const touches = (o) => [0, 1, 2].every((i) => o.min[i] <= b.max[i] + PartReach && o.max[i] >= b.min[i] - PartReach);
+  for (const it of items) {
+    if (it.index === picked.index) continue;
+    if (MeshNodeKinds.includes(it.kind) && it.transform && it.bounds) {
+      const p = it.transform.position;
+      if (Math.abs(p[0] - picked.position[0]) > PartReach || Math.abs(p[1] - picked.position[1]) > PartReach) continue;
+      if (!touches(it.bounds)) continue;
+      const inside = [0, 1, 2].every((i) => it.bounds.min[i] >= b.min[i] - PartReach && it.bounds.max[i] <= b.max[i] + PartReach);
+      out.push({ kind: "entry", index: it.index, nodeKind: it.kind, resource: it.resource ?? void 0, position: p, why: it.bounds.min[2] >= b.max[2] - PartReach ? "on it" : inside ? "in it" : "same place" });
+    } else if (CollisionNodeKinds.includes(it.kind) && it.actors?.length) {
+      const actors = it.actors.map((a, i) => ({ a, i })).filter(({ a }) => a.position[0] >= b.min[0] - PartReach && a.position[0] <= b.max[0] + PartReach && a.position[1] >= b.min[1] - PartReach && a.position[1] <= b.max[1] + PartReach && a.position[2] >= b.min[2] - 0.3 && a.position[2] <= b.max[2] + PartReach).map(({ i }) => i);
+      if (actors.length) out.push({ kind: "actors", index: it.index, nodeKind: it.kind, position: it.transform?.position ?? [0, 0, 0], actors });
+    }
+  }
+  return out;
+}
+function placePart(part, items) {
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= 0.1;
+  if (part.actors?.length) {
+    const it = items.find((i) => i.index === part.node.entry);
+    return it && it.kind === part.node.type && (it.actors?.length ?? 0) > Math.max(...part.actors) ? { at: "here" } : { at: "lost" };
+  }
+  const fp = part.fingerprint;
+  const fits = (i) => i.kind === part.node.type && (!fp?.resource || !i.resource || i.resource.toLowerCase() === fp.resource.toLowerCase()) && (!fp || !i.transform || near(i.transform.position, fp.position));
+  const at = items.find((i) => i.index === part.node.entry);
+  if (at && fits(at)) return { at: "here" };
+  const moved = fp ? items.find((i) => i.index !== part.node.entry && fits(i)) : void 0;
+  return moved ? { at: "moved", entry: moved.index, node: moved.node } : { at: "lost" };
+}
 var BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
 function meshUnderRay(hits, physicsHit) {
   const fits = (h) => !BentNodeKinds.includes(h.kind) || h.fromHit === true;
@@ -1401,7 +1435,7 @@ function doorActions(now, want) {
   return out;
 }
 function editsDiff(before, after) {
-  const key = (e) => `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}`;
+  const key = (e) => `${e.action}|${registryId(e.node).toLowerCase()}|${e.action === "door" ? JSON.stringify(e.door ?? {}) : ""}${e.instances?.length ? `|i${e.instances.join(",")}` : ""}${e.parts?.length ? `|p${e.parts.map((p) => `${registryId(p.node).toLowerCase()}:${p.actors?.join(",") ?? ""}`).join(";")}` : ""}`;
   const was = new Set(before.map(key));
   const now = new Set(after.map(key));
   return { hide: after.filter((e) => !was.has(key(e))), show: before.filter((e) => !now.has(key(e))) };
@@ -1448,7 +1482,7 @@ var FarText = "From far off the game may still draw it: far views are merged mes
 function removeNotes(kind, copies) {
   const out = [];
   if (/Instanced/.test(kind)) {
-    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}.`);
+    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}, or pick one copy below (that one goes only in a bake).`);
     else if (copies === void 0) out.push("Its entry may place several copies of this mesh as one: Remove takes them all.");
   } else if (/Foliage/.test(kind)) out.push("It holds many plants as one: Remove takes them all.");
   if (/Mesh/.test(kind) && !/Proxy|Occluder|Collision/.test(kind)) out.push(FarText);
@@ -1488,14 +1522,22 @@ function atLeast(version, min) {
 function bakeRemovals(edits = []) {
   const named = edits.filter((e) => e.action === "remove" && e.node.sector);
   const removalsAsked = edits.filter((e) => e.action === "remove");
-  return {
-    removals: named.map((e) => ({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...e.node.globalId ? { hash: e.node.globalId } : {} })),
-    unnamed: removalsAsked.filter((e) => !named.includes(e))
-  };
+  const removals = [];
+  for (const e of named) {
+    removals.push({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...e.node.globalId ? { hash: e.node.globalId } : {}, ...e.instances?.length ? { instances: [...e.instances] } : {} });
+    for (const p of e.parts ?? []) {
+      if (!p.node.sector) continue;
+      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...p.node.globalId ? { hash: p.node.globalId } : {}, ...p.actors?.length ? { actors: [...p.actors] } : {} });
+    }
+  }
+  return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
+}
+function needsPartRemovals(removals) {
+  return removals.some((r) => !!r.instances?.length || !!r.actors?.length);
 }
 function bakeHash(objects, edits = []) {
   const parts = objects.filter((o) => Bakeable.has(o.kind)).map((o) => [o.id, o.kind, o.resource ?? "", o.appearance ?? "", o.transform, o.streaming ?? null, o.ref ?? "", o.props ?? null, ...o.kind === "mesh" && o.solid ? ["solid"] : []]);
-  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type]);
+  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...e.instances?.length ? [{ i: e.instances }] : [], ...e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null]) }] : []]);
   return createHash("sha256").update(JSON.stringify(removals.length ? [parts, removals] : parts)).digest("hex").slice(0, 16);
 }
 function checkBake(input) {
@@ -1541,6 +1583,7 @@ function checkBake(input) {
   if (seenFar.length && !atLeast(input.bridgeVersion, [0, 12, 1])) say2("warn", `REDbridge ${input.bridgeVersion} does not pass Seen from on to the game's own hide distance: ${seenFar.length === 1 ? "a mesh with Seen from shows" : `${seenFar.length} meshes with Seen from show`} only as far as the game allows for ${seenFar.length === 1 ? "its" : "their"} size (about 60 m for a crate). Update it to 0.12.1 or later (EDGEdeck: Get REDbridge).`);
   if (unnamed.length) say2("warn", `Left out, since the sector ${unnamed.length === 1 ? "it is in has" : "they are in have"} no name (REDbridge was not running when ${unnamed.length === 1 ? "it was" : "they were"} removed): ${unnamed.map((e) => e.label).join(", ")}. Restore and remove ${unnamed.length === 1 ? "it" : "them"} again.`);
   if (removals.length && input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 16, 0])) say2("error", `REDbridge ${input.bridgeVersion} cannot bake removals: it needs 0.16.0 or later. Update it in EDGEdeck (Get REDbridge) or REDnode's Mod Manager.`);
+  else if (needsPartRemovals(removals) && input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 25, 0])) say2("error", `REDbridge ${input.bridgeVersion} would remove whole entries where one copy or one collision piece is asked: single copies and collision pieces need REDbridge 0.25.0 or later. Update it in EDGEdeck (Get REDbridge) or REDnode's Mod Manager.`);
   for (const p of input.replacedSectors ?? []) {
     const n = (input.worldEdits ?? []).filter((e) => e.action === "remove" && e.node.sector.toLowerCase() === p.toLowerCase()).length;
     say2("warn", `This project has its own ${path6.win32.basename(p)}, which replaces the game's: its entries change, so ArchiveXL refuses ${n === 1 ? "the removal" : `the ${n} removals`} in it and removes nothing there. Remove them from the project's sector instead, or leave that sector out of the project.`);
@@ -1548,10 +1591,18 @@ function checkBake(input) {
   const doorStates = (input.worldEdits ?? []).filter((e) => e.action === "door").length;
   if (doorStates) say2("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
   const standIns = removals.some((r) => r.hash);
-  if (removals.length) say2("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${removals.length === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
   const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
-  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);
+  const objectsRemoved = removedEdits.filter((e) => e.node.sector).length;
+  if (objectsRemoved) say2("info", `${objectsRemoved === 1 ? "1 of the game's own objects is" : `${objectsRemoved} of the game's own objects are`} removed: the bake writes ${objectsRemoved === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${objectsRemoved === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
+  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1 && !e.instances?.length);
   if (many.length) say2("info", `${many.length === 1 ? "1 removal takes" : `${many.length} removals take`} several copies of a mesh at once (${many.reduce((n, e) => n + (e.copies ?? 1), 0)} in all): the game places them as one entry, and a removal takes the whole entry.`);
+  const someCopies = removedEdits.filter((e) => e.instances?.length);
+  if (someCopies.length) say2("info", `${someCopies.length === 1 ? "1 removal takes" : `${someCopies.length} removals take`} only some copies of an entry (${someCopies.map((e) => `${e.instances.length} of ${e.copies ?? "?"}`).join(", ")}): the bake removes just those; the game kept them in view until then.`);
+  const parts = removedEdits.flatMap((e) => e.parts ?? []);
+  const actors = parts.reduce((n, p) => n + (p.actors?.length ?? 0), 0);
+  const entries = parts.filter((p) => !p.actors?.length).length;
+  const taken = [...entries ? [`${entries} part${entries === 1 ? "" : "s"} at the same place (a lid, a player blocker)`] : [], ...actors ? [`${actors} collision piece${actors === 1 ? "" : "s"}, which go only in the bake`] : []];
+  if (taken.length) say2("info", `Taken along: ${taken.join(" and ")}.`);
   if (removedEdits.some((e) => e.what === "mesh")) say2("info", `Removed meshes: ${FarText.charAt(0).toLowerCase()}${FarText.slice(1)}`);
   if (plain) say2("info", `${plain} mesh${plain === 1 ? " is" : "es are"} set not solid: V walks through ${plain === 1 ? "it" : "them"}. The Solid switch on the Scene tab changes that.`);
   if (solid.length) say2("info", `${solid.length} mesh${solid.length === 1 ? "" : "es"} will stop V, bullets and cars. Entities keep their own collision.`);
@@ -3641,10 +3692,15 @@ async function findNode(p, seq) {
     p.note = void 0;
     if (bridge?.running && sector) {
       try {
-        const r = await bridge.call("sector.nodes", { path: sector, ...sources.sectorSource(sector) });
-        const item = (r.items ?? []).find((i) => i.index === found.instance);
+        const items = await sectorRecord(sector);
+        const item = items.find((i) => i.index === found.instance);
         if (item?.ref) p.ref = item.ref;
         if (item) p.copies = item.instances?.length ?? 1;
+        if (item?.instances && item.instances.length > 1) p.copyPlaces = item.instances.map((c) => c.position);
+        if (item && isNodeKind(p.what)) {
+          pickRecord = { key: p.key, sector, sectorHash: found.sector, items, position: p.position };
+          p.parts = offerParts(item, items, sector, found.sector);
+        }
         if (!p.resource && item?.resource) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
@@ -3663,6 +3719,51 @@ async function findNode(p, seq) {
   } catch (err) {
     p.note = `Its node was not found: ${err.message}`;
   }
+}
+var recordCache = /* @__PURE__ */ new Map();
+var pickRecord;
+async function sectorRecord(sector) {
+  const key = sector.toLowerCase();
+  const had = recordCache.get(key);
+  if (had) return had;
+  const r = await bridge.call("sector.nodes", { path: sector, bounds: true, ...sources.sectorSource(sector) });
+  const items = r.items ?? [];
+  recordCache.set(key, items);
+  return items;
+}
+function offerParts(item, items, sector, sectorHash2, copy2) {
+  const copies = item.instances && item.instances.length > 1 ? item.instances.map((c, i) => ({ position: c.position, box: item.instanceBounds?.[i] })) : [];
+  const around = copy2 !== void 0 ? [copies[copy2]].filter(Boolean) : copies.length ? copies : [{ position: item.transform?.position, box: item.bounds }];
+  const merged = /* @__PURE__ */ new Map();
+  for (const a of around) {
+    if (!a.box || !a.position) continue;
+    for (const g of gatherParts({ index: item.index, position: a.position, box: a.box }, items)) {
+      const had = merged.get(g.index);
+      if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
+      else if (!had) merged.set(g.index, g);
+    }
+  }
+  return [...merged.values()].map((g) => {
+    const of = items.find((i) => i.index === g.index);
+    const node = { sector, sectorHash: sectorHash2, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
+    if (g.kind === "actors") return { node, label: `collision, ${g.actors.length} piece${g.actors.length === 1 ? "" : "s"}`, fingerprint: { position: g.position }, actors: g.actors, why: "its collision", on: true };
+    return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path12.basename(g.resource) : `#${g.index}`}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true };
+  });
+}
+function chooseCopy(copy2) {
+  const p = state.worldObjects.picked;
+  if (!p || !p.node || !pickRecord || pickRecord.key !== p.key) return;
+  const item = pickRecord.items.find((i) => i.index === p.node.entry);
+  if (!item) return;
+  const n = item.instances?.length ?? 1;
+  p.copy = copy2 !== null && copy2 >= 0 && copy2 < n ? copy2 : void 0;
+  if (p.copy !== void 0 && item.instances?.[p.copy]) p.position = item.instances[p.copy].position;
+  else if (pickRecord.position) p.position = pickRecord.position;
+  p.parts = offerParts(item, pickRecord.items, pickRecord.sector, pickRecord.sectorHash, p.copy);
+}
+function tickPart(index2, on) {
+  const part = state.worldObjects.picked?.parts?.[index2];
+  if (part) part.on = on;
 }
 async function pickThing(t, late) {
   const seq = ++pickSeq;
@@ -3918,6 +4019,29 @@ async function placeEditsForBake(edits) {
       loseEdit(e, LostText);
       lost.push(e);
     } else confirmedEdits.add(e);
+    if (e.parts?.length && found.at !== "lost") {
+      const kept = [];
+      for (const part of e.parts) {
+        const items = await sectorRecord(part.node.sector).catch(() => []);
+        if (!items.length) {
+          kept.push(part);
+          continue;
+        }
+        const where = placePart(part, items);
+        if (where.at === "lost") console.log(`${e.id}: ${part.label} (entry ${part.node.entry}) was not found in ${path12.basename(part.node.sector)}; left out of the bake`);
+        else {
+          if (where.at === "moved") {
+            console.log(`${e.id}: ${part.label} found again at entry ${where.entry} (was ${part.node.entry})`);
+            part.node = { ...part.node, entry: where.entry, ...where.node !== void 0 ? { node: where.node } : {} };
+          }
+          kept.push(part);
+        }
+      }
+      if (kept.length !== e.parts.length || kept.some((p, i) => p !== e.parts[i])) {
+        e.parts = kept.length ? kept : void 0;
+        scene.save();
+      }
+    }
   }
   return lost;
 }
@@ -3948,7 +4072,8 @@ async function hideEdit(e) {
     hideAgainSoon();
     return false;
   }
-  let done = await hideNode(id, e.id);
+  let done = e.instances?.length ? true : await hideNode(id, e.id);
+  for (const part of e.parts ?? []) if (!part.actors?.length && !await hideNode(registryId(part.node), `${part.label} with ${e.id}`)) done = false;
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!await hideNode(registryId(p), `the proxy of ${e.id}`)) done = false;
   const proxyMissing = (!isNodeKind(e.what) || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
@@ -3962,10 +4087,13 @@ async function hideEdit(e) {
 async function showEdit(e) {
   const id = registryId(e.node);
   pendingHides.delete(id);
-  const others = [...scene.worldEdits, ...[...onEdits.values()].flat()];
-  if (others.some((x) => x.action === "remove" && registryId(x.node).toLowerCase() === id.toLowerCase())) return true;
+  const hiddenBy = (x) => [...x.instances?.length ? [] : [x.node], ...(x.parts ?? []).filter((p) => !p.actors?.length).map((p) => p.node), ...x.proxies ?? []];
+  const stillHidden = new Set([...scene.worldEdits, ...[...onEdits.values()].flat()].filter((x) => x.action === "remove").flatMap(hiddenBy).map((n) => registryId(n).toLowerCase()));
+  if (stillHidden.has(id.toLowerCase()) && !e.parts?.length) return true;
   if (typeof world2.setVisible !== "function") return true;
-  for (const n of [e.node, ...e.proxies ?? []]) {
+  const shown = hiddenBy(e).filter((n) => !stillHidden.has(registryId(n).toLowerCase()));
+  if (!shown.length) return true;
+  for (const n of shown) {
     try {
       await world2.setVisible(registryId(n), true);
     } catch (err) {
@@ -4059,8 +4187,23 @@ async function removePicked() {
     if (!p.node) return say(`${p.label}: ${p.note ?? "its node was not found"}`, "warn");
   }
   const already = editFor(scene.worldEdits, p.node);
+  if (already && already.instances?.length && p.copy !== void 0 && !already.instances.includes(p.copy)) {
+    step();
+    already.instances = [...already.instances, p.copy].sort((a, b) => a - b);
+    for (const x of (p.parts ?? []).filter((x2) => x2.on)) {
+      const had = (already.parts ??= []).find((y) => y.node.entry === x.node.entry && y.node.sector.toLowerCase() === x.node.sector.toLowerCase());
+      if (!had) {
+        already.parts.push({ node: x.node, label: x.label, fingerprint: x.fingerprint, ...x.actors?.length ? { actors: x.actors } : {} });
+        if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
+      } else if (had.actors && x.actors) had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...x.actors])].sort((a, b) => a - b);
+    }
+    scene.save();
+    p.removedBy = already.id;
+    return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
+  }
   if (already) return say(`${p.label} is removed already (${already.id}). Restore on the Scene tab brings it back.`, "info");
   step();
+  const parts = (p.parts ?? []).filter((x) => x.on).map(({ node, label, fingerprint, actors: actors2 }) => ({ node, label, fingerprint, ...actors2?.length ? { actors: actors2 } : {} }));
   const edit = {
     id: editId(p.label, scene.worldEdits),
     action: "remove",
@@ -4070,7 +4213,9 @@ async function removePicked() {
     fingerprint: { ...p.resource ? { resource: p.resource } : {}, ...p.appearance ? { appearance: p.appearance } : {}, position: p.position },
     ...p.proxies?.length ? { proxies: p.proxies } : {},
     ...p.ref ? { ref: p.ref } : {},
-    ...p.copies && p.copies > 1 ? { copies: p.copies } : {}
+    ...p.copies && p.copies > 1 ? { copies: p.copies } : {},
+    ...p.copy !== void 0 ? { instances: [p.copy] } : {},
+    ...parts.length ? { parts } : {}
   };
   scene.worldEdits.push(edit);
   scene.save();
@@ -4079,9 +4224,12 @@ async function removePicked() {
   const hidden = await hideEdit(edit);
   p.removedBy = edit.id;
   for (const t of state.worldObjects.things) if (t.key === p.key) t.removedBy = edit.id;
+  const actors = parts.reduce((n, x) => n + (x.actors?.length ?? 0), 0);
+  const bakeOnly = [edit.instances ? `copy ${edit.instances[0] + 1} stays in view until you bake` : "", actors ? `its collision (${actors} piece${actors === 1 ? "" : "s"}) goes only in the bake, so V may still bump into it` : ""].filter(Boolean).join("; ");
+  const along = parts.length - parts.filter((x) => x.actors?.length).length;
   say(
-    hidden ? `Removed ${p.label} from the world. It stays gone while this scene is open in EDGEbuilder; Restore on the Scene tab, or Undo, brings it back.` : `${p.label} is in the scene's removals, but the game did not hide it yet (the log says why); it is tried again while you play.`,
-    hidden ? "ok" : "warn"
+    edit.instances ? `Copy ${edit.instances[0] + 1} of ${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}: ${bakeOnly}. Restore on the Scene tab, or Undo, brings it back.` : hidden ? `Removed ${p.label} from the world${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}. It stays gone while this scene is open in EDGEbuilder${bakeOnly ? `; ${bakeOnly}` : ""}. Restore on the Scene tab, or Undo, brings it back.` : `${p.label} is in the scene's removals, but the game did not hide it yet (the log says why); it is tried again while you play.`,
+    hidden || edit.instances ? "ok" : "warn"
   );
 }
 async function restoreEdit(id) {
@@ -5324,6 +5472,14 @@ channel.on((m) => {
       case "world.remove":
         await inTurn("Remove from world", () => removePicked());
         break;
+      case "world.copy":
+        chooseCopy(m.copy);
+        publish();
+        break;
+      case "world.part":
+        tickPart(m.index, m.on);
+        publish();
+        break;
       case "world.pin":
         await togglePin(m.at);
         publish();
@@ -6029,6 +6185,7 @@ async function swapIn(archive) {
   if (state.world !== "ready" || !(await game.state()).world) return "the world is not loaded; load a save";
   try {
     const r = await archives.reload([archive]);
+    recordCache.clear();
     return r.failed.length ? `the game did not take the archive (${r.failed.map((f) => f.why).join("; ")})` : void 0;
   } catch (err) {
     const message = err.message;

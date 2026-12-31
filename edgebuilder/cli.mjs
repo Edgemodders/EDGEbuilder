@@ -112,14 +112,19 @@ function solidForBake(objects, noCollision) {
 function bakeRemovals(edits = []) {
   const named = edits.filter((e) => e.action === "remove" && e.node.sector);
   const removalsAsked = edits.filter((e) => e.action === "remove");
-  return {
-    removals: named.map((e) => ({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...e.node.globalId ? { hash: e.node.globalId } : {} })),
-    unnamed: removalsAsked.filter((e) => !named.includes(e))
-  };
+  const removals = [];
+  for (const e of named) {
+    removals.push({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...e.node.globalId ? { hash: e.node.globalId } : {}, ...e.instances?.length ? { instances: [...e.instances] } : {} });
+    for (const p of e.parts ?? []) {
+      if (!p.node.sector) continue;
+      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...p.node.globalId ? { hash: p.node.globalId } : {}, ...p.actors?.length ? { actors: [...p.actors] } : {} });
+    }
+  }
+  return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
 }
 function bakeHash(objects, edits = []) {
   const parts = objects.filter((o) => Bakeable.has(o.kind)).map((o) => [o.id, o.kind, o.resource ?? "", o.appearance ?? "", o.transform, o.streaming ?? null, o.ref ?? "", o.props ?? null, ...o.kind === "mesh" && o.solid ? ["solid"] : []]);
-  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type]);
+  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...e.instances?.length ? [{ i: e.instances }] : [], ...e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null]) }] : []]);
   return createHash("sha256").update(JSON.stringify(removals.length ? [parts, removals] : parts)).digest("hex").slice(0, 16);
 }
 function settleXl(xlFile, slug, blockPath) {
@@ -417,6 +422,21 @@ function sceneSchema(format) {
       proxies: { type: "array", items: { $ref: "#/$defs/nodeRef" } },
       ref: { type: "string" },
       copies: { type: "integer", minimum: 2 },
+      instances: { type: "array", items: { type: "integer", minimum: 0 }, description: "R1: only these copies of an instanced entry, by index (baked only)" },
+      parts: {
+        type: "array",
+        description: "R1: other entries taken with it: a lid, a player blocker, the collision kept apart for it (actors, baked only)",
+        items: {
+          type: "object",
+          required: ["node"],
+          properties: {
+            node: { $ref: "#/$defs/nodeRef" },
+            label: { type: "string" },
+            fingerprint: { type: "object", properties: { resource: { type: "string" }, position: vec(3, "Where the part is") } },
+            actors: { type: "array", items: { type: "integer", minimum: 0 } }
+          }
+        }
+      },
       door: { $ref: "#/$defs/doorState" },
       before: { $ref: "#/$defs/doorState" }
     },

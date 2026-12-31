@@ -1574,6 +1574,29 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 
 **Passed by EDGEweb's run on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51; every picture looked at): 1, "BakedDestruction megabuilding_deco_bench_ab.mesh", `worldBakedDestructionNode`, entry 1282 in `exterior_-23_18_0_0`, outlined; 2, the concrete gone, the cans stay, the Scene tab lists it (the frame's inner steel bars stay: they are not part of that node); 3, back after Restore; 4, `worldPhysicalDestructionNode`, entry 2356 (`ad_digital_stand_frame_a_screen_d_dst.mesh`); 5, the concrete pillar behind it, `worldCookedStaticMeshNode`, entry 3136.
 
+### R1 What a removal takes along, and one copy (Unreleased)
+
+R1 points 1 to 3, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-30. After a pick, the sector's record is read once (REDbridge's `sector.nodes` with boxes) and Selected Node lists, ticked, what belongs at the picked place: entries at the same x and y whose boxes touch it (**on it**: a lid; **in it**: a bin's sand and rubbish; **same place**: a player blocker), and the collision pieces (actors) lying in its box (**its collision**). An instanced entry gets **Copies: All N, 1, 2, ...**: one copy chosen is removed in a bake only, and another copy chosen later joins the same removal. Collision pieces are baked only. Before a bake the parts are found again as the removal is. A bake with one copy or collision pieces needs REDbridge 0.25.0 or later and is refused on an older one. Checked outside the game on R0's sector with REDbridge 0.25.0 (`gatherParts` on the real record: the crate takes its lid and actor 24 of entry 3579; the ad stand's destruction node takes the stand and actor 4 of 3581; trash-can entry 3229's copy 2 takes the sand and the rubbish in it, copy 1 nothing) and in the smoke test.
+
+Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport V), a scene open, Edit on, World tab, **Pick under the cursor** on. REDbridge 0.25.0 or later.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Click the cargo crate (x −1457.4, y 1204.8) | Selected Node: under its lines, **Takes along:** "StaticMesh cargo_crate_b_lid_a.mesh (on it)" and "collision, 1 piece (its collision; only in a bake, V may still bump into it until then)", both ticked |
+| 2 | **Remove from world** | The message says it was removed with 1 part at its place and that its collision goes only in the bake. Look: are the crate and its lid both gone? |
+| 3 | Walk V into where the crate stood | V still stops there (the collision piece, live) |
+| 4 | Ctrl+Z | Look: are the crate and its lid both back? |
+| 5 | World > Sectors: `exterior_-23_18_0_0`, entry 3229 (`industrial_trash_can_a.mesh`, two copies); pick it | Selected Node: **Copies: All 2, 1, 2**, All pressed; Takes along: trash packaging and hesco sand, both "(in it)" |
+| 6 | Press **1**, then **2** | 1: no Takes along. 2: the packaging and the sand again |
+| 7 | With 2 pressed, untick the sand; **Remove from world** | The message: copy 2 is in the scene's removals with 1 part, and stays in view until you bake. Look: is the rubbish in the second bin gone, both bins still there? |
+| 8 | Pick entry 3229 again from the drawer | The Copies row shows 2 struck through, no All button; Restore is shown. Press **1**: Remove is shown |
+| 9 | **Remove from world** | "Copy 1 of ... joins ...: the bake removes copies 1, 2" |
+| 10 | Click the ad stand's screen (x −1456.6, y 1211.5) | Selected Node lists the stand mesh `ad_digital_stand_frame_a.mesh` "(same place)" and "collision, 1 piece", or, when the click meets the stand itself, the destruction node `ad_digital_stand_frame_a_screen_d_dst.mesh` "(same place)" with the collision; **Remove from world** |
+| 11 | Bake tab | Lines: "1 removal takes only some copies of an entry (2 of 2)", and "Taken along: 2 parts at the same place (a lid, a player blocker) and 2 collision pieces, which go only in the bake" (the numbers as picked). No error |
+| 12 | Bake to project, pack and deploy as in B4-1, game restarted, the save loaded | Look: are the crate, its lid, both trash cans and the rubbish in the second one gone, and the ad stand gone? |
+| 13 | Walk V through where the crate and the ad stand stood | V walks through both |
+| R | Optional: Settings, REDbridge path set to a 0.24.0 copy; Bake tab | An error names REDbridge 0.25.0, and Bake is refused |
+
 ### Remember camera position (Unreleased)
 
 Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.

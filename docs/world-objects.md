@@ -225,6 +225,8 @@ The bake's `.xl` needs `instanceDeletions` and `actorDeletions` from REDbridge's
 
 **Agreed with the owner on 2026-12-22 (points 1 to 4, EB21)**, and a REDnode request filed at the owner's yes the same day for hiding and outlining an instanced mesh live, and its copies' places in the registry ([REDnode #74](https://github.com/Edgemodders/REDnode/issues/74)). R1 builds 1 to 4 after Paths' tests.
 
+**Point 4 built on 2026-12-24 and passed on 2026-12-28; points 1 to 3 built on 2026-12-30** (testing.md, "R1 What a removal takes along, and one copy", 13 steps, not run). Point 1 as built: entries of the mesh kinds within 5 cm in x and y whose boxes touch (on it, in it, same place), and collision actors in the box or up to 30 cm below it; for all copies of an instanced entry, around each copy. Checked on R0's real sector: it also found that a trash can's copy holds sand and rubbish placed as their own entries, now taken along "in it". Point 2 as built: one copy is chosen with buttons on Selected Node, not yet with a click (REDnode #74 gives the copies' places in the registry). Parts are found again before a bake (`placePart`). Still to come: a click picking one copy, and #15's `removals` command.
+
 The assistant tools the owner agreed in the same reply (place, move, duplicate, remove, pattern, ground height, measure, each with a dry run and one undo step) are for later planning, with the service's rule for change in scene.md.
 
 ## Sector Tools (S1 to S3, EDGEbuilder #9)

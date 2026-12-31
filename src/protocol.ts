@@ -184,10 +184,36 @@ export interface WorldEdit {
   ref?: string;
   /** R1, `remove` only: how many copies of its mesh the entry places, when more than one; the removal takes them all. */
   copies?: number;
+  /**
+   * R1, `remove` only: the copies taken, by index, when only some of an instanced entry's are (absent: all). A bake
+   * removes just these (ArchiveXL's `instanceDeletions`, REDbridge 0.25.0 or later); live, nothing is hidden.
+   */
+  instances?: number[];
+  /**
+   * R1, `remove` only: other entries taken with it, gathered at its place when it was picked: a lid, a player blocker,
+   * the collision kept apart for it (`actors`: those actors of a collision entry; baked only, REDbridge 0.25.0 or later).
+   */
+  parts?: WorldEditPart[];
   /** D2, `door` only: the state the scene keeps the door in. */
   door?: DoorState;
   /** D2, `door` only: how the door was before, which Restore and Undo put back. */
   before?: DoorState & { closesItself?: boolean };
+}
+
+/** R1: an entry a removal takes along with what was picked, found again by its fingerprint after a game update. */
+export interface WorldEditPart {
+  node: WorldNodeRef;
+  label: string;
+  fingerprint: { resource?: string; position: [number, number, number] };
+  /** For a collision entry: only these actors, by index. */
+  actors?: number[];
+}
+
+/** R1: what Selected Node offers to take along with a picked node, each ticked or not. */
+export interface PartOffer extends WorldEditPart {
+  /** Why it belongs: "on it", "in it", "same place", "its collision". */
+  why: string;
+  on: boolean;
 }
 
 /** A door near V, or a mesh picked, as the World tab lists it. */
@@ -233,6 +259,11 @@ export interface WorldPicked extends WorldThing {
   ref?: string;
   /** R1: how many copies of its mesh its entry places, from its sector's record (REDbridge), when more than one. */
   copies?: number;
+  /** R1: the one copy chosen to remove (an index), when not all; with `copyPlaces`, the copies' places. */
+  copy?: number;
+  copyPlaces?: [number, number, number][];
+  /** R1: what a removal would take along, gathered at its place from its sector's record. */
+  parts?: PartOffer[];
   warnings: string[];
   /** Still looking for its node or its reference, or why it has none. */
   note?: string;
@@ -644,6 +675,9 @@ export type PageMessage =
   | { type: "world.kinds"; kinds: WorldKind[] }
   /** Remove the picked thing from the world: hidden now, kept in the scene. One undo step. */
   | { type: "world.remove" }
+  /** R1: Selected Node's choice of one copy to remove (null: all copies), and a part ticked or not. */
+  | { type: "world.copy"; copy: number | null }
+  | { type: "world.part"; index: number; on: boolean }
   /** Selected Node's Add Pin / Remove Pin: one pin at the picked thing, or the one there taken away. Not saved. */
   | { type: "world.pin"; at?: [number, number, number] }
   /** D2: open, close, lock or unlock the picked door, kept in the scene. One undo step. */

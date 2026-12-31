@@ -603,6 +603,52 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
     }
     assert.ok(m.isNodeKind("decal") && m.isNodeKind("mesh") && !m.isNodeKind("door"), "decals and meshes are registry nodes");
     assert.equal(m.KindLabels.decal, "Decals");
+    {
+      // R1: what a removal takes along, from R0's street (REDbridge 0.25.0's record of exterior_-23_18_0_0).
+      const crate = { index: 2614, kind: "worldCookedStaticMeshNode", resource: "x\\cargo_crate_b.mesh", transform: { position: [-1457.4032, 1204.7911, 19.05] }, bounds: { min: [-1458.2828, 1203.9714, 19.047071], max: [-1456.5228, 1205.6095, 20.045399] } };
+      const lid = { index: 2580, kind: "worldCookedStaticMeshNode", resource: "x\\cargo_crate_b_lid_a.mesh", transform: { position: [-1457.4032, 1204.7911, 20.041117] }, bounds: { min: [-1458.2856, 1203.9656, 20.014608], max: [-1456.5208, 1205.6167, 20.157612] } };
+      const other = { index: 9, kind: "worldCookedStaticMeshNode", resource: "x\\bin.mesh", transform: { position: [-1450, 1204.79, 19.05] }, bounds: { min: [-1451, 1204, 19], max: [-1449, 1205, 20] } };
+      const coll = { index: 3581, kind: "worldCookedCollisionNode", transform: { position: [-1451.2, 1200.5, 24.6] }, actors: [{ position: [-1460.3, 1194.2, 18.84] }, { position: [-1457.40, 1204.79, 19.05] }, { position: [-1456.5876, 1211.5251, 18.96163] }] };
+      const blocker = { index: 2356, kind: "worldPhysicalDestructionNode", resource: "x\\ad_dst.mesh", transform: { position: [-1456.5876, 1211.5251, 18.96163] }, bounds: { min: [-1456.8053, 1211.4376, 19.201094], max: [-1456.3942, 1211.6681, 20.432106] } };
+      const items = [crate, lid, other, coll, blocker];
+      const got = m.gatherParts({ index: 2614, position: crate.transform.position, box: crate.bounds }, items);
+      assert.deepEqual(got.map((g) => g.kind === "entry" ? `${g.index} ${g.why}` : `${g.index} actors ${g.actors.join(",")}`), ["2580 on it", "3581 actors 1"], "the crate takes its lid and its collision actor, not the bin beside it");
+      const stand = { index: 7000, kind: "worldCookedStaticMeshNode", transform: { position: [-1456.5876, 1211.5251, 18.96163] }, bounds: { min: [-1456.9, 1211.3, 18.9], max: [-1456.3, 1211.8, 21.0] } };
+      const atStand = m.gatherParts({ index: 7000, position: stand.transform.position, box: stand.bounds }, [...items, stand]);
+      assert.ok(atStand.some((g) => g.index === 2356 && g.kind === "entry"), "the ad stand takes its player blocker");
+      assert.ok(atStand.some((g) => g.index === 3581 && g.kind === "actors" && g.actors.includes(2)), "and the collision actor at its foot");
+      // One copy of an instanced trash can takes the sand and rubbish inside it, and its other copy does not (3229, 2026-12-30).
+      const bin = { index: 3229, kind: "worldInstancedMeshNode", transform: { position: [0, 0, 0] }, bounds: { min: [-1440.577, 1206.943, 19.03], max: [-1439.576, 1208.086, 19.963] } };
+      const sand = { index: 2448, kind: "worldCookedStaticMeshNode", resource: "x\\hesco_barrier_a_mid_sand_a.mesh", transform: { position: [-1439.904, 1207.264, 19.75] }, bounds: { min: [-1440.229, 1206.938, 19.665], max: [-1439.574, 1207.594, 19.764] } };
+      const copy1 = m.gatherParts({ index: 3229, position: [-1439.92, 1207.292, 19.03], box: { min: [-1440.263, 1206.943, 19.03], max: [-1439.576, 1207.641, 19.963] } }, [bin, sand]);
+      assert.deepEqual(copy1.map((g) => `${g.index} ${g.why}`), ["2448 in it"]);
+      assert.deepEqual(m.gatherParts({ index: 3229, position: [-1440.227, 1207.728, 19.03], box: { min: [-1440.577, 1207.369, 19.03], max: [-1439.877, 1208.086, 19.963] } }, [bin, sand]), []);
+      // A part found again after a game update, or left out.
+      const part = { node: { entry: 2580, type: "worldCookedStaticMeshNode" }, fingerprint: { resource: lid.resource, position: lid.transform.position } };
+      assert.equal(m.placePart(part, items).at, "here");
+      assert.deepEqual(m.placePart(part, [{ ...lid, index: 2581 }, crate]), { at: "moved", entry: 2581, node: undefined });
+      assert.equal(m.placePart(part, [crate]).at, "lost");
+      assert.equal(m.placePart({ node: { entry: 3581, type: "worldCookedCollisionNode" }, actors: [1] }, items).at, "here");
+      assert.equal(m.placePart({ node: { entry: 3581, type: "worldCookedCollisionNode" }, actors: [5] }, items).at, "lost", "an actor index the entry no longer has");
+      // The bake's list: the removal, one copy, its parts, the collision entry with only its actor; and the REDbridge gate.
+      const S = "base\\worlds\\03_night_city\\_compiled\\default\\exterior_-23_18_0_0.streamingsector";
+      const ref = (entry, type) => ({ sector: S, sectorHash: "0x237bce04e5a838f", entry, node: 1, type });
+      const edit = { id: "remove_crate", action: "remove", what: "mesh", label: "crate", node: ref(2614, "worldCookedStaticMeshNode"), fingerprint: { position: crate.transform.position },
+        parts: [{ node: ref(2580, "worldCookedStaticMeshNode"), label: "lid", fingerprint: { position: lid.transform.position } }, { node: ref(3581, "worldCookedCollisionNode"), label: "collision", fingerprint: { position: [0, 0, 0] }, actors: [1] }] };
+      const cans = { id: "remove_cans", action: "remove", what: "mesh", label: "cans", node: ref(3232, "worldInstancedMeshNode"), fingerprint: { position: [0, 0, 0] }, copies: 3, instances: [1] };
+      const { removals } = m.bakeRemovals([edit, cans]);
+      assert.deepEqual(removals.map((r) => `${r.index}${r.instances ? ` i${r.instances}` : ""}${r.actors ? ` a${r.actors}` : ""}`), ["2614", "2580", "3581 a1", "3232 i1"]);
+      assert.ok(m.needsPartRemovals(removals) && !m.needsPartRemovals(m.bakeRemovals([{ ...edit, parts: undefined }]).removals));
+      const gate = (v) => m.checkBake({ file: "f", name: "Yard", objects: [], project: { name: "P", dir: "d", modName: "p" }, bridgeReady: true, needs: [], bridgeVersion: v, worldEdits: [edit, cans] }).filter((c) => c.tone === "error").map((c) => c.text).join(" ");
+      assert.match(gate("0.24.0"), /0\.25\.0 or later/, "REDbridge 0.24.0 would remove whole entries: refused");
+      assert.doesNotMatch(gate("0.25.0"), /0\.25\.0/, "REDbridge 0.25.0 takes copies and actors");
+      // Undo of a copy joining a removal: the removal is taken back and applied again, so the part it added shows.
+      const joined = { ...cans, instances: [0, 1], parts: [{ node: ref(1909, "worldInstancedDestructibleMeshNode"), label: "bag", fingerprint: { position: [0, 0, 0] } }] };
+      const undo = m.editsDiff([joined], [cans]);
+      assert.deepEqual([undo.show.map((e) => e.instances.join()), undo.hide.map((e) => e.instances.join())], [["0,1"], ["1"]]);
+      // A bake's hash changes with the copies and parts, and not for a removal without them.
+      assert.notEqual(m.bakeHash([], [cans]), m.bakeHash([], [{ ...cans, instances: undefined }]));
+    }
     // The Library drawer's filter: a scene only in a subfolder counts for the shelf's root (EDGEweb, 2026-12-30).
     assert.ok(m.folderUnder("Alleys/Kabuki", ""), "a nested scene is under the shelf's root");
     assert.ok(m.folderUnder("Alleys/Kabuki", "Alleys") && !m.folderUnder("Alleyways", "Alleys"), "under a folder, not a name that starts the same");

@@ -66,13 +66,27 @@ function atLeast(version: string | undefined, min: number[]): boolean {
  * node's class and its global id. REDbridge checks each against the sector and finds an entity's proxy
  * meshes itself. A removal whose sector has no name (picked while REDbridge was not running) cannot be.
  */
-export function bakeRemovals(edits: WorldEdit[] = []): { removals: { sector: string; index: number; kind: string; hash?: string }[]; unnamed: WorldEdit[] } {
+export function bakeRemovals(edits: WorldEdit[] = []): {
+  removals: { sector: string; index: number; kind: string; hash?: string; instances?: number[]; actors?: number[] }[];
+  unnamed: WorldEdit[];
+} {
   const named = edits.filter((e) => e.action === "remove" && e.node.sector);
   const removalsAsked = edits.filter((e) => e.action === "remove");
-  return {
-    removals: named.map((e) => ({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...(e.node.globalId ? { hash: e.node.globalId } : {}) })),
-    unnamed: removalsAsked.filter((e) => !named.includes(e)),
-  };
+  const removals: { sector: string; index: number; kind: string; hash?: string; instances?: number[]; actors?: number[] }[] = [];
+  for (const e of named) {
+    // R1: one copy (or some) of an instanced entry; and the parts taken along, a collision entry with only its actors.
+    removals.push({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...(e.node.globalId ? { hash: e.node.globalId } : {}), ...(e.instances?.length ? { instances: [...e.instances] } : {}) });
+    for (const p of e.parts ?? []) {
+      if (!p.node.sector) continue;
+      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...(p.node.globalId ? { hash: p.node.globalId } : {}), ...(p.actors?.length ? { actors: [...p.actors] } : {}) });
+    }
+  }
+  return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
+}
+
+/** R1: whether a bake's removals need REDbridge 0.25.0 or later (single copies or collision actors). */
+export function needsPartRemovals(removals: { instances?: number[]; actors?: number[] }[]): boolean {
+  return removals.some((r) => !!r.instances?.length || !!r.actors?.length);
 }
 
 export function bakeHash(objects: SceneObject[], edits: WorldEdit[] = []): string {
@@ -81,7 +95,10 @@ export function bakeHash(objects: SceneObject[], edits: WorldEdit[] = []): strin
     .map((o) => [o.id, o.kind, o.resource ?? "", o.appearance ?? "", o.transform, o.streaming ?? null, o.ref ?? "", o.props ?? null, ...(o.kind === "mesh" && o.solid ? ["solid"] : [])]);
   // A scene without removals hashes as before, so its bake does not look stale after the update.
   // Only removals are baked; a door's state is not (D5), so it never makes a bake stale.
-  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type]);
+  // R1's copies and parts join only when set, so a bake from before them does not read as changed.
+  const removals = edits
+    .filter((e) => e.action === "remove")
+    .map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...(e.instances?.length ? [{ i: e.instances }] : []), ...(e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null]) }] : [])]);
   return createHash("sha256").update(JSON.stringify(removals.length ? [parts, removals] : parts)).digest("hex").slice(0, 16);
 }
 
@@ -152,6 +169,8 @@ export function checkBake(input: {
   if (seenFar.length && !atLeast(input.bridgeVersion, [0, 12, 1])) say("warn", `REDbridge ${input.bridgeVersion} does not pass Seen from on to the game's own hide distance: ${seenFar.length === 1 ? "a mesh with Seen from shows" : `${seenFar.length} meshes with Seen from show`} only as far as the game allows for ${seenFar.length === 1 ? "its" : "their"} size (about 60 m for a crate). Update it to 0.12.1 or later (EDGEdeck: Get REDbridge).`);
   if (unnamed.length) say("warn", `Left out, since the sector ${unnamed.length === 1 ? "it is in has" : "they are in have"} no name (REDbridge was not running when ${unnamed.length === 1 ? "it was" : "they were"} removed): ${unnamed.map((e) => e.label).join(", ")}. Restore and remove ${unnamed.length === 1 ? "it" : "them"} again.`);
   if (removals.length && input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 16, 0])) say("error", `REDbridge ${input.bridgeVersion} cannot bake removals: it needs 0.16.0 or later. Update it in EDGEdeck (Get REDbridge) or REDnode's Mod Manager.`);
+  // R1: an older REDbridge drops `instances` and `actors` without a word and removes the whole entry (REDbridge, 2026-12-23).
+  else if (needsPartRemovals(removals) && input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 25, 0])) say("error", `REDbridge ${input.bridgeVersion} would remove whole entries where one copy or one collision piece is asked: single copies and collision pieces need REDbridge 0.25.0 or later. Update it in EDGEdeck (Get REDbridge) or REDnode's Mod Manager.`);
   for (const p of input.replacedSectors ?? []) {
     const n = (input.worldEdits ?? []).filter((e) => e.action === "remove" && e.node.sector.toLowerCase() === p.toLowerCase()).length;
     say("warn", `This project has its own ${path.win32.basename(p)}, which replaces the game's: its entries change, so ArchiveXL refuses ${n === 1 ? "the removal" : `the ${n} removals`} in it and removes nothing there. Remove them from the project's sector instead, or leave that sector out of the project.`);
@@ -160,11 +179,19 @@ export function checkBake(input: {
   if (doorStates) say("info", `${doorStates === 1 ? "A door's state is" : `${doorStates} doors' states are`} kept while the scene is open in EDGEbuilder. A bake can't set a door's state, so the bake leaves ${doorStates === 1 ? "it" : "them"} out.`);
   // Stand-in meshes go with entities (doors, devices), which have a global id; a mesh or a decal has none (EDGEweb, 2026-12-29).
   const standIns = removals.some((r) => r.hash);
-  if (removals.length) say("info", `${removals.length === 1 ? "1 of the game's own objects is" : `${removals.length} of the game's own objects are`} removed: the bake writes ${removals.length === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${removals.length === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
-  // R1: what the removals take beyond what was clicked, and what they cannot take, said again before the bake.
   const removedEdits = (input.worldEdits ?? []).filter((e) => e.action === "remove");
-  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1);
+  const objectsRemoved = removedEdits.filter((e) => e.node.sector).length;
+  if (objectsRemoved) say("info", `${objectsRemoved === 1 ? "1 of the game's own objects is" : `${objectsRemoved} of the game's own objects are`} removed: the bake writes ${objectsRemoved === 1 ? "it" : "them"} as ArchiveXL node deletions${standIns ? `, with ${objectsRemoved === 1 ? "its" : "their"} stand-in meshes` : ""}, so the baked mod needs ArchiveXL.${standIns ? " Finding the stand-ins can take half a minute the first time." : ""}`);
+  // R1: what the removals take beyond what was clicked, and what they cannot take, said again before the bake.
+  const many = removedEdits.filter((e) => (e.copies ?? 1) > 1 && !e.instances?.length);
   if (many.length) say("info", `${many.length === 1 ? "1 removal takes" : `${many.length} removals take`} several copies of a mesh at once (${many.reduce((n, e) => n + (e.copies ?? 1), 0)} in all): the game places them as one entry, and a removal takes the whole entry.`);
+  const someCopies = removedEdits.filter((e) => e.instances?.length);
+  if (someCopies.length) say("info", `${someCopies.length === 1 ? "1 removal takes" : `${someCopies.length} removals take`} only some copies of an entry (${someCopies.map((e) => `${e.instances!.length} of ${e.copies ?? "?"}`).join(", ")}): the bake removes just those; the game kept them in view until then.`);
+  const parts = removedEdits.flatMap((e) => e.parts ?? []);
+  const actors = parts.reduce((n, p) => n + (p.actors?.length ?? 0), 0);
+  const entries = parts.filter((p) => !p.actors?.length).length;
+  const taken = [...(entries ? [`${entries} part${entries === 1 ? "" : "s"} at the same place (a lid, a player blocker)`] : []), ...(actors ? [`${actors} collision piece${actors === 1 ? "" : "s"}, which go only in the bake`] : [])];
+  if (taken.length) say("info", `Taken along: ${taken.join(" and ")}.`);
   if (removedEdits.some((e) => e.what === "mesh")) say("info", `Removed meshes: ${FarText.charAt(0).toLowerCase()}${FarText.slice(1)}`);
   if (plain) say("info", `${plain} mesh${plain === 1 ? " is" : "es are"} set not solid: V walks through ${plain === 1 ? "it" : "them"}. The Solid switch on the Scene tab changes that.`);
   if (solid.length) say("info", `${solid.length} mesh${solid.length === 1 ? "" : "es"} will stop V, bullets and cars. Entities keep their own collision.`);

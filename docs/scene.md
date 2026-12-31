@@ -158,6 +158,8 @@ Drafted on 2026-11-19 for D1, the Doors slice ([World objects, "Doors first"](wo
 | `id` | Unique in the scene |
 | `action` | `remove` (D1) or `door` (D2: a door's state, below). Later edits (move, rescale, an appearance) get their own actions |
 | `what` | The picker's kind: `door`, `fakeDoor`, `mesh` or `decal` (draft, 2026-12-22) |
+| `instances` | Optional, `remove` only (R1, draft): the copies of an instanced entry taken, by index; absent means all. Baked only (ArchiveXL's `instanceDeletions`), REDbridge 0.25.0 or later |
+| `parts` | Optional, `remove` only (R1, draft): other entries taken with it, each `{ node, label, fingerprint, actors? }`: a lid, a player blocker at the same place, or a collision entry with only the `actors` (by index) that lie in the object's box (baked only, ArchiveXL's `actorDeletions`, REDbridge 0.25.0 or later) |
 | `label` | What the Scene tab shows |
 | `node.sector`, `node.sectorHash` | The sector's depot path (empty if REDbridge did not name it) and its path hash, as REDnode's world node registry gives it |
 | `node.entry` | The node data entry: what ArchiveXL's `nodeDeletions` names, and what REDnode's registry calls the instance. ArchiveXL counts a sector's entries, not its nodes (D0) |

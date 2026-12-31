@@ -2,7 +2,7 @@
 import { channel, ui } from "rednode";
 import { applyChange, boxOf, centreOf, collisionKey, membersOf, seenFromBySize, SeenFromRange, pickMany, pickSelection, selectionUnits } from "../arrange";
 import { AXES, add, qAxisAngle, qMul, qNorm, qYaw, sub, type Q, type V3 } from "../math";
-import type { AssetEntry, AssetFrom, AssetKind, DropLike, ImportCollision, LibraryBake, ModelEntry, ExploreReply, ExploreRoot, FilesReply, ModMessage, PageMessage, Place, PreviewReply, SceneEntry, SceneObject, SceneTransform, Snapshot, WorldKind, WorldThing } from "../protocol";
+import type { AssetEntry, AssetFrom, AssetKind, DropLike, ImportCollision, LibraryBake, ModelEntry, ExploreReply, ExploreRoot, FilesReply, ModMessage, PageMessage, Place, PreviewReply, SceneEntry, SceneObject, SceneTransform, Snapshot, WorldKind, WorldPicked, WorldThing } from "../protocol";
 import { Features } from "../protocol";
 import type { Part, Previews } from "./previews";
 import { held } from "./held";
@@ -1669,11 +1669,15 @@ function renderWorld(s: Snapshot): void {
     .join("\n");
   $("worldWarnings").textContent = picked.warnings.join("\n");
   $("worldWarnings").hidden = !picked.warnings.length;
-  const removed = !!picked.removedBy;
+  // R1: a removal of some copies leaves the others to choose and remove into it.
+  const removedEdit = picked.removedBy ? s.scene.worldEdits.find((e) => e.id === picked.removedBy) : undefined;
+  const gone = removedEdit?.instances?.length && (picked.copyPlaces?.length ?? 0) > removedEdit.instances.length ? removedEdit.instances : undefined;
+  renderCopiesAndParts(picked, gone);
+  const removed = !!picked.removedBy && !(gone && picked.copy !== undefined && !gone.includes(picked.copy));
   $("worldRemove").hidden = removed;
   $("worldRemove").toggleAttribute("disabled", removed || !s.scene.file || wo.status === "unavailable" || (!node && !!picked.note && !picked.note.startsWith("Looking")));
   $("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
-  $("worldRestore").hidden = !removed;
+  $("worldRestore").hidden = !picked.removedBy;
   // D2: a door that opens gets its actions; the scene keeps what they set.
   const canSet = picked.what === "door" && !!d && (d.open !== undefined || d.locked !== undefined) && !removed;
   const off = !s.scene.file || s.world !== "ready" || (!node && !!picked.note && !picked.note.startsWith("Looking"));
@@ -1696,6 +1700,50 @@ function renderWorld(s: Snapshot): void {
   // EDGEbuilder #11: its sector in REDcode's sector view, when REDcode's service is there and the sector is named.
   $("worldRedcode").hidden = !Features.openInRedcode || !s.sources.redcode || !redcodePlace(s);
 }
+
+let copiesHtml = "";
+let partsHtml = "";
+
+/** R1: Selected Node's copy chooser (all, or one copy of an instanced entry) and what a removal takes along, ticked. */
+function renderCopiesAndParts(p: WorldPicked, gone?: number[]): void {
+  const n = p.copyPlaces?.length ?? 0;
+  // `gone`: the copies a removal of some of them takes already; the others can still be chosen and removed into it.
+  const removed = !!p.removedBy && !(gone && p.copy !== undefined && !gone.includes(p.copy));
+  const button = (i: number) =>
+    gone?.includes(i)
+      ? `<button data-copy="${i}" aria-pressed="${p.copy === i}" class="gone" title="Copy ${i + 1} is in this scene's removal: it goes in the bake">${i + 1}</button>`
+      : `<button data-copy="${i}" aria-pressed="${p.copy === i}" title="Copy ${i + 1}, at ${p.copyPlaces![i].map((v) => v.toFixed(1)).join(", ")}">${i + 1}</button>`;
+  const copies =
+    n > 1 && (!p.removedBy || gone)
+      ? `<span>Copies:</span>${gone ? "" : `<button data-copy="all" aria-pressed="${p.copy === undefined}">All ${n}</button>`}${Array.from({ length: Math.min(n, 16) }, (_, i) => button(i)).join("")}`
+      : "";
+  if (copies !== copiesHtml) $("worldCopies").innerHTML = copiesHtml = copies;
+  $("worldCopies").hidden = !copies;
+  const parts = p.parts ?? [];
+  const html =
+    parts.length && !removed
+      ? `<div>Takes along:</div>${parts
+          .map(
+            (x, i) =>
+              `<label><input type="checkbox" data-part="${i}"${x.on ? " checked" : ""}> ${esc(x.label)} <span class="why">(${esc(x.why)}${x.actors?.length ? "; only in a bake, V may still bump into it until then" : ""})</span></label>`,
+          )
+          .join("")}`
+      : "";
+  if (html !== partsHtml) $("worldParts").innerHTML = partsHtml = html;
+  $("worldParts").hidden = !html;
+}
+
+$("worldCopies").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest?.("[data-copy]") as HTMLElement | null;
+  if (!b) return;
+  const v = b.dataset.copy;
+  post({ type: "world.copy", copy: v === "all" ? null : Number(v) });
+});
+$("worldParts").addEventListener("change", (e) => {
+  const box = e.target as HTMLInputElement;
+  if (box.dataset.part === undefined) return;
+  post({ type: "world.part", index: Number(box.dataset.part), on: box.checked });
+});
 
 /** Selected Node's sector and entry for Open in REDcode: its node once found, else the Sector drawer row it was picked from. */
 function redcodePlace(s: Snapshot): { sector: string; entry?: number } | null {

@@ -100,6 +100,21 @@ export function sceneSchema(format: 1 | 2 | 3): Schema {
       proxies: { type: "array", items: { $ref: "#/$defs/nodeRef" } },
       ref: { type: "string" },
       copies: { type: "integer", minimum: 2 },
+      instances: { type: "array", items: { type: "integer", minimum: 0 }, description: "R1: only these copies of an instanced entry, by index (baked only)" },
+      parts: {
+        type: "array",
+        description: "R1: other entries taken with it: a lid, a player blocker, the collision kept apart for it (actors, baked only)",
+        items: {
+          type: "object",
+          required: ["node"],
+          properties: {
+            node: { $ref: "#/$defs/nodeRef" },
+            label: { type: "string" },
+            fingerprint: { type: "object", properties: { resource: { type: "string" }, position: vec(3, "Where the part is") } },
+            actors: { type: "array", items: { type: "integer", minimum: 0 } },
+          },
+        },
+      },
       door: { $ref: "#/$defs/doorState" },
       before: { $ref: "#/$defs/doorState" },
     },

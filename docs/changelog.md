@@ -10,6 +10,11 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+**New**
+
+- Remove from world takes along what belongs to the picked object: Selected Node lists, ticked, the entries at its place (a lid on a crate, the sand and rubbish in a bin, a player blocker under an ad stand) and the collision pieces kept apart for it. Untick any to leave it.
+- One copy of an instanced mesh can be removed: Selected Node's **Copies** row picks it, and another copy picked later joins the same removal. One copy and collision pieces go only in a bake (REDbridge 0.25.0 or later; an older one is refused, since it would remove the whole entry).
+
 ## 0.14.1 (2026-12-30)
 
 <!-- nexus
