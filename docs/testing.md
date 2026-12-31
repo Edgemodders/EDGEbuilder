@@ -1642,6 +1642,10 @@ The second bake, `r1_removal_test_2`, made with `removals add` (crate, ad stand,
 | 13 again | Walk V through where the crate stood, and where the trash cans stood | V walks through both; nothing hangs in the air above the crate's place |
 | C7 | Pick the crate (a scene open, Edit on); wait a few seconds | Takes along lists the lid, the milk crate and bottles ("stands on it", with their copies), "collision, 1 piece", and "collision, 1 piece, level 1" and "level 2" |
 | C8 | Pick a trash can 3229 copy, then another mesh | REDnode's log has no "no render proxy" line; EDGEbuilder's has at most one per node |
+| C9 | Scene tab: New path (before any point) | No gizmo, no line across the screen |
+| C10 | Shift+P on the floor two or three times; select the path | The gizmo stands at the middle of the points; X, Y and Z show the first point. Type a Z 1 m higher and Apply: the whole path rises 1 m. Turn it with the ring: it turns round the gizmo |
+
+C6's two points, fixed after (test 53): a path's X, Y and Z fields show its first point, and a typed value moves the whole path by the difference (`fieldPlace`); its gizmo stands at the middle of its points and a turn goes round it; a path with no point has no gizmo.
 
 ### Remember camera position (0.14.1)
 

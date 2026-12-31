@@ -407,10 +407,11 @@ function renderSelected(sel: SceneObject[], s: Snapshot): void {
   }
   const o = sel[0];
   if (o) {
+    const at = fieldPlace(o);
     const values: Record<(typeof fields)[number], string> = {
-      px: o.transform.position[0].toFixed(2),
-      py: o.transform.position[1].toFixed(2),
-      pz: o.transform.position[2].toFixed(2),
+      px: at[0].toFixed(2),
+      py: at[1].toFixed(2),
+      pz: at[2].toFixed(2),
       yaw: qYaw(o.transform.rotation as Q).toFixed(1),
       scale: o.transform.scale[0].toFixed(2),
     };
@@ -678,6 +679,15 @@ function duplicate(): void {
 }
 
 /**
+ * The place the X, Y and Z fields show for one object: a path's first point in the world (its own place is where the
+ * camera was when it was made, EDGEweb, 2026-12-31), else the object's place.
+ */
+function fieldPlace(o: SceneObject): V3 {
+  if (o.kind === "path" && o.path?.points.length) return pathInWorld(o.path, o.transform).points[0].position as V3;
+  return o.transform.position as V3;
+}
+
+/**
  * The numbers in the Selected Object panel. One object: position, a new heading, a uniform scale for meshes.
  * Several: their middle moves to X, Y, Z; Turn by turns them around it; Scale by scales them from it.
  */
@@ -702,8 +712,11 @@ function applyFields(): void {
   const yawNow = qYaw(t.rotation as Q);
   const turn = num("yaw", yawNow) - yawNow;
   const s = o.kind === "mesh" ? num("scale", t.scale[0]) || t.scale[0] : 1;
+  // The fields show a path's first point: typed values move the whole path by the difference.
+  const at = fieldPlace(o);
+  const moved = sub([num("px", at[0]), num("py", at[1]), num("pz", at[2])], at);
   const next: SceneTransform = {
-    position: [num("px", t.position[0]), num("py", t.position[1]), num("pz", t.position[2])],
+    position: [t.position[0] + moved[0], t.position[1] + moved[1], t.position[2] + moved[2]],
     rotation: Math.abs(turn) > 1e-3 ? qNorm(qMul(qAxisAngle(AXES.z, turn), t.rotation as Q)) : t.rotation,
     scale: o.kind === "mesh" ? [s, s, s] : t.scale,
   };

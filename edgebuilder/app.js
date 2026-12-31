@@ -930,8 +930,15 @@ var Viewport = class {
     const pp = this.pathPoint;
     const path = pp && this.objects.find((o) => o.id === pp.id);
     if (pp && path) return this.pathNow(path).points[pp.index]?.position;
-    const shown = this.chosen().filter((o) => o.entityId || o.kind === "path");
-    return shown.length ? centreOf(shown.map((o) => o.transform)) : void 0;
+    const places = [];
+    for (const o of this.chosen()) {
+      if (o.kind === "path") {
+        const pts = this.pathNow(o).points.map((p) => p.position);
+        if (pts.length) places.push([0, 1, 2].map((i) => (Math.min(...pts.map((p) => p[i])) + Math.max(...pts.map((p) => p[i]))) / 2));
+      } else if (o.entityId) places.push(o.transform.position);
+    }
+    if (!places.length) return void 0;
+    return [0, 1, 2].map((i) => places.reduce((n, p) => n + p[i], 0) / places.length);
   }
   // ---- the camera ----------------------------------------------------------------------------
   forgetCamera() {
@@ -1692,7 +1699,7 @@ var Viewport = class {
       return;
     }
     const starts = new Map(shown.map((o) => [o.id, { position: [...o.transform.position], rotation: [...o.transform.rotation], scale: [...o.transform.scale] }]));
-    const pivot = centreOf([...starts.values()]);
+    const pivot = this.gizmoAt() ?? centreOf([...starts.values()]);
     this.drag = { ids: shown.map((o) => o.id), starts, mode, axis, ring, pivot, change: {}, copy, x0: this.mouse[0], y0: this.mouse[1], typed: "", modal, moves: 0, started: performance.now() };
     this.anchor();
   }
@@ -2491,10 +2498,11 @@ ${sel.length - shown} not in the world` : ""}`;
   }
   const o = sel[0];
   if (o) {
+    const at = fieldPlace(o);
     const values = {
-      px: o.transform.position[0].toFixed(2),
-      py: o.transform.position[1].toFixed(2),
-      pz: o.transform.position[2].toFixed(2),
+      px: at[0].toFixed(2),
+      py: at[1].toFixed(2),
+      pz: at[2].toFixed(2),
       yaw: qYaw(o.transform.rotation).toFixed(1),
       scale: o.transform.scale[0].toFixed(2)
     };
@@ -2721,6 +2729,10 @@ function duplicate() {
     post({ type: "duplicate", ids: state.selected, offset: [width + 0.5, 0, 0] });
   }
 }
+function fieldPlace(o) {
+  if (o.kind === "path" && o.path?.points.length) return pathInWorld(o.path, o.transform).points[0].position;
+  return o.transform.position;
+}
 function applyFields() {
   const sel = state?.scene.objects.filter((x) => state.selected.includes(x.id)) ?? [];
   if (!sel.length) return;
@@ -2742,8 +2754,10 @@ function applyFields() {
   const yawNow = qYaw(t.rotation);
   const turn = num("yaw", yawNow) - yawNow;
   const s = o.kind === "mesh" ? num("scale", t.scale[0]) || t.scale[0] : 1;
+  const at = fieldPlace(o);
+  const moved = sub([num("px", at[0]), num("py", at[1]), num("pz", at[2])], at);
   const next = {
-    position: [num("px", t.position[0]), num("py", t.position[1]), num("pz", t.position[2])],
+    position: [t.position[0] + moved[0], t.position[1] + moved[1], t.position[2] + moved[2]],
     rotation: Math.abs(turn) > 1e-3 ? qNorm(qMul(qAxisAngle(AXES.z, turn), t.rotation)) : t.rotation,
     scale: o.kind === "mesh" ? [s, s, s] : t.scale
   };
