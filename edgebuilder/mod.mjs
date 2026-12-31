@@ -3719,6 +3719,7 @@ async function lookNear() {
 async function outlineThing(key, colour) {
   try {
     if (key.includes(":")) {
+      if (cannotOutline.has(key)) return;
       const kind = kindOfKey.get(key) ?? [state.worldObjects.picked, ...state.worldObjects.things].find((t) => t?.key === key)?.className;
       if (kind && !hidesLive(kind)) {
         if (colour && !cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for ${kind}; Add Pin marks it instead`);
@@ -3859,10 +3860,12 @@ async function sectorRecord(sector) {
   recordCache.set(key, items);
   return items;
 }
-async function otherCollisionRecords(sector, box) {
+async function otherCollisionRecords(sector, box, told) {
   const out = [];
-  for (const s of collisionSectors(sector, box)) {
+  const sectors = collisionSectors(sector, box);
+  for (const [n, s] of sectors.entries()) {
     if (!bridge?.running) break;
+    if (!recordCache.has(s.toLowerCase())) told?.(n, sectors.length);
     let items;
     try {
       items = await sectorRecord(s);
@@ -3874,16 +3877,27 @@ async function otherCollisionRecords(sector, box) {
   }
   return out;
 }
-async function addOtherCollision(p, item, sector, seq) {
+function addOtherCollision(p, item, sector, seq) {
   const around = boxAround(boxesOf(item));
-  if (!around) return;
-  const others = await otherCollisionRecords(sector, around).catch(() => []);
-  if (seq !== pickSeq || !pickRecord || pickRecord.key !== p.key) return;
-  pickRecord.others = others;
-  const more = others.flatMap((o) => collisionPartsIn(boxesOf(item, p.copy), o.items, o.sector));
-  if (!more.length) return;
-  p.parts = [...p.parts ?? [], ...more];
-  publish();
+  if (!around || !pickRecord) return;
+  const record = pickRecord;
+  record.reading = (async () => {
+    const others = await otherCollisionRecords(sector, around, (done, of) => {
+      if (seq !== pickSeq) return;
+      p.partsReading = `${done + 1} of ${of}`;
+      publish();
+    }).catch(() => []);
+    const was = p.partsReading;
+    p.partsReading = void 0;
+    if (seq !== pickSeq || pickRecord !== record) return;
+    record.others = others;
+    const more = others.flatMap((o) => collisionPartsIn(boxesOf(item, p.copy), o.items, o.sector));
+    if (more.length) p.parts = [...p.parts ?? [], ...more];
+    if (more.length || was) publish();
+  })();
+  void record.reading.finally(() => {
+    if (record.reading) record.reading = void 0;
+  });
 }
 function chooseCopy(copy2) {
   const p = state.worldObjects.picked;
@@ -4323,6 +4337,12 @@ async function removePicked() {
   if (!p.node) {
     await findNode(p, pickSeq);
     if (!p.node) return say(`${p.label}: ${p.note ?? "its node was not found"}`, "warn");
+  }
+  if (pickRecord?.key === p.key && pickRecord.reading) {
+    say(`Reading ${p.label}'s collision in coarser sectors first (${p.partsReading ?? "a moment"})...`, "info");
+    publish();
+    await pickRecord.reading;
+    if (state.worldObjects.picked !== p) return;
   }
   const already = editFor(scene.worldEdits, p.node);
   if (already && already.instances?.length && p.copy !== void 0 && !already.instances.includes(p.copy)) {

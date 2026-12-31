@@ -646,6 +646,7 @@ $("objects").addEventListener("select", (e) => {
   const ids = value.startsWith("g:") ? membersOf(value.slice(2), objects, groups).map((o) => o.id) : [value.slice(2)];
   const all = ids.every((id) => state!.selected.includes(id));
   const next = !listCtrl ? ids : all ? state.selected.filter((id) => !ids.includes(id)) : [...state.selected, ...ids];
+  viewport.dropPathPoint();
   post({ type: "select", ids: next });
 });
 const selection = () => state?.selected ?? [];
@@ -1486,10 +1487,11 @@ function renderDrawer(s: Snapshot): void {
         confirming === o.id
           ? `<span slot="end" class="confirm">${isOpen ? "Delete?" : "Delete for good?"}<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>`
           : `<span slot="end">${o.group ? `<span class="grouptag">${esc(groupName(o.group) ?? "")}</span>` : ""}${o.resource || o.record ? `<button class="icon" data-act="eye" data-id="${esc(o.id)}" aria-pressed="${objectPreview && objectLike?.id === o.id}" title="Its preview beside this drawer, with Drop a copy">${EyeIcon}</button>` : ""}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
-      const [x, y, z] = o.transform.position.map((v) => v.toFixed(1));
       // A path has no file and a person a record, not a file: the tooltip read "undefined" for a path (EDGEweb, 2026-12-31).
       const what = o.resource ?? o.record ?? (o.kind === "path" ? "A path" : o.kind);
-      return `<rn-item value="${esc(o.id)}" title="${esc(`${what}\n${x}, ${y}, ${z}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
+      // A path by its first point, as the fields show it (its own place is where the camera was).
+      const [px, py, pz] = (o.kind === "path" ? fieldPlace(o) : o.transform.position).map((v) => v.toFixed(1));
+      return `<rn-item value="${esc(o.id)}" title="${esc(`${what}\n${px}, ${py}, ${pz}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
     })
     .join("");
   if (html !== drawerHtml) $("drawerList").innerHTML = drawerHtml = html;
@@ -1557,6 +1559,8 @@ $("drawerList").addEventListener(
     const twice = id === lastDrawerRow.id && performance.now() - lastDrawerRow.at < 500;
     lastDrawerRow = twice ? { id: "", at: 0 } : { id, at: performance.now() };
     if (!twice) {
+      // A path's row picks the whole path, not a point of it left picked by Shift+P (EDGEweb, 2026-12-31).
+      viewport.dropPathPoint();
       if (isOpen) post({ type: "select", ids: [id] });
     } else if (isOpen) goToObject(state, id);
     else {
@@ -1748,14 +1752,16 @@ function renderCopiesAndParts(p: WorldPicked, gone?: number[]): void {
   if (copies !== copiesHtml) $("worldCopies").innerHTML = copiesHtml = copies;
   $("worldCopies").hidden = !copies;
   const parts = p.parts ?? [];
+  // Coarser sectors' collision is read after the pick, 38 to 50 s the first time in a place (EDGEweb, 2026-12-31).
+  const reading = p.partsReading && !removed ? `<div class="why">Reading its collision in coarser sectors (${esc(p.partsReading)})... Remove waits for it.</div>` : "";
   const html =
-    parts.length && !removed
-      ? `<div>Takes along:</div>${parts
+    (parts.length || reading) && !removed
+      ? `${parts.length ? "<div>Takes along:</div>" : ""}${parts
           .map(
             (x, i) =>
               `<label><input type="checkbox" data-part="${i}"${x.on ? " checked" : ""}> ${esc(x.label)} <span class="why">(${esc(x.why)}${x.actors?.length ? "; only in a bake, V may still bump into it until then" : ""})</span></label>`,
           )
-          .join("")}`
+          .join("")}${reading}`
       : "";
   if (html !== partsHtml) $("worldParts").innerHTML = partsHtml = html;
   $("worldParts").hidden = !html;

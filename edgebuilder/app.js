@@ -722,6 +722,10 @@ var Viewport = class {
   // ---- paths (B3e) ----------------------------------------------------------------------------------
   /** The path point picked in the view: the gizmo then moves it, C and Delete act on it. */
   pathPoint;
+  /** Lets go of the picked path point: a row clicked in a list picks the whole path. */
+  dropPathPoint() {
+    this.setPathPoint(void 0);
+  }
   setPathPoint(p) {
     if (p?.id === this.pathPoint?.id && p?.index === this.pathPoint?.index) return;
     this.pathPoint = p;
@@ -2703,6 +2707,7 @@ $2("objects").addEventListener("select", (e) => {
   const ids = value.startsWith("g:") ? membersOf(value.slice(2), objects, groups).map((o) => o.id) : [value.slice(2)];
   const all = ids.every((id) => state.selected.includes(id));
   const next = !listCtrl ? ids : all ? state.selected.filter((id) => !ids.includes(id)) : [...state.selected, ...ids];
+  viewport.dropPathPoint();
   post({ type: "select", ids: next });
 });
 var selection = () => state?.selected ?? [];
@@ -3402,10 +3407,10 @@ function renderDrawer(s) {
   const groupName = (id) => shown.groups.find((g) => g.id === id)?.name;
   const html = shown.objects.map((o) => {
     const end = confirming === o.id ? `<span slot="end" class="confirm">${isOpen ? "Delete?" : "Delete for good?"}<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${o.group ? `<span class="grouptag">${esc(groupName(o.group) ?? "")}</span>` : ""}${o.resource || o.record ? `<button class="icon" data-act="eye" data-id="${esc(o.id)}" aria-pressed="${objectPreview && objectLike?.id === o.id}" title="Its preview beside this drawer, with Drop a copy">${EyeIcon}</button>` : ""}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
-    const [x, y, z] = o.transform.position.map((v2) => v2.toFixed(1));
     const what = o.resource ?? o.record ?? (o.kind === "path" ? "A path" : o.kind);
+    const [px, py, pz] = (o.kind === "path" ? fieldPlace(o) : o.transform.position).map((v2) => v2.toFixed(1));
     return `<rn-item value="${esc(o.id)}" title="${esc(`${what}
-${x}, ${y}, ${z}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
+${px}, ${py}, ${pz}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
   }).join("");
   if (html !== drawerHtml) $2("drawerList").innerHTML = drawerHtml = html;
 }
@@ -3468,6 +3473,7 @@ $2("drawerList").addEventListener(
     const twice = id === lastDrawerRow.id && performance.now() - lastDrawerRow.at < 500;
     lastDrawerRow = twice ? { id: "", at: 0 } : { id, at: performance.now() };
     if (!twice) {
+      viewport.dropPathPoint();
       if (isOpen) post({ type: "select", ids: [id] });
     } else if (isOpen) goToObject(state, id);
     else {
@@ -3606,9 +3612,10 @@ function renderCopiesAndParts(p, gone) {
   if (copies !== copiesHtml) $2("worldCopies").innerHTML = copiesHtml = copies;
   $2("worldCopies").hidden = !copies;
   const parts = p.parts ?? [];
-  const html = parts.length && !removed ? `<div>Takes along:</div>${parts.map(
+  const reading = p.partsReading && !removed ? `<div class="why">Reading its collision in coarser sectors (${esc(p.partsReading)})... Remove waits for it.</div>` : "";
+  const html = (parts.length || reading) && !removed ? `${parts.length ? "<div>Takes along:</div>" : ""}${parts.map(
     (x, i) => `<label><input type="checkbox" data-part="${i}"${x.on ? " checked" : ""}> ${esc(x.label)} <span class="why">(${esc(x.why)}${x.actors?.length ? "; only in a bake, V may still bump into it until then" : ""})</span></label>`
-  ).join("")}` : "";
+  ).join("")}${reading}` : "";
   if (html !== partsHtml) $2("worldParts").innerHTML = partsHtml = html;
   $2("worldParts").hidden = !html;
 }

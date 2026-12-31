@@ -266,6 +266,8 @@ export interface WorldPicked extends WorldThing {
   copyPlaces?: [number, number, number][];
   /** R1: what a removal would take along, gathered at its place from its sector's record. */
   parts?: PartOffer[];
+  /** R1: still reading the collision coarser sectors keep for it, as "2 of 7"; Remove waits for it. */
+  partsReading?: string;
   warnings: string[];
   /** Still looking for its node or its reference, or why it has none. */
   note?: string;

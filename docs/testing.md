@@ -1647,6 +1647,20 @@ The second bake, `r1_removal_test_2`, made with `removals add` (crate, ad stand,
 
 **Test 53 and the second bake deployed on 2026-12-31 at 15:28 and 15:29** (the first bake taken out), by EDGEweb on the owner's yes: step 13 again and C7 to C10 wait for EDGEweb's next test session.
 
+**Step 13 again, C7, C9 and C10 passed and C8 half passed by EDGEweb's run on 2026-12-31** (15:56 to 16:02, test 53, the second bake, REDnode 0.107.2): 13, V crouched under the stairs and went straight through the crate's place, rays from inside it meet nothing, nothing hangs in the air; the trash cans' place is empty to the floor (V cannot walk in only because the concrete frame round it is there); C7, everything listed, but the level 1 and 2 rows came 38 to 50 s after the first pick, with nothing saying so; C8, picking 3229 writes EDGEbuilder's one line and none of REDnode's, but picking another mesh after it wrote one REDnode line (taking the outline off asked again); C9 and C10 as written. Asked in the run: the trash can's "collision, 3 pieces, level 1" is not the concrete frame's: of its five level-1 pieces two sit exactly at the bins' places (`exterior_-12_9_0_1` 1711/14, 1686/20), one at the sand's (1711/13), two inside the bins at the rubbish's height (1711/26, 1742/42); the frame's would sit at its middle. **With this run every one of the test's 13 steps has passed: the test has passed.**
+
+Found, fixed after (test 54):
+11. Coarser sectors' collision came long after the pick, unannounced: Selected Node now says "Reading its collision in coarser sectors (2 of 7)... Remove waits for it.", and Remove waits for it.
+12. Taking the outline off a node REDnode cannot outline asked REDnode once more: a node known not to outline is never asked again.
+13. The drawer's tooltip for a path showed its own place: it shows its first point.
+14. After Shift+P the last point stayed picked, and a click on the path's row did not pick the whole path: a row click in the drawer or the Scene tab lets go of the point.
+
+| # | Do | Expect |
+|---|---|---|
+| C11 | Somewhere not visited this session, pick a prop | Under Takes along, "Reading its collision in coarser sectors (n of m)..." until the coarser rows come; press Remove meanwhile: the message says it is reading first, and the removal takes those rows |
+| C12 | Pick a trash can 3229 copy, then another mesh, then the trash can again | No "no render proxy" line in REDnode's log at all |
+| C13 | New path, Shift+P twice; click the path's row in the Objects drawer; hover it | The whole path is selected (no point picked); the tooltip shows its first point |
+
 C6's two points, fixed after (test 53): a path's X, Y and Z fields show its first point, and a typed value moves the whole path by the difference (`fieldPlace`); its gizmo stands at the middle of its points and a turn goes round it; a path with no point has no gizmo.
 
 ### Remember camera position (0.14.1)

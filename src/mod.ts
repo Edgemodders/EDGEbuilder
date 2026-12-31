@@ -1715,6 +1715,8 @@ async function outlineThing(key: string, colour: number): Promise<void> {
     if (key.includes(":")) {
       // A kind REDnode cannot outline (an instanced mesh on 2.51, REDnode #74) is not asked: REDnode answers false and
       // logs a warning each time, one or two lines a pick (EDGEweb's R1 runs, 2026-12-31). Its pin marks it instead.
+      // Known already, also when the outline is taken off after the pick moved on (C8: that asked REDnode once more).
+      if (cannotOutline.has(key)) return;
       const kind = kindOfKey.get(key) ?? [state.worldObjects.picked, ...state.worldObjects.things].find((t) => t?.key === key)?.className;
       if (kind && !hidesLive(kind)) {
         if (colour && !cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for ${kind}; Add Pin marks it instead`);
@@ -1899,7 +1901,9 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
 
 const recordCache = new Map<string, SectorRecordItem[]>();
 /** The sector record of the picked node, kept for choosing a copy without asking REDbridge again. */
-let pickRecord: { key: string; sector: string; sectorHash: string; items: SectorRecordItem[]; position?: V3; others?: { sector: string; items: SectorRecordItem[] }[] } | undefined;
+let pickRecord:
+  | { key: string; sector: string; sectorHash: string; items: SectorRecordItem[]; position?: V3; others?: { sector: string; items: SectorRecordItem[] }[]; reading?: Promise<void> }
+  | undefined;
 
 /** A sector's record with its entries' boxes, through REDbridge (the game's, a mod's or the project's), once per sector. */
 async function sectorRecord(sector: string): Promise<SectorRecordItem[]> {
@@ -1917,10 +1921,14 @@ async function sectorRecord(sector: string): Promise<SectorRecordItem[]> {
  * `collisionSectors`): R1, 2026-12-31, the crate's collision at levels 1 and 2 kept V stopping after the bake.
  * A sector that is not there is remembered as empty.
  */
-async function otherCollisionRecords(sector: string, box: { min: V3; max: V3 }): Promise<{ sector: string; items: SectorRecordItem[] }[]> {
+async function otherCollisionRecords(sector: string, box: { min: V3; max: V3 }, told?: (done: number, of: number) => void): Promise<{ sector: string; items: SectorRecordItem[] }[]> {
   const out: { sector: string; items: SectorRecordItem[] }[] = [];
-  for (const s of collisionSectors(sector, box)) {
+  const sectors = collisionSectors(sector, box);
+  for (const [n, s] of sectors.entries()) {
     if (!bridge?.running) break;
+    // Only sectors not read yet take time: told so Selected Node can say how far it is (38 to 50 s the first time
+    // in a place, EDGEweb's run of 2026-12-31).
+    if (!recordCache.has(s.toLowerCase())) told?.(n, sectors.length);
     let items: SectorRecordItem[];
     try {
       items = await sectorRecord(s);
@@ -1933,17 +1941,32 @@ async function otherCollisionRecords(sector: string, box: { min: V3; max: V3 }):
   return out;
 }
 
-/** Adds the collision other sectors keep for the picked thing to Selected Node's list, once read; publishes. */
-async function addOtherCollision(p: WorldPicked, item: SectorRecordItem, sector: string, seq: number): Promise<void> {
+/**
+ * Adds the collision other sectors keep for the picked thing to Selected Node's list, once read; publishes. Until then
+ * Selected Node says it is reading, and Remove waits for it (`pickRecord.reading`): a removal made meanwhile baked
+ * without those pieces.
+ */
+function addOtherCollision(p: WorldPicked, item: SectorRecordItem, sector: string, seq: number): void {
   const around = boxAround(boxesOf(item));
-  if (!around) return;
-  const others = await otherCollisionRecords(sector, around).catch(() => []);
-  if (seq !== pickSeq || !pickRecord || pickRecord.key !== p.key) return;
-  pickRecord.others = others;
-  const more = others.flatMap((o) => collisionPartsIn(boxesOf(item, p.copy), o.items, o.sector));
-  if (!more.length) return;
-  p.parts = [...(p.parts ?? []), ...more];
-  publish();
+  if (!around || !pickRecord) return;
+  const record = pickRecord;
+  record.reading = (async () => {
+    const others = await otherCollisionRecords(sector, around, (done, of) => {
+      if (seq !== pickSeq) return;
+      p.partsReading = `${done + 1} of ${of}`;
+      publish();
+    }).catch(() => []);
+    const was = p.partsReading;
+    p.partsReading = undefined;
+    if (seq !== pickSeq || pickRecord !== record) return;
+    record.others = others;
+    const more = others.flatMap((o) => collisionPartsIn(boxesOf(item, p.copy), o.items, o.sector));
+    if (more.length) p.parts = [...(p.parts ?? []), ...more];
+    if (more.length || was) publish();
+  })();
+  void record.reading.finally(() => {
+    if (record.reading) record.reading = undefined;
+  });
 }
 
 /** Selected Node's copy chooser: one copy (an index) or all (null); the parts are gathered again for that copy. */
@@ -2510,6 +2533,13 @@ async function removePicked(): Promise<void> {
   if (!p.node) {
     await findNode(p, pickSeq);
     if (!p.node) return say(`${p.label}: ${p.note ?? "its node was not found"}`, "warn");
+  }
+  // R1: the collision coarser sectors keep for it is still being read: wait, or the removal bakes without it.
+  if (pickRecord?.key === p.key && pickRecord.reading) {
+    say(`Reading ${p.label}'s collision in coarser sectors first (${p.partsReading ?? "a moment"})...`, "info");
+    publish();
+    await pickRecord.reading;
+    if (state.worldObjects.picked !== p) return;
   }
   const already = editFor(scene.worldEdits, p.node);
   // R1: another copy of an entry whose other copies are removed already joins that removal.

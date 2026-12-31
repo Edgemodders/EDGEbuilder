@@ -480,6 +480,11 @@ export class Viewport {
   /** The path point picked in the view: the gizmo then moves it, C and Delete act on it. */
   private pathPoint: { id: string; index: number } | undefined;
 
+  /** Lets go of the picked path point: a row clicked in a list picks the whole path. */
+  dropPathPoint(): void {
+    this.setPathPoint(undefined);
+  }
+
   private setPathPoint(p: { id: string; index: number } | undefined): void {
     if (p?.id === this.pathPoint?.id && p?.index === this.pathPoint?.index) return;
     this.pathPoint = p;
