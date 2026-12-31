@@ -1628,6 +1628,21 @@ Found in that run, fixed after (not in test 50):
 | C5 | Entry 3229 from the drawer, All pressed, **Remove from world** | The message says it is in the scene's removals and stays in view until you bake; REDnode's log has at most one line about outlining it |
 | C6 | Scene tab: New path, Shift+P on the floor away from the camera; look at Selected Object | "starts at" gives that point's place (near the floor), and "1 point" |
 
+**Step 12 passed and step 13 half passed by EDGEweb's run on 2026-12-31** (14:57 to 15:01, test 51 with the command line's bake of EDGEweb's scene; ArchiveXL applied every patch to `exterior_-23_18_0_0`): 12, the crate, the lid, both bins, the packaging, the ad stand and its screen gone; 13, V walks through the ad stand's place, but **stops at the crate's place as before**: rays meet a collision box in `exterior_-6_4_0_2` (level 2), entry 3422, about 1.2 m square and 2 m tall. A milk crate and bottles on the lid hung in the air. **C5 and C6 ran as expected the same day** (15:07 to 15:11, test 51): C5, the message says the bins stay in view until the bake, but each pick still wrote one or two "no render proxy" lines; C6, "starts at -1436.36, 1206.57, 19.05, 1 point". Two points left from C6: the X, Y and Z fields under it show the path's own origin (where the camera was), and before its first point a path's gizmo stands at the camera, its ring a line across the screen.
+
+Found, fixed after (bb7857e, test 52):
+8. An object's collision can be kept at several levels of the grid: the crate's at levels 0, 1 and 2 (`exterior_-23_18_0_0` entry 3579 actor 24, `exterior_-12_9_0_1` 1728 actor 2, `exterior_-6_4_0_2` 3422 actor 28). A level L cell is 64 × 2^L m and the sector is named for its cell, so EDGEbuilder reads the exterior sectors of levels 0 to 6 whose cells the object's box touches (`collisionSectors`), after the pick without holding up the panel, and in `removals add`. Interior sectors use another grid and are not looked in yet.
+9. Things standing on what is removed, at another x and y, are taken along as "stands on it", two layers up, by copy for an instanced entry (the milk crate's copy 0 on the lid, its copy 1 on the ground stays; bottles 1901 copies 0 to 17, 1600 copies 2 to 4), only under props up to 3 × 3 m (`StandArea`), so a pavement does not take everything on it. A part can now name copies (`instances`), baked only.
+10. `world.highlight` answers false and logs a warning rather than throwing, so the outline is no longer asked for a kind the game cannot hide live (`hidesLive`): one line of EDGEbuilder's own per node, none of REDnode's.
+
+The second bake, `r1_removal_test_2`, made with `removals add` (crate, ad stand, trash cans) and baked by the command line: three sectors in one `.xl`, 17 removals. Checks for the deploy with it and test 52:
+
+| # | Do | Expect |
+|---|---|---|
+| 13 again | Walk V through where the crate stood, and where the trash cans stood | V walks through both; nothing hangs in the air above the crate's place |
+| C7 | Pick the crate (a scene open, Edit on); wait a few seconds | Takes along lists the lid, the milk crate and bottles ("stands on it", with their copies), "collision, 1 piece", and "collision, 1 piece, level 1" and "level 2" |
+| C8 | Pick a trash can 3229 copy, then another mesh | REDnode's log has no "no render proxy" line; EDGEbuilder's has at most one per node |
+
 ### Remember camera position (0.14.1)
 
 Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.
