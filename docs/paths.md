@@ -4,7 +4,7 @@ title: Paths
 
 # Paths (B3e)
 
-Draft 1, 2026-12-22. Status: **agreed with the owner on 2026-12-22, all eight recommendations, and placed first in the order, ahead of the rest of R1. B3e-1 and B3e-2 built the same day** (tests: [B3e-1 Paths in the editor](testing.md#b3e-1-paths-in-the-editor-unreleased), [B3e-2 Fly along and paths for other tools](testing.md#b3e-2-fly-along-and-paths-for-other-tools-unreleased)). B3e-3, the request to EDGEdirector, waits for the owner's yes. The owner's idea of the same day: a path builder in EDGEbuilder, for paths in the world that EDGEdirector and other tools use, such as a camera flying along one.
+Draft 1, 2026-12-22. Status: **agreed with the owner on 2026-12-22, all eight recommendations, and placed first in the order, ahead of the rest of R1. B3e-1 and B3e-2 built the same day, passed in game the same day on test 41, and released in 0.14.1 on 2026-12-30** (tests: [B3e-1 Paths in the editor](testing.md#b3e-1-paths-in-the-editor-0141), [B3e-2 Fly along and paths for other tools](testing.md#b3e-2-fly-along-and-paths-for-other-tools-0141)). B3e-3, the request to EDGEdirector, waits for the owner's yes. The owner's idea of the same day: a path builder in EDGEbuilder, for paths in the world that EDGEdirector and other tools use, such as a camera flying along one.
 
 ## What a path is
 

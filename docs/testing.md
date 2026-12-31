@@ -1355,7 +1355,7 @@ Asked by the owner on 2026-12-03, from the Scene id test: the Library tab's pane
 
 **Passed in game on 2026-12-03 on test 33, all three steps** (the owner). At the owner's ask the same day, a picked model is titled **Selected Asset**, not Selected Model: a model is one kind of asset, and the Library holds others. Step 1 says so now; seen in the next build.
 
-### The Preview drawer's empty picture (Unreleased)
+### The Preview drawer's empty picture (0.14.1)
 
 Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawer's 3D picture stayed empty, and it was not clear whether a model was still loading or there was none. People have no 3D preview yet, and the small line under the picture that said so was easy to miss. Now the reason is written in the middle of the empty picture, and while a model loads a spinner turns there with what is being done: loading the 3D viewer, reading the model from its file, drawing.
 
@@ -1369,7 +1369,7 @@ Found by the owner on 2026-12-08: with a person (Judy) picked, the Preview drawe
 
 **Steps 1 to 3 ran by script on 2026-12-08 (EDGEweb's session, main 77a20e3), all as expected**, in REDnode's host with REDbridge 0.23.0 and the game's files, the game not running. Step 1: the words centred over the empty picture, no spinner, unchanged 2.5 s later. Step 2: "Loading the 3D viewer..." with the spinner for 0.10 s (the first model of a session), "Reading the model from its file..." for 0.34 s, "Drawing..." for 0.02 s, then the crate turning with nothing over it. Step 3: the words came back for the person, the crate drew again with nothing left over it. Pictures were taken for the Look steps, which the owner answers on EDGEweb's results page; **the owner answered all three Looks (1, 2a, 2b) "Looks good" on 2026-12-09**, from the pictures of that run. After the run, step 2 was split into 2a and 2b, so each Look asks one question, and step 1 says NPCs, the tab's name. **Step 4, in game, waits for the owner (EB5).** Changed on 2026-12-22: as first written ("something whose file is not a mesh or an entity"), it could not be done, since Pick under the cursor took only meshes and doors, all with a mesh or entity file (the owner tried a graffiti wall and picked the wall). It now uses the Decals switch, built the same day (below): a decal's file is a material. **Step 4 passed by EDGEweb's run on 2026-12-29** (0.14.1 test 43, REDnode 0.106.1, game 2.51): **the test has passed** (steps 1 to 4).
 
-### The wiki from each tab and drawer (Unreleased)
+### The wiki from each tab and drawer (0.14.1)
 
 Asked for in [#14](https://github.com/Edgemodders/EDGEbuilder/issues/14) (REDcode's round of wiki buttons, at the owner's ask). The owner chose the form on 2026-12-12: the page shows in a drawer in the game, with Open in browser. A book button beside **Edit** opens the page on the open tab; each drawer has a book of its own. The map is `src/wikiPages.ts`; `npm run check:wiki` fetches every page and heading it names from the live wiki (all passed on 2026-12-13). `Features.wiki` is on for this test: a release before it passes switches it off.
 
@@ -1392,7 +1392,7 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 
 **Steps 1 to 6 ran by script on the night of 2026-12-13 to 14** (EDGEweb's session, main ca1a333, REDnode's host, REDbridge 0.23.0, the game not running): all six as expected; the Looks in 1, 2 and 4 go to the owner. Seen in step 4's picture: the Explorer's text showed faintly through the wiki drawer's top right, behind its buttons, since REDnode's theme background is 86 to 90 % opaque and the wiki drawer is the one drawer that lies over another. Fixed after the run: the wiki drawer has a solid backing under the theme colour. Steps 7 to 10 wait for the owner in game (EB7). **Steps 7 to 10 passed in game on 2026-12-22 on test 41** (the owner: "EB7 all passed"). **The test has passed (2026-12-26).** The owner asked on EDGEweb's results page whether the Looks of steps 1, 2 and 4 were still needed; they are not: the script saw each as expected (the drawer with "Browsing and dropping", the Scene tab's heading at the top, the Explorer open under the wiki), and the owner's in-game run used the same drawer on the same build (a page opened by the book, a link landing on its heading inside the drawer, Home), with step 4's see-through corner fixed before test 41.
 
-### Pick with REDnode's collision groups (Unreleased)
+### Pick with REDnode's collision groups (0.14.1)
 
 [REDnode #60](https://github.com/Edgemodders/REDnode/issues/60): `world.pick` now casts its physics line over the floor groups EDGEbuilder passes (Static, Terrain, PlayerBlocker, Dynamic), so EDGEbuilder no longer casts four lines of its own when REDnode's passed through a baked object (a bake's solid objects are in Dynamic, which a Static line misses). The check closes #60. Needs a save with an EDGEbuilder bake in the game that has a solid object (any earlier bake with a crate or keg, or G0's club map).
 
@@ -1409,7 +1409,7 @@ Steps 1 to 6 need only REDnode's host (no game); 7 to 10 need the game.
 - **An outline left behind.** Rocks picked by mistake (a `worldCookedStaticMeshNode`) kept their outline after a right-click and a click on the sky, while Selected Node said nothing was picked. REDnode's `world_highlight` with `on: false` took it off, so EDGEbuilder had lost track of it: the outline under the cursor and the pick and unpick each read what was outlined, waited on the game and then wrote, and two that overlapped left an outline on record nowhere. Fixed after the run: one record of what is outlined, brought to what is wanted one change at a time (`syncOutlines` in mod.ts). Test: "Outlines after an unpick", below.
 - **The baked crate's sector record was not read** ("'edgebuilder\box_scene\box_scene.streamingsector' is not in the loaded archives" in the log): REDbridge's `sector.nodes` reads the game's archives, and the bake is in a mod's. Selected Node still showed the crate; only its reference from the sector record was missing. Fixed after the run: the mod archive index keeps each archive's sectors, and `sector.nodes` gets the archive that holds a sector, else the project's `source\archive` for a bake not packed yet (`sectorSource` in sources.ts, in the smoke test; checked with REDbridge 0.23.0 on the deployed `EDGEbuilder_Testing.archive`: 3 entries, where the game's archives alone say "not in the loaded archives"). Test: "A bake's sector record", below.
 
-### Outlines after an unpick (Unreleased)
+### Outlines after an unpick (0.14.1)
 
 Found in the run above. With Edit on, World tab, Pick under the cursor on.
 
@@ -1423,7 +1423,7 @@ Found in the run above. With Edit on, World tab, Pick under the cursor on.
 
 **Results (2026-12-22, on test 40): passed, all 5 steps** (the owner: "all works"). Found the same afternoon, apart from this test: a world pick's 3D preview stayed on "Reading the model from its file..." (a `canyon_rocks_large_a` rock) until something else changed, since the drawer was drawn again only with the next snapshot (confirmed: switching Show tooltip, which sends a snapshot, made it appear); fixed in 6263d79 (`modelCame` draws it when the model comes), to deploy.
 
-### A bake's sector record (Unreleased)
+### A bake's sector record (0.14.1)
 
 Found in the same run: a baked crate's sector was looked for in the game's archives only. Needs a bake packed and in the game (the `box_scene` crates at x −1942, y −2768, z 80 do).
 
@@ -1449,7 +1449,7 @@ Step 2 needs `box_scene` not open: while it is, a click on a crate picks the sce
 
 **R2 passed by EDGEweb's run on 2026-12-29** (0.14.1 test 43, REDnode 0.106.1, game 2.51).
 
-### Find again after a game update (Unreleased)
+### Find again after a game update (0.14.1)
 
 R1's first part, built on 2026-12-15 at the owner's word (EB13; [World objects, "A game patch renumbers entries"](world-objects.md#remove-anything-r0-r1)). Game 2.51 renumbered sector entries, and EDGEbuilder hid a removal by its number alone. Now each removal is checked against the node at its number (REDnode's registry live, REDbridge's `sector.nodes` for a bake): by its global id where it has one, else by class, file and place within 10 cm. When it is something else, the removal is found again in its sector and keeps its new number; when nothing looks like it, it is neither hidden nor baked, and the Scene tab marks it **not found** (`looksLike`, `placeAgain` in worldedits.ts, in the smoke test; `placeEdit`, `placeEditsForBake` in the mod).
 
@@ -1471,7 +1471,7 @@ Before: a save near V's apartment; the Library's **Removed Doors** scene not ope
 | 4 | Library tab: open **Removed Doors moved** (the session's copy, the sliding door's place moved 5 m) | V's door is removed again; the sliding door is not removed; the Scene tab marks it **not found** (its tooltip says why), a message says so, and nothing else near it is missing |
 | 5 | Open **Removed Doors** again. Bake tab: bake it into the project (no need to pack). Then open **Removed Doors moved** and bake it too | The first bake goes through with no warning, and the session reads its `.xl`: entry 238 for V's door. The second warns that the sliding door was left out |
 
-### What Remove says (Unreleased)
+### What Remove says (0.14.1)
 
 R1's second part, built on 2026-12-17 at the owner's word: the panel says what a removal takes beyond what was clicked, and what it cannot take ([World objects, "Remove anything"](world-objects.md#remove-anything-r0-r1), recommendation 5). From R0's half outside the game: an instanced entry places several copies, all removed with it; a cooked static mesh entry places one; far views are merged meshes of many objects. `removeNotes` and `FarText` in worldedits.ts, the copies from the node's sector record (`findNode`), kept in the removal as `copies` (scene format 3, optional) for the Bake tab (`checkBake`); in the smoke test. The old line "This node holds several meshes as one" is gone: it was wrong for cooked static meshes.
 
@@ -1494,7 +1494,7 @@ Changed on 2026-12-22, after R0's run: a click cannot pick an instanced mesh on 
 - **Open: a click on a door far from V picks what is behind it.** Before Scan Doors, a click on a door in front of the camera picked the street. The picker asks REDnode's `world.near` for doors, which looks only around V (30 m, `NearRadius`), and a door's collision is not in the groups the click's line tests, so the line goes on to the street. The owner, 2026-12-22: a door in front of the camera must be picked when clicked, wherever V is; held for now, kept here to solve. Ways agreed as possible: search as far as the point under the cursor (capped near 200 m), or ask REDnode for `world.near` around a given point (not filed).
 - **Go to on the trash cans changed nothing**: the session's pick through the service had already flown the camera there, and an instanced mesh cannot be outlined on 2.51 (REDnode #74), so nothing showed the cans were picked. Asked for the same day, and built: Selected Node's **Add Pin** and **Look At** (below).
 
-### Selected Node's Add Pin and Look At (Unreleased)
+### Selected Node's Add Pin and Look At (0.14.1)
 
 Asked for by the owner on 2026-12-22 in the run above, built the same day. **Add Pin** (`#worldPin`) puts one of REDnode's pins (`world.pin`, #43) at the picked thing, its foot at the bottom middle of its box; the button becomes **Remove Pin**. One pin per thing (by its key, `pinIds` in mod.ts, `worldObjects.pinned`); never saved: REDnode takes them when EDGEbuilder stops or the game session ends (`checkPins` after a load). **Look At** (`#worldLook`) turns the editor camera where it stands to face the middle of the thing's box (`lookToward` in viewport.ts; turns Edit on first, as Go to does). The box is the tooltip's (`tipFor`): the registry's box for a mesh, a door-sized one otherwise.
 
@@ -1514,7 +1514,7 @@ Before: a scene open, Edit on, World tab, **Meshes** on.
 
 **Results (2026-12-22, on test 41): passed, all 7 steps** (step 4 at the trash cans of entry 3229, picked by the session).
 
-### Decals (Unreleased)
+### Decals (0.14.1)
 
 Asked for by the owner on 2026-12-22 ("a modder will want to remove them"), built the same day. A **Decals** switch on the World tab (`kindDecal`, the `decal` kind), off by default. With it on, a click asks REDnode's registry for decals (`worldStaticDecalNode`, `DecalNodeKinds`) along the line before meshes, and takes the nearest that starts no further than 0.3 m behind the first solid surface the line hit (`decalUnderRay`, `DecalReach` in worldedits.ts; in the smoke test). A decal is a registry node like a mesh (`isNodeKind`): picked by its node, outlined and hidden live by REDnode (decals have a render proxy), no stand-in of its own, removed whole in a bake. A removal of one says `"what": "decal"` in the scene (format 3 draft). Its file is a material, so its Preview drawer says "No 3D preview for this kind of file." (EB5 step 4).
 
@@ -1558,7 +1558,7 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 
 **Run by EDGEweb in the game on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51, an empty scene of its own): step 1 as expected; **steps 2 and 3 failed**: with Decals on, graffiti was neither outlined nor picked. Cause: game 2.51 cooks its decals, `worldCookedStaticDecalNode` (REDnode's registry has 44,925 and no `worldStaticDecalNode`), and the picker asked only for the latter. REDnode's registry gives a cooked decal no file; the sector's record names it (`graffiti_common_j_censored.mi` for entry 1101, read with REDbridge 0.25.0). Fixed the same day (to deploy): `DecalNodeKinds` takes both classes; step 3 above names the cooked class. Steps 4 to 8, and EB5 step 4, wait on the fix in the game. Found in the same run: the walls by R0's bench are `worldCookedBendedMeshNode`, which the mesh pick did not take (2.51 has none of `worldBendedMeshNode`): added to `MeshNodeKinds` with it.
 
-### R1 Destruction nodes in the picker (Unreleased)
+### R1 Destruction nodes in the picker (0.14.1)
 
 R1 point 4, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-24 in EDGEweb's nightly run with the game closed: a mesh pick also takes `worldBakedDestructionNode` and `worldPhysicalDestructionNode` (`MeshNodeKinds` in worldedits.ts). R0 found the trash cans' concrete frame (a baked destruction node) hides live but could not be picked, and the ad stand's physical destruction node (PlayerBlocker collision, entry 2356) still stopped V after its collision actor was baked away. Smoke test only; it needs the game.
 
@@ -1597,7 +1597,7 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 | 13 | Walk V through where the crate and the ad stand stood | V walks through both |
 | R | Optional: Settings, REDbridge path set to a 0.24.0 copy; Bake tab | An error names REDbridge 0.25.0, and Bake is refused |
 
-### Remember camera position (Unreleased)
+### Remember camera position (0.14.1)
 
 Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.
 
@@ -1620,7 +1620,7 @@ Then in the game. Before: a save loaded, EDGEbuilder's own camera on (Settings).
 
 **Results (2026-12-22, on test 41): steps 1 to 5 passed in game** (the owner). **H1 and H2 passed by script on 2026-12-24** (EDGEweb's nightly run, main at 0.14.1, REDnode's host with APPDATA, LOCALAPPDATA and the data folder on scratch): the third switch, off, with its tooltip; on, `edgebuilder.rememberCamera` is `1` and still is after the host is stopped 8 s later and started again. **The test has passed.** Found: stopped about 2 s after the click, the host came back with the switch off and nothing stored (Chromium had likely not written localStorage yet), so a setting changed just before a crash or a hard stop of the game can be lost. Kept as a known limit for now; moving the page's switches into the mod's `settings.json` would close it.
 
-### The Library drawer's filter (Unreleased)
+### The Library drawer's filter (0.14.1)
 
 Asked for by the owner in EB15's run on 2026-12-22, built the same day: a filter box at the bottom of the Library drawer (`#libraryFilter`). The tree keeps the scenes, bakes and models whose name has the letters typed, with the folders they are in shown and open; places with nothing that matches go (`libraryRows` in main.ts). The filter is the drawer's: putting the Library back in the window clears it.
 
@@ -1653,7 +1653,7 @@ Before: the Library in its drawer (the icon at the top right of the Library tree
 
 **R2 passed by EDGEweb's run on 2026-12-30** (test 46, in the game): "new test" leaves Library > Alleys > Kabuki > New Test Scene.
 
-### B3e-1 Paths in the editor (Unreleased)
+### B3e-1 Paths in the editor (0.14.1)
 
 [Paths](paths.md), agreed with the owner on 2026-12-22 and built the same day: the `path` kind (scene format 3), `src/paths.ts` (the curve, length, places along it; in the smoke test), New path, P and Shift+P, picking a point or the line, the gizmo on both, C, Delete, Closed. Drawn by the page over the game (`drawPaths`, `pathUnder` in viewport.ts); the mod keeps points in the path's own space (`newPath`, `changePath`). Fly along and the service come in B3e-2.
 
@@ -1679,7 +1679,7 @@ Before: a save loaded, a scene open (a new one is fine), EDGEbuilder's own camer
 
 **Results (2026-12-22, on test 41): passed, all 13 steps** (the owner). Step 11 with one path: the owner undid step 10's copy with Ctrl+Z before closing the scene, and the session read the file (`new_test_scene.scene.json` in the Library): format 3, one `path` object, "Path 1", 5 points (the last a corner), 61.8 m, beside 4 crates.
 
-### B3e-2 Fly along and paths for other tools (Unreleased)
+### B3e-2 Fly along and paths for other tools (0.14.1)
 
 Built on 2026-12-22 with B3e-1. **Fly along** in Selected Object moves the editor camera along the path at the Speed beside it, facing as the points face (`flyAlong`, `advanceFlight` in viewport.ts, `pointAt` in paths.ts). EDGEbuilder's service has `paths(scene?)` (each path in world space) and `pathSample(id, step, scene?)` (places every `step` metres), and `refs()` names paths as kind `path` (`servicePaths`, `servicePathSample` in the mod; `edgebuilder/service.mjs`).
 
