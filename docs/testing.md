@@ -1661,6 +1661,8 @@ Found, fixed after (test 54):
 | C12 | Pick a trash can 3229 copy, then another mesh, then the trash can again | No "no render proxy" line in REDnode's log at all |
 | C13 | New path, Shift+P twice; click the path's row in the Objects drawer; hover it | The whole path is selected (no point picked); the tooltip shows its first point |
 
+**C11, C12 and C13 passed by EDGEweb's run on 2026-12-31** (17:20 to 17:24, test 54, REDnode 0.107.2, REDbridge 0.25.0, game 2.51): C11, the first pick of 3229 since the game started said "Reading its collision in coarser sectors (1 of 6)...", then 2, then 4; Remove pressed at 4 of 6 said it was reading first, with the busy bar and Stop, and the removal held five parts, the three level-1 collision parts among them; C12, no "no render proxy" line in REDnode's log, EDGEbuilder's one line once; C13, a click on the row picked the whole path from a picked point, the gizmo back in the middle, the tooltip "A path / -1443.7, 1214.1, 19.1", the first point. Seen, for after 0.14.2: after another scene is opened in the Library, the message line still said "Path 1 is new and selected..." with Edit off.
+
 C6's two points, fixed after (test 53): a path's X, Y and Z fields show its first point, and a typed value moves the whole path by the difference (`fieldPlace`); its gizmo stands at the middle of its points and a turn goes round it; a path with no point has no gizmo.
 
 ### Remember camera position (0.14.1)
