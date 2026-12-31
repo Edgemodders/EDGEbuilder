@@ -1,9 +1,9 @@
 // Built from src/ by build.mjs; edit the TypeScript, not this file.
 
 // src/mod.ts
-import * as fs10 from "node:fs";
+import * as fs11 from "node:fs";
 import * as os2 from "node:os";
-import * as path12 from "node:path";
+import * as path13 from "node:path";
 import { createHash as createHash2 } from "node:crypto";
 import { spawn as spawn2 } from "node:child_process";
 import { api, archives, channel, game, kernel, pkg, service, ui, world as world2 } from "rednode";
@@ -775,11 +775,11 @@ function lookOf(fwd) {
 // src/paths.ts
 var Alpha = 0.5;
 var Tiny = 1e-6;
-function segmentsOf(path13) {
-  const pts = path13.points;
+function segmentsOf(path14) {
+  const pts = path14.points;
   const n = pts.length;
   if (n < 2) return [];
-  const closed = !!path13.closed && n > 2;
+  const closed = !!path14.closed && n > 2;
   const count = closed ? n : n - 1;
   const at = (i) => pts[(i % n + n) % n].position;
   const out = [];
@@ -809,12 +809,12 @@ function bezier(s, u) {
   const v2 = 1 - u;
   return add(add(mul(a, v2 * v2 * v2), mul(b, 3 * v2 * v2 * u)), add(mul(c, 3 * v2 * u * u), mul(d, u * u * u)));
 }
-function samplePath(path13, perSegment = 32) {
-  const segs = segmentsOf(path13);
-  if (!segs.length) return path13.points.length ? [{ at: path13.points[0].position, along: 0, segment: 0, u: 0 }] : [];
+function samplePath(path14, perSegment = 32) {
+  const segs = segmentsOf(path14);
+  if (!segs.length) return path14.points.length ? [{ at: path14.points[0].position, along: 0, segment: 0, u: 0 }] : [];
   const out = [{ at: segs[0].p[0], along: 0, segment: 0, u: 0 }];
   segs.forEach((s, k) => {
-    const straight = (path13.points[s.from].join ?? "smooth") === "corner" && (path13.points[s.to].join ?? "smooth") === "corner";
+    const straight = (path14.points[s.from].join ?? "smooth") === "corner" && (path14.points[s.to].join ?? "smooth") === "corner";
     const steps = straight ? 1 : perSegment;
     for (let i = 1; i <= steps; i++) {
       const u = i / steps;
@@ -825,8 +825,8 @@ function samplePath(path13, perSegment = 32) {
   });
   return out;
 }
-function pathLength(path13) {
-  const s = samplePath(path13);
+function pathLength(path14) {
+  const s = samplePath(path14);
   return s.length ? s[s.length - 1].along : 0;
 }
 function slerp(a, b, t) {
@@ -843,15 +843,15 @@ function slerp(a, b, t) {
   const wb = Math.sin(t * th) / s;
   return [a[0] * wa + bb[0] * wb, a[1] * wa + bb[1] * wb, a[2] * wa + bb[2] * wb, a[3] * wa + bb[3] * wb];
 }
-function facingOn(path13, s, u) {
-  const a = path13.points[s.from].facing;
-  const b = path13.points[s.to].facing;
+function facingOn(path14, s, u) {
+  const a = path14.points[s.from].facing;
+  const b = path14.points[s.to].facing;
   if (a && b) return slerp(a, b, u);
   return a ?? b;
 }
-function pointAt(path13, distance, samples = samplePath(path13)) {
+function pointAt(path14, distance, samples = samplePath(path14)) {
   if (!samples.length) return void 0;
-  const segs = segmentsOf(path13);
+  const segs = segmentsOf(path14);
   const d = Math.max(0, Math.min(distance, samples[samples.length - 1].along));
   let i = 1;
   while (i < samples.length - 1 && samples[i].along < d) i++;
@@ -861,30 +861,30 @@ function pointAt(path13, distance, samples = samplePath(path13)) {
   const f = span > Tiny ? (d - a.along) / span : 0;
   const at = add(a.at, mul(sub(b.at, a.at), f));
   const tangent = span > Tiny ? mul(sub(b.at, a.at), 1 / span) : [0, 1, 0];
-  if (!segs.length) return { at, facing: path13.points[0]?.facing, tangent };
+  if (!segs.length) return { at, facing: path14.points[0]?.facing, tangent };
   const seg = segs[b.segment];
   const u = b.segment === a.segment ? a.u + (b.u - a.u) * f : b.u * f;
-  return { at, facing: facingOn(path13, seg, u), tangent };
+  return { at, facing: facingOn(path14, seg, u), tangent };
 }
-function resample(path13, step2) {
-  const samples = samplePath(path13);
+function resample(path14, step2) {
+  const samples = samplePath(path14);
   const total = samples.length ? samples[samples.length - 1].along : 0;
   const out = [];
   const s = Math.max(0.05, step2);
   for (let d = 0; d < total; d += s) {
-    const p = pointAt(path13, d, samples);
+    const p = pointAt(path14, d, samples);
     out.push({ at: p.at, ...p.facing ? { facing: p.facing } : {}, along: d });
   }
-  const end = pointAt(path13, total, samples);
+  const end = pointAt(path14, total, samples);
   if (end) out.push({ at: end.at, ...end.facing ? { facing: end.facing } : {}, along: total });
   return out;
 }
-function pathInWorld(path13, t) {
+function pathInWorld(path14, t) {
   const rot = t.rotation;
   const s = t.scale;
   return {
-    closed: path13.closed,
-    points: path13.points.map((p) => ({
+    closed: path14.closed,
+    points: path14.points.map((p) => ({
       position: add(t.position, qRotate(rot, [p.position[0] * s[0], p.position[1] * s[1], p.position[2] * s[2]])),
       ...p.join ? { join: p.join } : {},
       ...p.facing ? { facing: qNorm(qMul(rot, p.facing)) } : {}
@@ -2107,22 +2107,63 @@ function sameTransform(a, b) {
   return near(a.position, b.position) && near(a.rotation, b.rotation) && near(a.scale, b.scale);
 }
 
-// src/models.ts
+// src/removals.ts
 import * as fs8 from "node:fs";
 import * as path9 from "node:path";
+function partsFor(item, items, sector, hash, copy2) {
+  const copies = item.instances && item.instances.length > 1 ? item.instances.map((c, i) => ({ position: c.position, box: item.instanceBounds?.[i] })) : [];
+  const around = copy2 !== void 0 ? [copies[copy2]].filter(Boolean) : copies.length ? copies : [{ position: item.transform?.position, box: item.bounds }];
+  const merged = /* @__PURE__ */ new Map();
+  for (const a of around) {
+    if (!a.box || !a.position) continue;
+    for (const g of gatherParts({ index: item.index, position: a.position, box: a.box }, items)) {
+      const had = merged.get(g.index);
+      if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
+      else if (!had) merged.set(g.index, g);
+    }
+  }
+  return [...merged.values()].map((g) => {
+    const of = items.find((i) => i.index === g.index);
+    const node = { sector, sectorHash: hash, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
+    if (g.kind === "actors") return { node, label: `collision, ${g.actors.length} piece${g.actors.length === 1 ? "" : "s"}`, fingerprint: { position: g.position }, actors: g.actors, why: "its collision", on: true };
+    return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path9.win32.basename(g.resource) : `#${g.index}`}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true };
+  });
+}
+var keptPart = ({ node, label, fingerprint, actors }) => ({ node, label, fingerprint, ...actors?.length ? { actors } : {} });
+function mergeParts(into, parts) {
+  const added = [];
+  const kept = into.parts ?? [];
+  for (const x of parts) {
+    const had = kept.find((y) => y.node.entry === x.node.entry && y.node.sector.toLowerCase() === x.node.sector.toLowerCase());
+    if (!had) {
+      kept.push(keptPart(x));
+      added.push(x);
+    } else if (had.actors && x.actors) had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...x.actors])].sort((a, b) => a - b);
+  }
+  into.parts = kept.length ? kept : void 0;
+  return added;
+}
+function replacedSectors(project2, edits) {
+  const sectors = [...new Set(edits.filter((e) => e.action === "remove" && e.node.sector).map((e) => e.node.sector))];
+  return sectors.filter((p) => fs8.existsSync(path9.join(project2.archive, ...p.split(/[\\/]/))));
+}
+
+// src/models.ts
+import * as fs9 from "node:fs";
+import * as path10 from "node:path";
 var MaxModels = 2e3;
 var MaxDepth2 = 8;
 var PropEnding = ".prop.asset";
 function deskDir(env = process.env) {
-  return path9.join(env.LOCALAPPDATA ?? path9.join(env.USERPROFILE ?? "", "AppData", "Local"), "EDGEfab", "desk");
+  return path10.join(env.LOCALAPPDATA ?? path10.join(env.USERPROFILE ?? "", "AppData", "Local"), "EDGEfab", "desk");
 }
 function propName(folder) {
   try {
-    const a = JSON.parse(fs8.readFileSync(path9.join(folder, "asset.json"), "utf8"));
+    const a = JSON.parse(fs9.readFileSync(path10.join(folder, "asset.json"), "utf8"));
     if (typeof a.name === "string" && a.name) return a.name;
   } catch {
   }
-  return path9.basename(folder).slice(0, -PropEnding.length);
+  return path10.basename(folder).slice(0, -PropEnding.length);
 }
 function scanModels(place2, root) {
   const out = [];
@@ -2130,14 +2171,14 @@ function scanModels(place2, root) {
   const walk = (dir, rel, depth) => {
     let names;
     try {
-      names = fs8.readdirSync(dir, { withFileTypes: true });
+      names = fs9.readdirSync(dir, { withFileTypes: true });
     } catch {
       return;
     }
     names.sort((a, b) => a.name.localeCompare(b.name, void 0, { sensitivity: "base" }));
     for (const d of names) {
       if (out.length >= MaxModels) return;
-      const full = path9.join(dir, d.name);
+      const full = path10.join(dir, d.name);
       const lower = d.name.toLowerCase();
       if (d.isDirectory()) {
         if (lower.endsWith(PropEnding)) {
@@ -2149,7 +2190,7 @@ function scanModels(place2, root) {
       } else if (d.isFile() && lower.endsWith(".glb")) {
         let st;
         try {
-          st = fs8.statSync(full);
+          st = fs9.statSync(full);
         } catch {
           continue;
         }
@@ -2162,7 +2203,7 @@ function scanModels(place2, root) {
 }
 function mtime(p) {
   try {
-    return fs8.statSync(p).mtimeMs;
+    return fs9.statSync(p).mtimeMs;
   } catch {
     return 0;
   }
@@ -2177,21 +2218,21 @@ function filePlaces(known, env = process.env) {
   };
   for (const k of known) add3(k.label, k.dir, "known");
   if (home) {
-    add3("Desktop", path9.join(home, "Desktop"), "user");
-    add3("Documents", path9.join(home, "Documents"), "user");
-    add3("Downloads", path9.join(home, "Downloads"), "user");
+    add3("Desktop", path10.join(home, "Desktop"), "user");
+    add3("Documents", path10.join(home, "Documents"), "user");
+    add3("Downloads", path10.join(home, "Downloads"), "user");
   }
   if (process.platform === "win32") for (const c of "CDEFGHIJKLMNOPQRSTUVWXYZ") add3(`${c}:`, `${c}:\\`, "drive");
   else add3("/", "/", "drive");
   return out;
 }
 function listFolder(dir) {
-  const at = path9.resolve(dir);
-  const parent = path9.dirname(at);
+  const at = path10.resolve(dir);
+  const parent = path10.dirname(at);
   const listing = { dir: at, parent: parent !== at ? parent : void 0, folders: [], files: [] };
   let names;
   try {
-    names = fs8.readdirSync(at, { withFileTypes: true });
+    names = fs9.readdirSync(at, { withFileTypes: true });
   } catch (err) {
     listing.why = err.code === "ENOENT" ? `There is no folder at ${at}.` : `This folder cannot be read (${err.code ?? "an error"}).`;
     return listing;
@@ -2202,7 +2243,7 @@ function listFolder(dir) {
       listing.more = true;
       break;
     }
-    const full = path9.join(at, d.name);
+    const full = path10.join(at, d.name);
     const lower = d.name.toLowerCase();
     const folder = d.isDirectory() || d.isSymbolicLink() && isDir(full);
     if (folder) {
@@ -2212,7 +2253,7 @@ function listFolder(dir) {
     } else if (d.isFile() && lower.endsWith(".glb")) {
       let st;
       try {
-        st = fs8.statSync(full);
+        st = fs9.statSync(full);
       } catch {
         continue;
       }
@@ -2223,7 +2264,7 @@ function listFolder(dir) {
 }
 function isDir(p) {
   try {
-    return fs8.statSync(p).isDirectory();
+    return fs9.statSync(p).isDirectory();
   } catch {
     return false;
   }
@@ -2232,15 +2273,15 @@ function checkModelPath(p) {
   const file = p.trim().replace(/^"(.*)"$/, "$1");
   if (!file) return { ok: false, why: "Type the full path of a .glb file." };
   const lower = file.toLowerCase();
-  if (lower.endsWith(PropEnding.toLowerCase()) && fs8.existsSync(path9.join(file, "asset.json"))) return { ok: true, kind: "prop", file };
+  if (lower.endsWith(PropEnding.toLowerCase()) && fs9.existsSync(path10.join(file, "asset.json"))) return { ok: true, kind: "prop", file };
   if (!lower.endsWith(".glb")) return { ok: false, why: "Import takes a .glb file (a textured glTF in one file), or a prop from EDGEfab's Desk." };
-  if (!fs8.existsSync(file)) return { ok: false, why: `There is no file at ${file}.` };
+  if (!fs9.existsSync(file)) return { ok: false, why: `There is no file at ${file}.` };
   return { ok: true, kind: "glb", file };
 }
 
 // src/tools.ts
-import * as fs9 from "node:fs";
-import * as path10 from "node:path";
+import * as fs10 from "node:fs";
+import * as path11 from "node:path";
 import { pathToFileURL } from "node:url";
 var ToolRole = "edgebuilder-tool";
 var ToolWidths = { min: 320, max: 840, fallback: 420 };
@@ -2248,13 +2289,13 @@ var text = (v2, fallback = "") => typeof v2 === "string" ? v2 : fallback;
 function readTool(dir) {
   let m;
   try {
-    m = JSON.parse(fs9.readFileSync(path10.join(dir, "rednode-app.json"), "utf8"));
+    m = JSON.parse(fs10.readFileSync(path11.join(dir, "rednode-app.json"), "utf8"));
   } catch {
     return null;
   }
   if (!Array.isArray(m.provides) || !m.provides.includes(ToolRole)) return null;
   const t = m.edgebuilderTool ?? {};
-  const id = text(m.id, path10.basename(dir));
+  const id = text(m.id, path11.basename(dir));
   const name = text(m.name, id);
   const width = typeof t.width === "number" && Number.isFinite(t.width) ? Math.round(t.width) : ToolWidths.fallback;
   const info = {
@@ -2274,11 +2315,11 @@ function readTool(dir) {
   else if (!ui2) info.problem = `its "edgebuilderTool" names no "ui" module`;
   else if (!/\.(m?js)$/i.test(ui2)) info.problem = `its "ui" (${ui2}) is not a .js or .mjs module`;
   else {
-    const file = path10.resolve(dir, ui2);
-    if (!file.startsWith(path10.resolve(dir) + path10.sep)) info.problem = `its "ui" (${ui2}) is outside its own folder`;
+    const file = path11.resolve(dir, ui2);
+    if (!file.startsWith(path11.resolve(dir) + path11.sep)) info.problem = `its "ui" (${ui2}) is outside its own folder`;
     else {
       try {
-        const st = fs9.statSync(file);
+        const st = fs10.statSync(file);
         info.ui = file;
         info.url = `${pathToFileURL(file).href}?v=${Math.round(st.mtimeMs)}`;
       } catch {
@@ -2293,13 +2334,13 @@ function findTools(dirs, skip) {
   for (const root of dirs) {
     let names;
     try {
-      names = fs9.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+      names = fs10.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     } catch {
       continue;
     }
     for (const n of names) {
-      const dir = path10.join(root, n);
-      if (skip && path10.resolve(dir) === path10.resolve(skip)) continue;
+      const dir = path11.join(root, n);
+      if (skip && path11.resolve(dir) === path11.resolve(skip)) continue;
       const t = readTool(dir);
       if (t && !found.has(t.id)) found.set(t.id, t);
     }
@@ -2314,11 +2355,11 @@ function isWikiUrl(url) {
 
 // src/fab.ts
 import { createRequire } from "node:module";
-import * as path11 from "node:path";
+import * as path12 from "node:path";
 var loaded;
 function loadFab(packageDir) {
   if (loaded) return loaded;
-  const require2 = createRequire(path11.join(packageDir, "mod.mjs"));
+  const require2 = createRequire(path12.join(packageDir, "mod.mjs"));
   const core = require2("./fab.cjs");
   if (typeof core.makeModel !== "function" || typeof core.addToProject !== "function") throw new Error("fab.cjs is not EDGEfab's core.");
   loaded = core;
@@ -2341,34 +2382,34 @@ var AnyLook = "Any: the game picks";
 var EmptyEntity = "base\\gameplay\\loot\\containers\\common_suitcases\\appearances\\suitcase_small_placeholder.ent";
 var SpawnDistance = 3;
 var ResultLimit = 120;
-var settingsFile = path12.join(pkg.dataDir, "settings.json");
+var settingsFile = path13.join(pkg.dataDir, "settings.json");
 var settings = {};
 try {
-  settings = JSON.parse(fs10.readFileSync(settingsFile, "utf8"));
+  settings = JSON.parse(fs11.readFileSync(settingsFile, "utf8"));
 } catch {
 }
-var dataScenes = path12.join(pkg.dataDir, "scenes");
-var WorkingScene = path12.join(dataScenes, "working.scene.json");
-var sessionFile = path12.join(pkg.dataDir, "session.json");
+var dataScenes = path13.join(pkg.dataDir, "scenes");
+var WorkingScene = path13.join(dataScenes, "working.scene.json");
+var sessionFile = path13.join(pkg.dataDir, "session.json");
 var session = {};
 try {
-  session = JSON.parse(fs10.readFileSync(sessionFile, "utf8"));
+  session = JSON.parse(fs11.readFileSync(sessionFile, "utf8"));
 } catch {
 }
-var lastGone = session.open && !fs10.existsSync(session.open) && path12.resolve(session.open).toLowerCase() !== WorkingScene.toLowerCase() ? session.open : void 0;
+var lastGone = session.open && !fs11.existsSync(session.open) && path13.resolve(session.open).toLowerCase() !== WorkingScene.toLowerCase() ? session.open : void 0;
 var scene = new Scene(session.open === "" ? "" : session.open && !lastGone ? session.open : WorkingScene);
 if (scene.file) scene.load();
 else scene.name = "";
-var onScenes = new Map((session.on ?? []).filter((f) => fs10.existsSync(f) && f !== scene.file).map((f) => [f, 0]));
+var onScenes = new Map((session.on ?? []).filter((f) => fs11.existsSync(f) && f !== scene.file).map((f) => [f, 0]));
 var libraryRoot = readLibraryRoot();
 var suggestedRoot = suggestedLibraryRoot();
 var past = [];
 var future = [];
 var HistoryLength = 100;
 var duplicates = 0;
-var index = new AssetIndex(path12.join(pkg.dataDir, "index"));
-var npcs = new NpcList(path12.join(pkg.dataDir, "index"));
-var sources = new ModSources(path12.join(pkg.dataDir, "sources", "mods.json"));
+var index = new AssetIndex(path13.join(pkg.dataDir, "index"));
+var npcs = new NpcList(path13.join(pkg.dataDir, "index"));
+var sources = new ModSources(path13.join(pkg.dataDir, "sources", "mods.json"));
 index.extra = sources.entries();
 var bridge;
 var blockedRetry;
@@ -2415,7 +2456,7 @@ function gameDir() {
   if (isGameFolder(settings.gameDir)) return settings.gameDir;
   let dir = pkg.dir;
   for (let i = 0; i < 6; i++) {
-    dir = path12.dirname(dir);
+    dir = path13.dirname(dir);
     if (isGameFolder(dir)) return dir;
   }
   return void 0;
@@ -2583,7 +2624,7 @@ function scanTools() {
     dirs = pkg.appsDirs ?? [];
   } catch {
   }
-  if (!dirs.length) dirs = [path12.dirname(pkg.dir)];
+  if (!dirs.length) dirs = [path13.dirname(pkg.dir)];
   state.tools = findTools(dirs, pkg.dir);
   const want = new Set(state.tools.map((t) => t.dir));
   for (const [dir, w] of toolWatchers) {
@@ -2594,7 +2635,7 @@ function scanTools() {
   for (const dir of want) {
     if (toolWatchers.has(dir)) continue;
     try {
-      toolWatchers.set(dir, fs10.watch(dir, { recursive: true }, toolsChanged));
+      toolWatchers.set(dir, fs11.watch(dir, { recursive: true }, toolsChanged));
     } catch {
     }
   }
@@ -2621,7 +2662,7 @@ function watchMods() {
   const changed = debounced(() => void refreshMods());
   for (const folder of modFolders(dir)) {
     try {
-      modWatchers.push(fs10.watch(folder, { recursive: true }, changed));
+      modWatchers.push(fs11.watch(folder, { recursive: true }, changed));
     } catch {
     }
   }
@@ -2640,7 +2681,7 @@ function setProject(next) {
     projectWatch = void 0;
     if (next) {
       try {
-        projectWatch = fs10.watch(next.archive, { recursive: true }, projectChanged);
+        projectWatch = fs11.watch(next.archive, { recursive: true }, projectChanged);
       } catch {
       }
       console.log(`REDcode project: ${next.name} (${next.archive})`);
@@ -2876,7 +2917,7 @@ async function runProbes() {
     probing = false;
   }
 }
-var previewDir = path12.join(pkg.dataDir, "previews");
+var previewDir = path13.join(pkg.dataDir, "previews");
 var previewQueue = [];
 var previewing = false;
 function previewKey(assetPath) {
@@ -2884,7 +2925,7 @@ function previewKey(assetPath) {
   let stamp = "game";
   if (from) {
     try {
-      const st = fs10.statSync(from.file);
+      const st = fs11.statSync(from.file);
       stamp = `${from.file}|${st.size}|${Math.round(st.mtimeMs)}`;
     } catch {
       stamp = from.file;
@@ -2893,29 +2934,29 @@ function previewKey(assetPath) {
   return { key: createHash2("sha1").update(`${stamp}|${assetPath.toLowerCase()}`).digest("hex").slice(0, 24), from };
 }
 async function previewModel(assetPath, key, from) {
-  const glb = path12.join(previewDir, "glb", `${key}.glb`);
-  if (fs10.existsSync(glb)) return fs10.readFileSync(glb);
+  const glb = path13.join(previewDir, "glb", `${key}.glb`);
+  if (fs11.existsSync(glb)) return fs11.readFileSync(glb);
   if (!bridge?.running) throw new Error("Previews need REDbridge");
-  const work = path12.join(previewDir, "work", key);
-  const archiveDir = path12.join(work, "archive");
-  const rawDir = path12.join(work, "raw");
-  const file = path12.join(archiveDir, ...assetPath.split("\\"));
+  const work = path13.join(previewDir, "work", key);
+  const archiveDir = path13.join(work, "archive");
+  const rawDir = path13.join(work, "raw");
+  const file = path13.join(archiveDir, ...assetPath.split("\\"));
   try {
-    fs10.mkdirSync(path12.dirname(file), { recursive: true });
-    if (from?.kind === "project") fs10.copyFileSync(from.file, file);
+    fs11.mkdirSync(path13.dirname(file), { recursive: true });
+    if (from?.kind === "project") fs11.copyFileSync(from.file, file);
     else if (from?.kind === "mod") {
       const r2 = await bridge.call("archive.extractFromMod", { archivePath: from.file, items: [{ path: assetPath, outFile: file }] });
-      if (r2.failed?.length || !fs10.existsSync(file)) throw new Error(`not found in ${path12.basename(from.file)}`);
+      if (r2.failed?.length || !fs11.existsSync(file)) throw new Error(`not found in ${path13.basename(from.file)}`);
     } else await bridge.call("archive.extract", { path: assetPath, outFile: file });
     const r = await bridge.call("project.export", { file, archiveDir, rawDir, options: { meshBinary: true, meshMaterials: false, meshLodFilter: true } });
-    const out = path12.join(rawDir, ...assetPath.replace(/\.mesh$/i, ".glb").split("\\"));
-    const made = fs10.existsSync(out) ? out : r.written?.find((w) => /\.glb$/i.test(w) && fs10.existsSync(w));
+    const out = path13.join(rawDir, ...assetPath.replace(/\.mesh$/i, ".glb").split("\\"));
+    const made = fs11.existsSync(out) ? out : r.written?.find((w) => /\.glb$/i.test(w) && fs11.existsSync(w));
     if (!made) throw new Error("REDbridge made no model from it");
-    fs10.mkdirSync(path12.dirname(glb), { recursive: true });
-    fs10.copyFileSync(made, glb);
-    return fs10.readFileSync(glb);
+    fs11.mkdirSync(path13.dirname(glb), { recursive: true });
+    fs11.copyFileSync(made, glb);
+    return fs11.readFileSync(glb);
   } finally {
-    fs10.rmSync(work, { recursive: true, force: true });
+    fs11.rmSync(work, { recursive: true, force: true });
   }
 }
 var PreviewPartsMax = 16;
@@ -2934,7 +2975,7 @@ async function previewParts(assetPath, key, from) {
       const k = previewKey(p.mesh);
       parts.push({ glb: (await previewModel(p.mesh, k.key, k.from)).toString("base64"), offset: p.offset, scale: p.scale });
     } catch (err) {
-      why ||= `${path12.basename(p.mesh)}: ${err.message}`;
+      why ||= `${path13.basename(p.mesh)}: ${err.message}`;
     }
   }
   if (!parts.length) throw new Error(why || "none of its meshes could be read");
@@ -2946,9 +2987,9 @@ async function runPreviews() {
   try {
     for (let next = previewQueue.shift(); next; next = previewQueue.shift()) {
       const { key, from } = previewKey(next.path);
-      const png = path12.join(previewDir, "png", `${key}.png`);
+      const png = path13.join(previewDir, "png", `${key}.png`);
       try {
-        if (!next.glb && fs10.existsSync(png)) channel.post({ type: "preview", path: next.path, key, png: fs10.readFileSync(png).toString("base64") });
+        if (!next.glb && fs11.existsSync(png)) channel.post({ type: "preview", path: next.path, key, png: fs11.readFileSync(png).toString("base64") });
         else channel.post({ type: "preview", path: next.path, key, parts: await previewParts(next.path, key, from) });
       } catch (err) {
         channel.post({ type: "preview", path: next.path, key, error: err.message });
@@ -2961,8 +3002,8 @@ async function runPreviews() {
 function savePreview(key, png) {
   if (!/^[0-9a-f]{24}$/.test(key)) return;
   try {
-    fs10.mkdirSync(path12.join(previewDir, "png"), { recursive: true });
-    fs10.writeFileSync(path12.join(previewDir, "png", `${key}.png`), Buffer.from(png, "base64"));
+    fs11.mkdirSync(path13.join(previewDir, "png"), { recursive: true });
+    fs11.writeFileSync(path13.join(previewDir, "png", `${key}.png`), Buffer.from(png, "base64"));
   } catch (err) {
     console.log(`A preview picture could not be kept: ${err.message}`);
   }
@@ -3194,21 +3235,21 @@ async function floorUnder(o) {
   console.log(`Drop to floor ${o.id} from z ${startZ.toFixed(2)}: ${tried.join("; ")}`);
   return floor === void 0 ? void 0 : { ...o.transform, position: [x, y, floor - lowest] };
 }
-var builderFile = path12.join(pkg.dataDir, "builder-mode.json");
+var builderFile = path13.join(pkg.dataDir, "builder-mode.json");
 var CameraName = "edgebuilder_camera";
 var HudHiddenTier = 4;
 var editorCam;
 var tierWatch;
 function readBuilderRecord() {
   try {
-    return JSON.parse(fs10.readFileSync(builderFile, "utf8"));
+    return JSON.parse(fs11.readFileSync(builderFile, "utf8"));
   } catch {
     return void 0;
   }
 }
 function writeBuilderRecord(r) {
-  fs10.mkdirSync(pkg.dataDir, { recursive: true });
-  fs10.writeFileSync(builderFile, JSON.stringify(r));
+  fs11.mkdirSync(pkg.dataDir, { recursive: true });
+  fs11.writeFileSync(builderFile, JSON.stringify(r));
 }
 async function sceneTierBoard() {
   const player = await api.GetPlayer(game.instance);
@@ -3481,7 +3522,7 @@ async function builderStop() {
   await setSolo(false);
   state.camera = void 0;
   try {
-    fs10.rmSync(builderFile, { force: true });
+    fs11.rmSync(builderFile, { force: true });
   } catch {
   }
   if (wasOn) console.log("Builder mode off");
@@ -3574,7 +3615,7 @@ async function lookNear() {
       }
       const p = await e.entity.GetWorldPosition();
       const word = what === "fakeDoor" ? "Painted-on door" : e.type;
-      const label = [word, template ? path12.basename(template) : "", e.appearance ? `(${e.appearance})` : ""].filter(Boolean).join(" ");
+      const label = [word, template ? path13.basename(template) : "", e.appearance ? `(${e.appearance})` : ""].filter(Boolean).join(" ");
       things.push({
         key: e.id.hash,
         what,
@@ -3699,12 +3740,12 @@ async function findNode(p, seq) {
         if (item?.instances && item.instances.length > 1) p.copyPlaces = item.instances.map((c) => c.position);
         if (item && isNodeKind(p.what)) {
           pickRecord = { key: p.key, sector, sectorHash: found.sector, items, position: p.position };
-          p.parts = offerParts(item, items, sector, found.sector);
+          p.parts = partsFor(item, items, sector, found.sector);
         }
         if (!p.resource && item?.resource) {
           p.resource = item.resource;
           if (!p.appearance && item.appearance) p.appearance = item.appearance;
-          if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path12.basename(item.resource)}`;
+          if (isNodeKind(p.what)) p.label = `${found.kind.replace(/^world|Node$/g, "")} ${path13.basename(item.resource)}`;
         }
       } catch (err) {
         console.log(`${p.label}: its sector record was not read (${err.message})`);
@@ -3731,25 +3772,6 @@ async function sectorRecord(sector) {
   recordCache.set(key, items);
   return items;
 }
-function offerParts(item, items, sector, sectorHash2, copy2) {
-  const copies = item.instances && item.instances.length > 1 ? item.instances.map((c, i) => ({ position: c.position, box: item.instanceBounds?.[i] })) : [];
-  const around = copy2 !== void 0 ? [copies[copy2]].filter(Boolean) : copies.length ? copies : [{ position: item.transform?.position, box: item.bounds }];
-  const merged = /* @__PURE__ */ new Map();
-  for (const a of around) {
-    if (!a.box || !a.position) continue;
-    for (const g of gatherParts({ index: item.index, position: a.position, box: a.box }, items)) {
-      const had = merged.get(g.index);
-      if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
-      else if (!had) merged.set(g.index, g);
-    }
-  }
-  return [...merged.values()].map((g) => {
-    const of = items.find((i) => i.index === g.index);
-    const node = { sector, sectorHash: sectorHash2, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
-    if (g.kind === "actors") return { node, label: `collision, ${g.actors.length} piece${g.actors.length === 1 ? "" : "s"}`, fingerprint: { position: g.position }, actors: g.actors, why: "its collision", on: true };
-    return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path12.basename(g.resource) : `#${g.index}`}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true };
-  });
-}
 function chooseCopy(copy2) {
   const p = state.worldObjects.picked;
   if (!p || !p.node || !pickRecord || pickRecord.key !== p.key) return;
@@ -3759,7 +3781,7 @@ function chooseCopy(copy2) {
   p.copy = copy2 !== null && copy2 >= 0 && copy2 < n ? copy2 : void 0;
   if (p.copy !== void 0 && item.instances?.[p.copy]) p.position = item.instances[p.copy].position;
   else if (pickRecord.position) p.position = pickRecord.position;
-  p.parts = offerParts(item, pickRecord.items, pickRecord.sector, pickRecord.sectorHash, p.copy);
+  p.parts = partsFor(item, pickRecord.items, pickRecord.sector, pickRecord.sectorHash, p.copy);
 }
 function tickPart(index2, on) {
   const part = state.worldObjects.picked?.parts?.[index2];
@@ -3804,7 +3826,7 @@ async function pickMesh(n, physicsHit) {
     key: n.id,
     what: nodeWhat(n.kind),
     className: n.kind,
-    label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path12.basename(resource) : n.id}`,
+    label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path13.basename(resource) : n.id}`,
     resource: resource || void 0,
     appearance: n.appearance ?? void 0,
     position: n.position,
@@ -3890,7 +3912,7 @@ async function tellHover(t) {
       key: n.id,
       what: nodeWhat(n.kind),
       className: n.kind,
-      label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path12.basename(resource) : n.id}`,
+      label: `${n.kind.replace(/^world|Node$/g, "")} ${resource ? path13.basename(resource) : n.id}`,
       resource: resource || void 0,
       appearance: n.appearance ?? void 0,
       position: n.position,
@@ -4028,7 +4050,7 @@ async function placeEditsForBake(edits) {
           continue;
         }
         const where = placePart(part, items);
-        if (where.at === "lost") console.log(`${e.id}: ${part.label} (entry ${part.node.entry}) was not found in ${path12.basename(part.node.sector)}; left out of the bake`);
+        if (where.at === "lost") console.log(`${e.id}: ${part.label} (entry ${part.node.entry}) was not found in ${path13.basename(part.node.sector)}; left out of the bake`);
         else {
           if (where.at === "moved") {
             console.log(`${e.id}: ${part.label} found again at entry ${where.entry} (was ${part.node.entry})`);
@@ -4157,8 +4179,8 @@ async function togglePin(at) {
     }
   } else {
     const [x, y, z] = at ?? p.position;
-    const title = (p.resource ? path12.basename(p.resource) : p.label).slice(0, 80);
-    const text2 = (p.node ? `entry ${p.node.entry} in ${path12.basename(p.node.sector || p.node.sectorHash)}` : p.className).slice(0, 160);
+    const title = (p.resource ? path13.basename(p.resource) : p.label).slice(0, 80);
+    const text2 = (p.node ? `entry ${p.node.entry} in ${path13.basename(p.node.sector || p.node.sectorHash)}` : p.className).slice(0, 160);
     try {
       pinIds.set(p.key, await world2.pin({ at: { x, y, z }, title, text: text2 }));
     } catch (err) {
@@ -4190,20 +4212,14 @@ async function removePicked() {
   if (already && already.instances?.length && p.copy !== void 0 && !already.instances.includes(p.copy)) {
     step();
     already.instances = [...already.instances, p.copy].sort((a, b) => a - b);
-    for (const x of (p.parts ?? []).filter((x2) => x2.on)) {
-      const had = (already.parts ??= []).find((y) => y.node.entry === x.node.entry && y.node.sector.toLowerCase() === x.node.sector.toLowerCase());
-      if (!had) {
-        already.parts.push({ node: x.node, label: x.label, fingerprint: x.fingerprint, ...x.actors?.length ? { actors: x.actors } : {} });
-        if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
-      } else if (had.actors && x.actors) had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...x.actors])].sort((a, b) => a - b);
-    }
+    for (const x of mergeParts(already, (p.parts ?? []).filter((x2) => x2.on))) if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
     scene.save();
     p.removedBy = already.id;
     return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
   }
   if (already) return say(`${p.label} is removed already (${already.id}). Restore on the Scene tab brings it back.`, "info");
   step();
-  const parts = (p.parts ?? []).filter((x) => x.on).map(({ node, label, fingerprint, actors: actors2 }) => ({ node, label, fingerprint, ...actors2?.length ? { actors: actors2 } : {} }));
+  const parts = (p.parts ?? []).filter((x) => x.on).map(keptPart);
   const edit = {
     id: editId(p.label, scene.worldEdits),
     action: "remove",
@@ -4623,7 +4639,7 @@ async function sectorThing(view, item) {
         what,
         fromSector: view.path,
         className: cls,
-        label: [what === "fakeDoor" ? "Painted-on door" : cls, resource ? path12.basename(resource) : "", item.appearance ? `(${item.appearance})` : ""].filter(Boolean).join(" "),
+        label: [what === "fakeDoor" ? "Painted-on door" : cls, resource ? path13.basename(resource) : "", item.appearance ? `(${item.appearance})` : ""].filter(Boolean).join(" "),
         resource,
         appearance: item.appearance ?? void 0,
         position,
@@ -4638,7 +4654,7 @@ async function sectorThing(view, item) {
     what: nodeWhat(item.kind),
     fromSector: view.path,
     className: item.kind,
-    label: `${shortKind(item.kind)} ${resource ? path12.basename(resource) : `#${item.index}`}`,
+    label: `${shortKind(item.kind)} ${resource ? path13.basename(resource) : `#${item.index}`}`,
     resource,
     appearance: item.appearance ?? void 0,
     position,
@@ -4700,17 +4716,13 @@ async function serviceFocus(where) {
   }
   return { focused: true, streamed: r.streamed };
 }
-function replacedSectors(project2, edits) {
-  const sectors = [...new Set(edits.filter((e) => e.action === "remove" && e.node.sector).map((e) => e.node.sector))];
-  return sectors.filter((p) => fs10.existsSync(path12.join(project2.archive, ...p.split(/[\/]/))));
-}
 function serviceScenesEditing(sector) {
   if (!sector) throw new Error("scenesEditing takes a sector's depot path");
   const out = [];
   for (const sc of listScenes()) {
     let removals = 0;
     try {
-      removals = sc.open ? editsInSector(scene.worldEdits, sector) : editsInSector(JSON.parse(fs10.readFileSync(sc.file, "utf8")).worldEdits, sector);
+      removals = sc.open ? editsInSector(scene.worldEdits, sector) : editsInSector(JSON.parse(fs11.readFileSync(sc.file, "utf8")).worldEdits, sector);
     } catch {
       continue;
     }
@@ -4735,9 +4747,9 @@ async function drop(assetPath, appearance, at, like) {
   const waiting2 = unswapped.get(assetKey(assetPath));
   if (waiting2) {
     const why = await swapIn(waiting2);
-    if (why) return say(`${path12.basename(assetPath, ".ent")} was imported, but it is not in the game yet: ${why}. Then press Drop again.`, "warn");
+    if (why) return say(`${path13.basename(assetPath, ".ent")} was imported, but it is not in the game yet: ${why}. Then press Drop again.`, "warn");
     unswapped.delete(assetKey(assetPath));
-    console.log(`Swapped ${path12.basename(waiting2)} in for ${assetPath}`);
+    console.log(`Swapped ${path13.basename(waiting2)} in for ${assetPath}`);
   }
   let added;
   const before = scene.state();
@@ -4774,7 +4786,7 @@ async function drop(assetPath, appearance, at, like) {
     await select([o.id]);
     const from = sourceOf(assetPath)?.source;
     const note = from?.kind === "project" && from.inGame ? ` From the REDcode project ${from.name}, packed and in the game.` : from?.kind === "project" ? await inGameArchives(assetPath) ? ` From the REDcode project ${from.name}, at a game file's path: the game shows its own version until the project is packed and loaded (REDcode's Pack and Play).` : ` From the REDcode project ${from.name}: the game shows it once the project is packed and loaded (REDcode's Pack and Play).` : from?.kind === "mod" ? ` From ${from.name}.${sized ? "" : " Its size is not known, so the gizmo uses a 1 m box."}` : "";
-    const what = person ? `${person.name ?? person.path}${o.appearance ? ` (${o.appearance})` : ""}` : path12.basename(assetPath);
+    const what = person ? `${person.name ?? person.path}${o.appearance ? ` (${o.appearance})` : ""}` : path13.basename(assetPath);
     say(`Dropped ${what} in ${Date.now() - started} ms.${note}`, "ok");
   } catch (err) {
     if (added) {
@@ -5004,7 +5016,7 @@ function peek(file) {
     state.library.peek = { file, name: d.name, objects: d.objects, groups: d.groups ?? [] };
   } catch (err) {
     delete state.library.peek;
-    say(`${path12.basename(file)} cannot be read: ${err.message}.`, "error");
+    say(`${path13.basename(file)} cannot be read: ${err.message}.`, "error");
   }
   publish();
 }
@@ -5015,10 +5027,10 @@ async function removeFromScene(file, id) {
     other.load();
     if (!other.remove(id)) return peek(file);
   } catch (err) {
-    return say(`${path12.basename(file)}: ${err.message}.`, "error");
+    return say(`${path13.basename(file)}: ${err.message}.`, "error");
   }
   const shown = [...onScenes.keys()].find((f) => sameFile(f, file));
-  if (shown && state.world === "ready") await loadOn(shown).catch((err) => console.log(`${path12.basename(shown)} not shown: ${err.message}`));
+  if (shown && state.world === "ready") await loadOn(shown).catch((err) => console.log(`${path13.basename(shown)} not shown: ${err.message}`));
   scanLibrary();
   peek(file);
   say(`Removed ${id} from ${other.name}. That scene is not open, so Undo cannot bring it back.`, "ok");
@@ -5034,7 +5046,7 @@ async function clear() {
 function placeRoots() {
   const out = [];
   if (libraryRoot) out.push({ place: "library", dir: libraryRoot, label: "Library" });
-  if (project) out.push({ place: "project", dir: path12.join(path12.dirname(project.archive), "scenes"), label: `Project: ${project.name}` });
+  if (project) out.push({ place: "project", dir: path13.join(path13.dirname(project.archive), "scenes"), label: `Project: ${project.name}` });
   out.push({ place: "data", dir: dataScenes, label: "This PC" });
   return out;
 }
@@ -5058,13 +5070,13 @@ function whereText(file) {
 }
 function writeSession() {
   try {
-    fs10.mkdirSync(pkg.dataDir, { recursive: true });
-    fs10.writeFileSync(sessionFile, JSON.stringify({ open: scene.file, on: [...onScenes.keys()] }, null, 2));
+    fs11.mkdirSync(pkg.dataDir, { recursive: true });
+    fs11.writeFileSync(sessionFile, JSON.stringify({ open: scene.file, on: [...onScenes.keys()] }, null, 2));
   } catch (err) {
     console.log(`session.json not written: ${err.message}`);
   }
 }
-var sameFile = (a, b) => path12.resolve(a).toLowerCase() === path12.resolve(b).toLowerCase();
+var sameFile = (a, b) => path13.resolve(a).toLowerCase() === path13.resolve(b).toLowerCase();
 var switchStandIns = 0;
 async function switchTo(data, file) {
   for (const o of scene.objects) await removePreview(o);
@@ -5098,7 +5110,7 @@ async function openScene(file) {
   try {
     data = readSceneFile(file);
   } catch (err) {
-    return say(`${path12.basename(file)} cannot be opened: ${err.message}.`, "error");
+    return say(`${path13.basename(file)} cannot be opened: ${err.message}.`, "error");
   }
   const wasOn = [...onScenes.keys()].find((f) => sameFile(f, file));
   if (wasOn) await sceneOff(wasOn);
@@ -5117,8 +5129,8 @@ function newFile(name, place2, folder) {
   name = name.trim();
   if (!name) throw new Error("Give the scene a name.");
   const dir = folderIn(rootOf(place2).dir, folder);
-  const file = path12.join(dir, fileNameOf(name));
-  if (fs10.existsSync(file)) throw new Error(`${whereText(file)} already has a scene called ${path12.basename(file)}: open it, or pick another name.`);
+  const file = path13.join(dir, fileNameOf(name));
+  if (fs11.existsSync(file)) throw new Error(`${whereText(file)} already has a scene called ${path13.basename(file)}: open it, or pick another name.`);
   return { name, file };
 }
 function attempt(make) {
@@ -5156,22 +5168,22 @@ function renameScene(name) {
   name = name.trim();
   if (!name || name === scene.name) return publish();
   const was = scene.file;
-  const file = path12.join(path12.dirname(was), fileNameOf(name));
+  const file = path13.join(path13.dirname(was), fileNameOf(name));
   const sameName = sameFile(file, was);
-  if (!sameName && fs10.existsSync(file)) return say(`${whereText(file)} already has a scene called ${path12.basename(file)}. Pick another name.`, "warn");
+  if (!sameName && fs11.existsSync(file)) return say(`${whereText(file)} already has a scene called ${path13.basename(file)}. Pick another name.`, "warn");
   scene.name = name;
   scene.file = file;
   scene.save();
   if (!sameName) {
     try {
-      fs10.rmSync(was, { force: true });
+      fs11.rmSync(was, { force: true });
     } catch (err) {
       console.log(`The old file ${was} was not removed: ${err.message}`);
     }
   }
   writeSession();
   scanLibrary();
-  say(`Renamed the scene ${name}${sameName ? "" : ` (${path12.basename(file)})`}.`, "ok");
+  say(`Renamed the scene ${name}${sameName ? "" : ` (${path13.basename(file)})`}.`, "ok");
 }
 async function deleteScene(file) {
   const known = state.library.shelves.flatMap((sh) => sh.scenes).find((sc) => sameFile(sc.file, file));
@@ -5203,7 +5215,7 @@ async function loadOn(file) {
   if (typeof world2.load !== "function") throw new Error("Showing other scenes needs REDnode 0.40.1 or later");
   const data = readSceneFile(file);
   const r = await world2.load(forReader(data), { name: file, wait: false, alwaysSpawned: true });
-  for (const s of r.skipped) console.log(`${path12.basename(file)}: ${s.object} not shown: ${s.why}`);
+  for (const s of r.skipped) console.log(`${path13.basename(file)}: ${s.object} not shown: ${s.why}`);
   onScenes.set(file, r.spawned.length);
   const edits = readableEdits(data.worldEdits);
   if (edits.length) {
@@ -5217,19 +5229,19 @@ async function sceneOn(file) {
   try {
     readSceneFile(file);
   } catch (err) {
-    return say(`${path12.basename(file)} cannot be shown: ${err.message}.`, "error");
+    return say(`${path13.basename(file)} cannot be shown: ${err.message}.`, "error");
   }
   onScenes.set(file, 0);
   writeSession();
-  if (state.world !== "ready") return say(`${path12.basename(file)} is on; it shows once a save is loaded.`, "info");
+  if (state.world !== "ready") return say(`${path13.basename(file)} is on; it shows once a save is loaded.`, "info");
   const n = await loadOn(file);
-  say(`Showing ${path12.basename(file)}: ${n} object${n === 1 ? "" : "s"}. They cannot be selected: open the scene to change it.`, "ok");
+  say(`Showing ${path13.basename(file)}: ${n} object${n === 1 ? "" : "s"}. They cannot be selected: open the scene to change it.`, "ok");
 }
 async function sceneOff(file) {
   const known = [...onScenes.keys()].find((f) => sameFile(f, file)) ?? file;
   onScenes.delete(known);
   writeSession();
-  console.log(`No longer showing ${path12.basename(known)}`);
+  console.log(`No longer showing ${path13.basename(known)}`);
   const edits = onEdits.get(known) ?? [];
   onEdits.delete(known);
   for (const e of edits) await unapplyEdit(e);
@@ -5240,7 +5252,7 @@ async function reloadOn() {
   if (!onScenes.size || state.world !== "ready") return;
   let n = 0;
   for (const file of [...onScenes.keys()]) {
-    if (!fs10.existsSync(file)) {
+    if (!fs11.existsSync(file)) {
       onScenes.delete(file);
       continue;
     }
@@ -5248,7 +5260,7 @@ async function reloadOn() {
       if (inGameNow.has(slugOf(readSceneFile(file).name))) continue;
       n += await loadOn(file);
     } catch (err) {
-      console.log(`${path12.basename(file)} not shown: ${err.message}`);
+      console.log(`${path13.basename(file)} not shown: ${err.message}`);
     }
   }
   writeSession();
@@ -5257,11 +5269,11 @@ async function reloadOn() {
 }
 function setLibraryRoot(root) {
   root = root.trim().replace(/^"(.*)"$/, "$1");
-  if (!root || !path12.isAbsolute(root)) return say(`Give the Library a full folder path, such as ${suggestedRoot}.`, "warn");
+  if (!root || !path13.isAbsolute(root)) return say(`Give the Library a full folder path, such as ${suggestedRoot}.`, "warn");
   const inside = (dir) => {
     if (!dir) return false;
-    const rel = path12.relative(path12.resolve(dir), path12.resolve(root));
-    return !rel.startsWith("..") && !path12.isAbsolute(rel);
+    const rel = path13.relative(path13.resolve(dir), path13.resolve(root));
+    return !rel.startsWith("..") && !path13.isAbsolute(rel);
   };
   if (inside(gameDir()) || inside(pkg.dir) || inside(pkg.dataDir)) return say("The Library cannot be inside the game's folder or EDGEbuilder's own folders: deploys and reloads would touch it. Pick another folder.", "warn");
   try {
@@ -5269,18 +5281,18 @@ function setLibraryRoot(root) {
   } catch (err) {
     return say(`The Library folder could not be made: ${err.message}`, "error");
   }
-  libraryRoot = path12.resolve(root);
+  libraryRoot = path13.resolve(root);
   scanLibrary();
   say(`The Library is ${libraryRoot}. Every EDGE tool uses this folder.`, "ok");
 }
 function newFolder(folder, name) {
   if (!libraryRoot) return say("Set the Library folder in Settings first.", "warn");
   const root = libraryRoot;
-  const dir = attempt(() => path12.join(folderIn(root, folder), cleanFolderName(name)));
+  const dir = attempt(() => path13.join(folderIn(root, folder), cleanFolderName(name)));
   if (!dir) return;
-  fs10.mkdirSync(dir, { recursive: true });
+  fs11.mkdirSync(dir, { recursive: true });
   scanLibrary();
-  say(`Made the folder ${whereText(path12.join(dir, "x"))}.`, "ok");
+  say(`Made the folder ${whereText(path13.join(dir, "x"))}.`, "ok");
 }
 function listScenes() {
   scanLibrary();
@@ -5303,7 +5315,7 @@ function serviceScene(which) {
   if (!which && !scene.file) throw new Error("No scene is open: name one, as scenes() gives them");
   if (!which || sameFile(which, scene.file) || which.toLowerCase() === scene.name.toLowerCase() || which === scene.id) return { data: scene.data(), file: scene.file };
   const all = listScenes();
-  const found = all.find((s) => path12.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
+  const found = all.find((s) => path13.isAbsolute(which) && sameFile(s.file, which)) ?? all.find((s) => s.id === which) ?? all.find((s) => s.name.toLowerCase() === which.toLowerCase());
   if (!found) throw new Error(`No scene "${which}": scenes() lists them`);
   return { data: readSceneFile(found.file), file: found.file };
 }
@@ -5361,8 +5373,8 @@ scene.onSave = () => {
 function saveSettings(next) {
   settings = { ...settings, ...next };
   for (const k of Object.keys(settings)) if (settings[k] === void 0 || settings[k] === "") delete settings[k];
-  fs10.mkdirSync(pkg.dataDir, { recursive: true });
-  fs10.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+  fs11.mkdirSync(pkg.dataDir, { recursive: true });
+  fs11.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
 }
 channel.on((m) => {
   void (async () => {
@@ -5808,9 +5820,9 @@ function sceneToBake(file) {
 }
 function bakeSceneFile(root, s) {
   const at = fromLibraryPath(root, s.path);
-  if (fs10.existsSync(at)) return at;
+  if (fs11.existsSync(at)) return at;
   if (!s.id) return void 0;
-  return state.library.shelves.filter((sh) => sh.place === "library").flatMap((sh) => sh.scenes).find((x) => x.id === s.id && fs10.existsSync(x.file))?.file;
+  return state.library.shelves.filter((sh) => sh.place === "library").flatMap((sh) => sh.scenes).find((x) => x.id === s.id && fs11.existsSync(x.file))?.file;
 }
 async function bakeSceneInto(target, file, root) {
   const src = sceneToBake(file);
@@ -5879,10 +5891,10 @@ async function bakeOpenScene() {
   const refused = done.built.refused ?? [];
   state.bake.last = {
     slug: done.built.name,
-    files: [done.built.sector, done.built.block, done.xl].filter((f) => !!f).map((f) => path12.relative(target.dir, f)),
+    files: [done.built.sector, done.built.block, done.xl].filter((f) => !!f).map((f) => path13.relative(target.dir, f)),
     warnings: [
       ...done.built.warnings,
-      ...refused.map((r) => `A removal was not written (${path12.win32.basename(r.sector)} entry ${r.index}): ${r.why}`),
+      ...refused.map((r) => `A removal was not written (${path13.win32.basename(r.sector)} entry ${r.index}): ${r.why}`),
       ...done.lost.map((e) => `${e.label} was left out: ${LostText}`)
     ]
   };
@@ -5914,7 +5926,7 @@ function sceneNow(file) {
   if (scene.file && sameFile(file, scene.file)) return { name: scene.name, hash: bakeHash(scene.objects, scene.worldEdits) };
   let st;
   try {
-    st = fs10.statSync(file);
+    st = fs11.statSync(file);
   } catch {
     return void 0;
   }
@@ -5939,7 +5951,7 @@ function lookAtLibraryBakes() {
     try {
       meta = readBakeMeta(dir);
     } catch (err) {
-      out.push({ dir, folder, name: path12.basename(dir), id: "", version: 0, scenes: [], inGame: false, collides: [], error: err.message });
+      out.push({ dir, folder, name: path13.basename(dir), id: "", version: 0, scenes: [], inGame: false, collides: [], error: err.message });
       continue;
     }
     const scenes = meta.scenes.map((s) => {
@@ -5966,9 +5978,9 @@ function lookAtLibraryBakes() {
 }
 function libraryBakeDir(dir) {
   if (!libraryRoot) throw new Error("Set the Library folder first (Library tab or Settings).");
-  const rel = path12.relative(path12.resolve(libraryRoot), path12.resolve(dir));
-  if (rel.startsWith("..") || path12.isAbsolute(rel) || !dir.toLowerCase().endsWith(BakeFolderEnding)) throw new Error("That is not a bake in the Library.");
-  return path12.resolve(dir);
+  const rel = path13.relative(path13.resolve(libraryRoot), path13.resolve(dir));
+  if (rel.startsWith("..") || path13.isAbsolute(rel) || !dir.toLowerCase().endsWith(BakeFolderEnding)) throw new Error("That is not a bake in the Library.");
+  return path13.resolve(dir);
 }
 async function changeLibraryBake(dir, meta, files, drop2 = []) {
   const root = libraryRoot;
@@ -5983,14 +5995,14 @@ async function changeLibraryBake(dir, meta, files, drop2 = []) {
     if (stop) throw new Error(`${src.name}: ${stop.text}`);
   }
   const warnings = [];
-  const isNew = !fs10.existsSync(dir);
-  fs10.mkdirSync(dir, { recursive: true });
+  const isNew = !fs11.existsSync(dir);
+  fs11.mkdirSync(dir, { recursive: true });
   for (const { file, src } of plan) {
     let done;
     try {
       done = await bakeSceneInto(target, file, project?.archive);
     } catch (err) {
-      if (isNew) fs10.rmSync(dir, { recursive: true, force: true });
+      if (isNew) fs11.rmSync(dir, { recursive: true, force: true });
       throw err;
     }
     const { record, built } = done;
@@ -6080,10 +6092,10 @@ function deleteLibraryBake(dir) {
       try {
         return readBakeMeta(dir).name;
       } catch {
-        return path12.basename(dir);
+        return path13.basename(dir);
       }
     })();
-    fs10.rmSync(dir, { recursive: true, force: true });
+    fs11.rmSync(dir, { recursive: true, force: true });
     scanLibrary();
     lookAtBakes();
     say(`Deleted the bake ${name} from the Library. Its scenes stay, and projects that included it keep their copies.`, "ok");
@@ -6092,7 +6104,7 @@ function deleteLibraryBake(dir) {
   }
 }
 function scanModelPlaces() {
-  const raw = project?.raw && fs10.existsSync(project.raw) ? project.raw : void 0;
+  const raw = project?.raw && fs11.existsSync(project.raw) ? project.raw : void 0;
   const desk = deskDir();
   state.library.models = [...scanModels("library", libraryRoot), ...scanModels("raw", raw), ...scanModels("desk", desk)];
   state.library.modelPlaces = [
@@ -6130,7 +6142,7 @@ async function importModel(m) {
     let item = checked.file;
     let prepared;
     if (checked.kind === "glb") {
-      step2(`preparing ${path12.basename(checked.file)} (size, facing, levels of detail, textures)`);
+      step2(`preparing ${path13.basename(checked.file)} (size, facing, levels of detail, textures)`);
       const made = await fab.makeModel({ from: "file", file: checked.file, ...m.name ? { name: m.name } : {} }, { version });
       item = made.folder;
       prepared = made.prepared;
@@ -6157,7 +6169,7 @@ async function importModel(m) {
     });
     if (stopAsked) return stopped("adding it to the project: pack and swap it from REDcode, or Import again");
     step2("packing the project");
-    const packed = await b.call("project.pack", { dir: folders.archive, outDir: path12.join(target.dir, "packed", "archive", "pc", "mod"), modName: target.modName || target.name });
+    const packed = await b.call("project.pack", { dir: folders.archive, outDir: path13.join(target.dir, "packed", "archive", "pc", "mod"), modName: target.modName || target.name });
     scanProject();
     step2("swapping it into the game");
     const why = await swapIn(packed.archive);
@@ -6170,7 +6182,7 @@ async function importModel(m) {
     scanModelPlaces();
     const guess = prepared.sizeUnknown && !m.height ? ` Its file has no real size, so its height of ${prepared.size.height.toFixed(2)} m is a guess: type Height and Import again.` : "";
     const secs = Math.round((Date.now() - began) / 1e3);
-    say(`Imported ${path12.basename(added.entity, ".ent")} into ${target.name} in ${secs} s${added.replaced ? ", replacing the earlier one" : ""}${textures ? ` (${textures} textures)` : ""}.${swap}${guess} It is picked on the Assets tab.`, guess ? "warn" : tone);
+    say(`Imported ${path13.basename(added.entity, ".ent")} into ${target.name} in ${secs} s${added.replaced ? ", replacing the earlier one" : ""}${textures ? ` (${textures} textures)` : ""}.${swap}${guess} It is picked on the Assets tab.`, guess ? "warn" : tone);
   } catch (err) {
     if (stopAsked) {
       return say("Import stopped while it added the model to the project, so the project holds part of it. Import it again to finish it, or delete its folder under the project's source\\archive.", "info");
@@ -6219,7 +6231,7 @@ game.on("PlayerPuppet.OnGameAttached", () => {
     editorCam = void 0;
     state.camera = void 0;
     try {
-      fs10.rmSync(builderFile, { force: true });
+      fs11.rmSync(builderFile, { force: true });
     } catch {
     }
   }
@@ -6279,7 +6291,7 @@ if (typeof ui?.onSolo === "function") {
   });
 }
 console.log(`EDGEbuilder ${"0.14.2"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
-if (!fs10.existsSync(scene.file) && !scene.loadError) scene.save();
+if (!fs11.existsSync(scene.file) && !scene.loadError) scene.save();
 scanLibrary();
 if (lastGone) {
   state.message = { text: `The scene open last time (${lastGone}) is no longer there; opened ${scene.name} instead.`, tone: "warn" };
@@ -6287,7 +6299,7 @@ if (lastGone) {
 }
 writeSession();
 if (scene.loadError) {
-  state.message = { text: `The scene file could not be read (${scene.loadError}). ${scene.setAside ? `It was kept as ${path12.basename(scene.setAside)}; ` : ""}starting with an empty scene.`, tone: "warn" };
+  state.message = { text: `The scene file could not be read (${scene.loadError}). ${scene.setAside ? `It was kept as ${path13.basename(scene.setAside)}; ` : ""}starting with an empty scene.`, tone: "warn" };
   console.log(state.message.text);
 }
 if (index.loadNewest()) {

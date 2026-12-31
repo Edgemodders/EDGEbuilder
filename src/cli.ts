@@ -6,11 +6,13 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { bakeFilesOf, bakeHash, bakeInput, bakeRemovals, forgetInNote, settleXl, solidForBake, writeRecord, type BakeProject } from "./bake";
+import { bakeFilesOf, bakeHash, bakeInput, bakeRemovals, forgetInNote, needsPartRemovals, settleXl, solidForBake, writeRecord, type BakeProject } from "./bake";
+import { addRemoval, dropRemoval, listRemovals, removeRules, replacedSectors, type RemovalDone, type RemovalRefused, type SectorRecordItem } from "./removals";
+import { formatOf, newSceneId } from "./scene";
 import { BridgeClient, findBridge, isGameFolder, type InfoFrom, type MeshInfoResult, type SectorBuilt } from "./bridge";
 import { checkFiles, checkSceneData, editsOf, findOverlaps, groupBridgeWarnings, overlapFindings, type Dropped, type Finding } from "./check";
 import { collisionKey } from "./arrange";
-import type { BakeRecord, SceneObject } from "./protocol";
+import type { BakeRecord, SceneObject, WorldEdit } from "./protocol";
 import type { SceneFile } from "./scene";
 import { slugOf } from "./scenes";
 
@@ -21,6 +23,15 @@ const Usage = `EDGEbuilder ${__VERSION__}: check and bake a scene file with the 
   check <scene>                    Checks the file and says what a bake would leave out. Writes nothing.
   bake <scene> --out <folder>      Bakes into a plain folder laid out like a project (source/archive/...).
   bake <scene> --project <path>    Bakes into a REDcode or WolvenKit project (its folder or .cpmodproj).
+  removals list --scene <file> [--sector <path>]
+                                   The scene's removals of the game's own objects (all, or in one sector),
+                                   and what Remove takes, kind by kind. Needs no REDbridge.
+  removals add --scene <file> --sector <path> --entry <n> [--copy <n>] [--alone]
+                                   Removes a sector's entry (one copy of an instanced entry with --copy) in
+                                   the scene, with what lies at its place (a lid, its collision pieces)
+                                   unless --alone. Makes the scene (format 3) when it is not there.
+  removals drop --scene <file> --sector <path> --entry <n> [--copy <n>]
+                                   Takes the removal (or one copy of it) out of the scene.
 
 Options:
   --pack             With --out: also packs the folder's bakes into packed/archive/pc/mod/, with the .xl.
@@ -34,8 +45,12 @@ Options:
   --offline          check: only the file itself, without REDbridge and the game's files.
   --bridge <exe>     REDbridge.exe. Else EDGEBUILDER_BRIDGE, else the one EDGEdeck fetched.
   --game <folder>    The game's folder. Else EDGEBUILDER_GAME, else Steam's default folder.
+  --sector <path>    removals: the .streamingsector's game path (base\\worlds\\...).
+  --entry <n>        removals: the sector's node data entry, as REDbridge's sector.nodes numbers it.
+  --copy <n>         removals: one copy of an instanced entry, from 0. Baked only, with REDbridge 0.25.0 or later.
+  --alone            removals add: the entry alone, without what lies at its place.
 
-Exit code: 0 when nothing stops a bake, 1 for errors in the scene or the bake, 2 for a command that cannot be read.`;
+Exit code: 0 when nothing stops a bake or the removals were done, 1 for errors or refusals, 2 for a command that cannot be read.`;
 
 class UsageError extends Error {}
 
@@ -58,7 +73,7 @@ interface Options {
 
 function readArgs(argv: string[]): Options {
   const [command, ...rest] = argv;
-  if (command !== "check" && command !== "bake") throw new UsageError(command ? `${command} is not a command: check or bake.` : "Name a command: check or bake.");
+  if (command !== "check" && command !== "bake") throw new UsageError(command ? `${command} is not a command: check, bake or removals.` : "Name a command: check, bake or removals.");
   const o: Options = { command, scene: "", pack: false, dryRun: false, json: false, overlap: 0.98, offline: false };
   const flags: Record<string, keyof Options> = { "--pack": "pack", "--dry-run": "dryRun", "--json": "json", "--offline": "offline" };
   const values: Record<string, keyof Options> = { "--out": "out", "--project": "project", "--name": "name", "--archive": "archive", "--root": "root", "--bridge": "bridge", "--game": "game" };
@@ -202,6 +217,10 @@ async function run(o: Options): Promise<Report> {
       report.warnings.push(...overlapFindings(pairs, objects, o.overlap));
     }
     if (removals.length && !atLeast(info.version, [0, 16, 0])) report.errors.push({ code: "redbridge-old", text: `REDbridge ${info.version} cannot bake removals: it needs 0.16.0 or later.` });
+    // R1: an older REDbridge drops single copies and collision pieces without a word and removes whole entries.
+    else if (needsPartRemovals(removals) && !atLeast(info.version, [0, 25, 0])) report.errors.push({ code: "redbridge-old", text: `REDbridge ${info.version} would remove whole entries where one copy or one collision piece is asked: it needs 0.25.0 or later.` });
+    // As the Bake tab says: a sector the project replaces changes its entries, so ArchiveXL refuses removals in it.
+    if (o.project) for (const p of replacedSectors(target!, edits)) report.warnings.push({ code: "sector-replaced", text: `The project has its own ${path.win32.basename(p)}, which replaces the game's: ArchiveXL refuses the removals in it and removes nothing there.` });
     if (report.errors.length) return report;
     if (o.command === "check") {
       report.ok = true;
@@ -287,6 +306,196 @@ async function run(o: Options): Promise<Report> {
   }
 }
 
+// ---- removals (#15): the scene's removals of the game's own objects, for REDcode's sector view ---------------------
+
+interface RemovalOptions {
+  sub: "list" | "add" | "drop";
+  scene: string;
+  sector?: string;
+  entry?: number;
+  copy?: number;
+  alone: boolean;
+  json: boolean;
+  archive?: string;
+  root?: string;
+  bridge?: string;
+  game?: string;
+}
+
+function readRemovalArgs(rest: string[]): RemovalOptions {
+  const [sub, ...args] = rest;
+  if (sub !== "list" && sub !== "add" && sub !== "drop") throw new UsageError(sub ? `removals ${sub} is not a command: list, add or drop.` : "removals needs list, add or drop.");
+  const o: RemovalOptions = { sub, scene: "", alone: false, json: false };
+  const seen = new Set<string>();
+  const whole = (a: string, v: string) => {
+    if (!/^\d+$/.test(v)) throw new UsageError(`${a} takes a whole number from 0.`);
+    return Number(v);
+  };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--json") o.json = true;
+    else if (a === "--alone") o.alone = true;
+    else if (["--scene", "--sector", "--entry", "--copy", "--archive", "--root", "--bridge", "--game"].includes(a)) {
+      const v = args[++i];
+      if (v === undefined || v.startsWith("--")) throw new UsageError(`${a} needs a value.`);
+      if (seen.has(a)) throw new UsageError(`${a} was given twice.`);
+      seen.add(a);
+      if (a === "--entry") o.entry = whole(a, v);
+      else if (a === "--copy") o.copy = whole(a, v);
+      else (o as unknown as Record<string, unknown>)[a.slice(2)] = v;
+    } else throw new UsageError(a.startsWith("--") ? `${a} is not an option of removals.` : `${a}: removals takes its scene as --scene <file>.`);
+  }
+  if (!o.scene) throw new UsageError("removals needs --scene <file>.");
+  if (sub !== "list" && (!o.sector || o.entry === undefined)) throw new UsageError(`removals ${sub} needs --sector <path> and --entry <n>.`);
+  if (sub === "list" && (o.entry !== undefined || o.copy !== undefined)) throw new UsageError("removals list takes --sector alone, not --entry or --copy.");
+  if (o.alone && sub !== "add") throw new UsageError("--alone goes with removals add.");
+  if ((o.archive || o.root || o.bridge || o.game) && sub !== "add") throw new UsageError("--archive, --root, --bridge and --game go with removals add: list and drop need no REDbridge.");
+  if (o.sector) o.sector = o.sector.replace(/\//g, "\\");
+  return o;
+}
+
+interface RemovalReport {
+  edgebuilder: string;
+  command: string;
+  ok: boolean;
+  scene: { file: string; name?: string; id?: string; created?: boolean };
+  done: RemovalDone[];
+  refused: RemovalRefused[];
+  errors: Finding[];
+  warnings: Finding[];
+  removals?: ReturnType<typeof listRemovals>;
+  kinds?: ReturnType<typeof removeRules>;
+  /** Whether a removal can take one copy of an instanced entry (in a bake). */
+  perCopy?: boolean;
+  redbridge?: { version: string; exe: string; game: string | null };
+}
+
+/** The scene's name from its file name when the command makes it: removals.scene.json is "Removals". */
+function nameFromFile(file: string): string {
+  const base = path.basename(file).replace(/\.scene\.json$/i, "").replace(/\.json$/i, "").replace(/[_-]+/g, " ").trim() || "Removals";
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+/** The edits after a change, with any this version does not read (a newer EDGEbuilder's) kept where they were. */
+function keepUnread(data: SceneFile, edits: WorldEdit[]): WorldEdit[] {
+  const read = new Set(editsOf(data));
+  const unread = (Array.isArray(data.worldEdits) ? data.worldEdits : []).filter((e) => !read.has(e));
+  return [...edits, ...unread];
+}
+
+/** Writes the scene whole, through a temporary file and a rename, so a reader never sees half of it. */
+function writeScene(file: string, data: SceneFile): void {
+  data.format = formatOf(data.objects ?? [], data.worldEdits);
+  if (!data.worldEdits?.length) delete data.worldEdits;
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  fs.renameSync(temp, file);
+}
+
+async function runRemovals(o: RemovalOptions): Promise<RemovalReport> {
+  const file = path.resolve(o.scene);
+  const report: RemovalReport = { edgebuilder: __VERSION__, command: `removals ${o.sub}`, ok: false, scene: { file }, done: [], refused: [], errors: [], warnings: [] };
+  const stop = (code: string, text: string): RemovalReport => {
+    report.errors.push({ code, text });
+    return report;
+  };
+  let data: SceneFile;
+  if (fs.existsSync(file)) {
+    try {
+      data = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    } catch (err) {
+      return stop("unreadable", `The scene file could not be read: ${(err as Error).message}`);
+    }
+    const first = checkSceneData(data);
+    if (first.errors.length) {
+      report.errors.push(...first.errors);
+      return report;
+    }
+  } else if (o.sub === "add") {
+    if (!fs.existsSync(path.dirname(file))) return stop("usage", `--scene: its folder ${path.dirname(file)} is not there.`);
+    data = { format: 3, name: nameFromFile(file), id: newSceneId(), groups: [], objects: [], worldEdits: [] };
+    report.scene.created = true;
+  } else return stop("no-scene", `${file} is not there.`);
+  report.scene.name = data.name;
+  if (data.id) report.scene.id = data.id;
+  const edits = editsOf(data);
+
+  if (o.sub === "list") {
+    report.removals = listRemovals(edits, o.sector);
+    report.kinds = removeRules();
+    report.perCopy = true;
+    report.ok = true;
+    return report;
+  }
+  if (o.sub === "drop") {
+    const r = dropRemoval(edits, o.sector!, o.entry!, o.copy);
+    report.done = r.done;
+    report.refused = r.refused;
+    if (r.done.length) {
+      data.worldEdits = keepUnread(data, edits);
+      writeScene(file, data);
+    }
+    report.ok = !r.refused.length;
+    return report;
+  }
+
+  // add: the entry from the game's files (or a mod's, or a folder's) through REDbridge.
+  const exe = findBridge(o.bridge ?? process.env.EDGEBUILDER_BRIDGE);
+  if (o.bridge && exe !== o.bridge) return stop("no-redbridge", `${o.bridge} is not there.`);
+  if (!exe) return stop("no-redbridge", "REDbridge was not found: name it with --bridge or EDGEBUILDER_BRIDGE, or fetch it with EDGEdeck (Get REDbridge).");
+  const named = o.game ?? (process.env.EDGEBUILDER_GAME || undefined);
+  const game = named ?? findGame();
+  if (!isGameFolder(game)) return stop("no-game", `The game was not found${named ? ` in ${named}` : " in Steam's libraries or GOG's folders"}: name its folder with --game or EDGEBUILDER_GAME.`);
+  const from: InfoFrom = { ...(o.archive ? { archive: path.resolve(o.archive) } : {}), ...(o.root ? { root: path.resolve(o.root) } : {}) };
+  for (const [what, p] of Object.entries(from)) if (!fs.existsSync(p)) return stop("usage", `--${what}: ${p} is not there.`);
+  const bridge = new BridgeClient(exe, game);
+  bridge.start();
+  try {
+    const info = await bridge.info();
+    report.redbridge = { version: info.version, exe, game: info.gameDir };
+    if (!info.gameLoaded) return stop("no-game", `REDbridge did not load the game from ${game}.`);
+    let items: SectorRecordItem[];
+    try {
+      items = (await bridge.call<{ items?: SectorRecordItem[] }>("sector.nodes", { path: o.sector, bounds: true, ...from })).items ?? [];
+    } catch (err) {
+      return stop("no-sector", `REDbridge could not read ${o.sector}: ${(err as Error).message}`);
+    }
+    const item = items.find((i) => i.index === o.entry);
+    if (!item) return stop("no-entry", `${path.win32.basename(o.sector!)} has no entry ${o.entry} (it has ${items.length}, from 0).`);
+    const r = addRemoval(edits, item, items, o.sector!, { copy: o.copy, alone: o.alone });
+    report.done = r.done;
+    report.refused = r.refused;
+    if (r.done.length) {
+      data.worldEdits = keepUnread(data, edits);
+      writeScene(file, data);
+      const touched = edits.find((e) => e.id === r.done[0].id);
+      if (touched && needsPartRemovals(bakeRemovals([touched]).removals) && !atLeast(info.version, [0, 25, 0]))
+        report.warnings.push({ code: "redbridge-old", text: `A bake of this removal needs REDbridge 0.25.0 or later (one copy or collision pieces); this one is ${info.version}.` });
+    }
+    report.ok = !r.refused.length;
+    return report;
+  } catch (err) {
+    return stop("redbridge", `REDbridge failed: ${(err as Error).message}`);
+  } finally {
+    bridge.stop();
+  }
+}
+
+function removalText(r: RemovalReport): string {
+  const lines: string[] = [`${r.scene.name ?? path.basename(r.scene.file)}${r.scene.created ? " (made now)" : ""}`];
+  if (r.redbridge) lines.push(`REDbridge ${r.redbridge.version}, game in ${r.redbridge.game}`);
+  for (const e of r.errors) lines.push(`  [${e.code}] ${e.text}`);
+  for (const d of r.done) lines.push(`  ${d.did}: ${d.id} (${path.win32.basename(d.sector)} entry ${d.entry}${d.copy !== undefined ? `, copy ${d.copy}` : ""}${d.parts ? `, with ${d.parts} part${d.parts === 1 ? "" : "s"}` : ""})`);
+  for (const x of r.refused) lines.push(`  refused [${x.code}]: ${path.win32.basename(x.sector)} entry ${x.entry}${x.copy !== undefined ? `, copy ${x.copy}` : ""}: ${x.why}`);
+  for (const w of r.warnings) lines.push(`  [${w.code}] ${w.text}`);
+  if (r.removals) {
+    lines.push(`${r.removals.length} removal${r.removals.length === 1 ? "" : "s"}:`);
+    for (const x of r.removals) lines.push(`  ${x.id}: ${x.label}, ${path.win32.basename(x.sector) || x.sectorHash} entry ${x.entry}${x.instances ? `, copies ${x.instances.join(", ")} of ${x.copies ?? "?"}` : x.copies ? `, all ${x.copies} copies` : ""}${x.parts.length ? `, ${x.parts.length} part${x.parts.length === 1 ? "" : "s"}` : ""}`);
+  }
+  if (r.ok && !r.done.length && !r.removals) lines.push("  Nothing to do.");
+  return lines.join("\n");
+}
+
 /** The game's folder when nobody names it: every Steam library, then GOG's usual folders. */
 function findGame(): string | undefined {
   const dirs: string[] = [];
@@ -359,6 +568,20 @@ async function main(): Promise<number> {
   if (argv.includes("--version")) {
     console.log(__VERSION__);
     return 0;
+  }
+  if (argv[0] === "removals") {
+    let ro: RemovalOptions;
+    try {
+      ro = readRemovalArgs(argv.slice(1));
+    } catch (err) {
+      if (!(err instanceof UsageError)) throw err;
+      if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: __VERSION__, ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
+      else console.error(`${err.message}\n\n${Usage}`);
+      return 2;
+    }
+    const r = await runRemovals(ro);
+    console.log(ro.json ? JSON.stringify(r, null, 2) : removalText(r));
+    return r.ok ? 0 : r.errors.some((e) => e.code === "usage") ? 2 : 1;
   }
   let options: Options;
   try {

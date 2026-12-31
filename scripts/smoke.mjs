@@ -646,6 +646,43 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
       const joined = { ...cans, instances: [0, 1], parts: [{ node: ref(1909, "worldInstancedDestructibleMeshNode"), label: "bag", fingerprint: { position: [0, 0, 0] } }] };
       const undo = m.editsDiff([joined], [cans]);
       assert.deepEqual([undo.show.map((e) => e.instances.join()), undo.hide.map((e) => e.instances.join())], [["0,1"], ["1"]]);
+      // #15's removals command: the rules as data, and add, join, drop and list on a scene's edits.
+      const rule = (k) => m.ruleFor(k);
+      assert.ok(rule("worldInstancedMeshNode").remove && rule("worldInstancedMeshNode").far === "stays", "an instanced mesh is taken; far views still draw it");
+      assert.ok(rule("worldCookedStaticDecalNode").remove && rule("worldCookedStaticDecalNode").far === "gone");
+      assert.ok(!rule("worldEntityProxyMeshNode").remove && !rule("worldCookedCollisionNode").remove && !rule("worldAreaShapeNode").remove, "stand-ins, collision and unknown kinds are refused");
+      assert.ok(m.removeRules().some((r) => r.kind === "worldPhysicalDestructionNode" && r.remove));
+      const SR = "base\\worlds\\03_night_city\\_compiled\\default\\exterior_-23_18_0_0.streamingsector";
+      const can = { index: 3229, node: 903, kind: "worldInstancedMeshNode", resource: "x\\industrial_trash_can_a.mesh", transform: { position: [0, 0, 0] }, bounds: bin.bounds,
+        instances: [{ position: [-1440.227, 1207.728, 19.03] }, { position: [-1439.92, 1207.292, 19.03] }],
+        instanceBounds: [{ min: [-1440.577, 1207.369, 19.03], max: [-1439.877, 1208.086, 19.963] }, { min: [-1440.263, 1206.943, 19.03], max: [-1439.576, 1207.641, 19.963] }] };
+      const rec = [can, sand, crate, lid, coll];
+      const sceneEdits = [];
+      let r = m.addRemoval(sceneEdits, can, rec, SR, { copy: 1 });
+      assert.deepEqual(r.done.map((d) => [d.did, d.copy, d.parts]), [["added", 1, 1]], "copy 1 (the second) is removed with the sand in it");
+      assert.deepEqual([sceneEdits[0].instances, sceneEdits[0].copies, sceneEdits[0].node.sectorHash], [[1], 2, "0x237bce04e5a838f"]);
+      assert.deepEqual(m.addRemoval(sceneEdits, can, rec, SR, { copy: 1 }).done, [], "the same copy again does nothing");
+      r = m.addRemoval(sceneEdits, can, rec, SR, { copy: 0 });
+      assert.deepEqual([r.done[0].did, sceneEdits.length, sceneEdits[0].instances], ["joined", 1, [0, 1]]);
+      assert.equal(m.addRemoval(sceneEdits, can, rec, SR, { copy: 2 }).refused[0].code, "no-such-copy");
+      assert.equal(m.addRemoval(sceneEdits, crate, rec, SR, { copy: 0 }).refused[0].code, "not-instanced");
+      assert.equal(m.addRemoval(sceneEdits, coll, rec, SR).refused[0].code, "kind-refused");
+      r = m.addRemoval(sceneEdits, crate, rec, SR);
+      assert.deepEqual([r.done[0].did, sceneEdits[1].parts.map((p) => p.node.entry)], ["added", [2580, 3581]], "the crate takes its lid and its collision piece");
+      assert.deepEqual(m.addRemoval(sceneEdits, crate, rec, SR, { alone: true }).done, [], "removed whole already");
+      const listed = m.listRemovals(sceneEdits, SR);
+      assert.deepEqual(listed.map((x) => [x.id, x.entry, x.instances ?? null, x.parts.length, x.far]), [["remove_industrial_trash_can_a", 3229, [0, 1], 1, "stays"], ["remove_cargo_crate_b", 2614, null, 2, "stays"]]);
+      assert.equal(m.listRemovals(sceneEdits, "base\\worlds\\other.streamingsector").length, 0);
+      r = m.dropRemoval(sceneEdits, SR, 3229, 0);
+      assert.deepEqual([r.done[0].did, sceneEdits[0].instances], ["copy dropped", [1]]);
+      r = m.dropRemoval(sceneEdits, SR, 2614, 0);
+      assert.equal(r.refused[0].code, "whole-entry", "one copy of a removal of one object cannot be dropped");
+      assert.deepEqual(m.dropRemoval(sceneEdits, SR, 3229, 1).done.map((d) => d.did), ["dropped"], "its last copy dropped drops the removal");
+      assert.deepEqual(m.dropRemoval(sceneEdits, SR, 3229).done, [], "nothing to drop");
+      assert.equal(sceneEdits.length, 1);
+      // A whole removal of a two-copy entry, one copy dropped: the other stays removed.
+      const whole = [m.removalOf(can, rec, SR, [], { alone: true })];
+      assert.deepEqual([m.dropRemoval(whole, SR, 3229, 0).done[0].did, whole[0].instances], ["copy dropped", [1]]);
       // A bake's hash changes with the copies and parts, and not for a removal without them.
       assert.notEqual(m.bakeHash([], [cans]), m.bakeHash([], [{ ...cans, instances: undefined }]));
     }

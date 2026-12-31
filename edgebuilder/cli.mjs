@@ -1,8 +1,8 @@
 // Built from src/ by build.mjs; edit the TypeScript, not this file.
 
 // src/cli.ts
-import * as fs3 from "node:fs";
-import * as path3 from "node:path";
+import * as fs4 from "node:fs";
+import * as path4 from "node:path";
 
 // src/bake.ts
 import { createHash } from "node:crypto";
@@ -29,12 +29,12 @@ function qRotate(q, v) {
 }
 
 // src/paths.ts
-function pathInWorld(path4, t) {
+function pathInWorld(path5, t) {
   const rot = t.rotation;
   const s = t.scale;
   return {
-    closed: path4.closed,
-    points: path4.points.map((p) => ({
+    closed: path5.closed,
+    points: path5.points.map((p) => ({
       position: add(t.position, qRotate(rot, [p.position[0] * s[0], p.position[1] * s[1], p.position[2] * s[2]])),
       ...p.join ? { join: p.join } : {},
       ...p.facing ? { facing: qNorm(qMul(rot, p.facing)) } : {}
@@ -79,11 +79,68 @@ function refOf(sceneName, o) {
 }
 
 // src/worldedits.ts
+var MeshNodeKinds = [
+  "worldMeshNode",
+  "worldInstancedMeshNode",
+  "worldInstancedDestructibleMeshNode",
+  "worldCookedStaticMeshNode",
+  "worldStaticMeshNode",
+  "worldBendedMeshNode",
+  // 2.51 cooks bent meshes too (walls by R0's bench; 1,422 in the registry, none of worldBendedMeshNode): 2026-12-28.
+  "worldCookedBendedMeshNode",
+  "worldFoliageNode",
+  // R1 point 4 (agreed 2026-12-22): destruction nodes, baked and physical. R0 found the trash cans' concrete
+  // frame (baked) hides live but could not be picked, and the ad stand's physical one (PlayerBlocker) blocks V.
+  "worldBakedDestructionNode",
+  "worldPhysicalDestructionNode"
+];
+var CollisionNodeKinds = ["worldCookedCollisionNode", "worldCollisionNode"];
+var PartReach = 0.05;
+function gatherParts(picked, items) {
+  const out = [];
+  const b = picked.box;
+  const touches = (o) => [0, 1, 2].every((i) => o.min[i] <= b.max[i] + PartReach && o.max[i] >= b.min[i] - PartReach);
+  for (const it of items) {
+    if (it.index === picked.index) continue;
+    if (MeshNodeKinds.includes(it.kind) && it.transform && it.bounds) {
+      const p = it.transform.position;
+      if (Math.abs(p[0] - picked.position[0]) > PartReach || Math.abs(p[1] - picked.position[1]) > PartReach) continue;
+      if (!touches(it.bounds)) continue;
+      const inside = [0, 1, 2].every((i) => it.bounds.min[i] >= b.min[i] - PartReach && it.bounds.max[i] <= b.max[i] + PartReach);
+      out.push({ kind: "entry", index: it.index, nodeKind: it.kind, resource: it.resource ?? void 0, position: p, why: it.bounds.min[2] >= b.max[2] - PartReach ? "on it" : inside ? "in it" : "same place" });
+    } else if (CollisionNodeKinds.includes(it.kind) && it.actors?.length) {
+      const actors = it.actors.map((a, i) => ({ a, i })).filter(({ a }) => a.position[0] >= b.min[0] - PartReach && a.position[0] <= b.max[0] + PartReach && a.position[1] >= b.min[1] - PartReach && a.position[1] <= b.max[1] + PartReach && a.position[2] >= b.min[2] - 0.3 && a.position[2] <= b.max[2] + PartReach).map(({ i }) => i);
+      if (actors.length) out.push({ kind: "actors", index: it.index, nodeKind: it.kind, position: it.transform?.position ?? [0, 0, 0], actors });
+    }
+  }
+  return out;
+}
+var DecalNodeKinds = ["worldCookedStaticDecalNode", "worldStaticDecalNode"];
+function editId(label, edits, prefix = "remove") {
+  const base = (label.match(/([a-z0-9_]+)\.(ent|mesh)\b/i)?.[1] ?? label).toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "edit";
+  const taken = new Set(edits.map((e) => e.id));
+  let id = `${prefix}_${base}`;
+  for (let n = 2; taken.has(id); n++) id = `${prefix}_${base}_${n}`;
+  return id;
+}
+function editFor(edits, node, action = "remove") {
+  return edits.find((e) => e.action === action && e.node.sectorHash.toLowerCase() === node.sectorHash.toLowerCase() && e.node.entry === node.entry);
+}
 function readableEdits(edits) {
   if (!Array.isArray(edits)) return [];
   return edits.filter(
     (e) => !!e && typeof e === "object" && (e.action === "remove" || e.action === "door" && typeof e.door === "object") && typeof e.node?.sectorHash === "string" && Number.isInteger(e.node?.entry)
   );
+}
+var FarText = "From far off the game may still draw it: far views are merged meshes of many objects, and a removal cannot change them.";
+function removeNotes(kind, copies) {
+  const out = [];
+  if (/Instanced/.test(kind)) {
+    if (copies && copies > 1) out.push(`Its entry places ${copies} copies of this mesh as one: Remove takes all ${copies}, or pick one copy below (that one goes only in a bake).`);
+    else if (copies === void 0) out.push("Its entry may place several copies of this mesh as one: Remove takes them all.");
+  } else if (/Foliage/.test(kind)) out.push("It holds many plants as one: Remove takes them all.");
+  if (/Mesh/.test(kind) && !/Proxy|Occluder|Collision/.test(kind)) out.push(FarText);
+  return out;
 }
 
 // src/bake.ts
@@ -121,6 +178,9 @@ function bakeRemovals(edits = []) {
     }
   }
   return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
+}
+function needsPartRemovals(removals) {
+  return removals.some((r) => !!r.instances?.length || !!r.actors?.length);
 }
 function bakeHash(objects, edits = []) {
   const parts = objects.filter((o) => Bakeable.has(o.kind)).map((o) => [o.id, o.kind, o.resource ?? "", o.appearance ?? "", o.transform, o.streaming ?? null, o.ref ?? "", o.props ?? null, ...o.kind === "mesh" && o.solid ? ["solid"] : []]);
@@ -179,10 +239,186 @@ function forgetInNote(projectDir, slug) {
   if (changed) writeNote(projectDir, note);
 }
 
-// src/bridge.ts
-import { spawn } from "node:child_process";
+// src/removals.ts
 import * as fs2 from "node:fs";
 import * as path2 from "node:path";
+
+// src/sectors.ts
+var FnvOffset = 0xcbf29ce484222325n;
+var FnvPrime = 0x100000001b3n;
+var Mask = 0xffffffffffffffffn;
+function sectorHash(depotPath) {
+  let h = FnvOffset;
+  for (const byte of Buffer.from(depotPath.toLowerCase().replace(/\//g, "\\"), "utf8")) {
+    h ^= BigInt(byte);
+    h = h * FnvPrime & Mask;
+  }
+  return `0x${h.toString(16)}`;
+}
+function shortKind(kind) {
+  return kind.replace(/^world/, "").replace(/Node$/, "") || kind;
+}
+function placeOf(i) {
+  const first = i.instances?.[0]?.position;
+  const p = first && first.length === 3 ? first : i.transform.position;
+  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
+}
+function placesEntity(kind) {
+  return /Entity|Device/.test(kind) && kind !== "worldEntityProxyMeshNode";
+}
+
+// src/removals.ts
+var EntityNodeKinds = ["worldEntityNode", "worldDeviceNode"];
+var Refused = {
+  worldEntityProxyMeshNode: "A stand-in mesh: it goes with the entity it stands in for. Remove that entity.",
+  worldCookedCollisionNode: "Collision kept apart for many objects: its pieces go with the object they lie in. Remove that object.",
+  worldCollisionNode: "Collision kept apart for many objects: its pieces go with the object they lie in. Remove that object."
+};
+var farOf = (kind) => removeNotes(kind, 1).includes(FarText) ? "stays" : "gone";
+function ruleFor(kind) {
+  if (Refused[kind]) return { kind, remove: false, why: Refused[kind], far: "gone" };
+  if (MeshNodeKinds.includes(kind) || DecalNodeKinds.includes(kind) || EntityNodeKinds.includes(kind) || placesEntity(kind)) return { kind, remove: true, far: farOf(kind) };
+  return { kind, remove: false, why: "EDGEbuilder's Remove does not take this kind yet: it takes meshes, decals, destruction nodes and entities.", far: "gone" };
+}
+function removeRules() {
+  return [...MeshNodeKinds, ...DecalNodeKinds, ...EntityNodeKinds, ...Object.keys(Refused)].map(ruleFor);
+}
+function partsFor(item, items, sector, hash, copy) {
+  const copies = item.instances && item.instances.length > 1 ? item.instances.map((c, i) => ({ position: c.position, box: item.instanceBounds?.[i] })) : [];
+  const around = copy !== void 0 ? [copies[copy]].filter(Boolean) : copies.length ? copies : [{ position: item.transform?.position, box: item.bounds }];
+  const merged = /* @__PURE__ */ new Map();
+  for (const a of around) {
+    if (!a.box || !a.position) continue;
+    for (const g of gatherParts({ index: item.index, position: a.position, box: a.box }, items)) {
+      const had = merged.get(g.index);
+      if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
+      else if (!had) merged.set(g.index, g);
+    }
+  }
+  return [...merged.values()].map((g) => {
+    const of = items.find((i) => i.index === g.index);
+    const node = { sector, sectorHash: hash, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
+    if (g.kind === "actors") return { node, label: `collision, ${g.actors.length} piece${g.actors.length === 1 ? "" : "s"}`, fingerprint: { position: g.position }, actors: g.actors, why: "its collision", on: true };
+    return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path2.win32.basename(g.resource) : `#${g.index}`}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true };
+  });
+}
+var keptPart = ({ node, label, fingerprint, actors }) => ({ node, label, fingerprint, ...actors?.length ? { actors } : {} });
+function mergeParts(into, parts) {
+  const added = [];
+  const kept = into.parts ?? [];
+  for (const x of parts) {
+    const had = kept.find((y) => y.node.entry === x.node.entry && y.node.sector.toLowerCase() === x.node.sector.toLowerCase());
+    if (!had) {
+      kept.push(keptPart(x));
+      added.push(x);
+    } else if (had.actors && x.actors) had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...x.actors])].sort((a, b) => a - b);
+  }
+  into.parts = kept.length ? kept : void 0;
+  return added;
+}
+function removalOf(item, items, sector, edits, opts = {}) {
+  const hash = sectorHash(sector);
+  const label = `${shortKind(item.kind)} ${item.resource ? path2.win32.basename(item.resource) : `#${item.index}`}`;
+  const copies = item.instances?.length ?? 1;
+  const position = opts.copy !== void 0 && item.instances?.[opts.copy] ? item.instances[opts.copy].position : placeOf({ transform: { position: item.transform?.position ?? [0, 0, 0], rotation: [], scale: [] }, instances: item.instances });
+  const parts = opts.alone ? [] : partsFor(item, items, sector, hash, opts.copy).map(keptPart);
+  return {
+    id: editId(label, edits),
+    action: "remove",
+    what: DecalNodeKinds.includes(item.kind) ? "decal" : "mesh",
+    label,
+    node: { sector, sectorHash: hash, entry: item.index, node: item.node ?? -1, type: item.kind, ...item.hash ? { globalId: item.hash } : {} },
+    fingerprint: { ...item.resource ? { resource: item.resource } : {}, ...item.appearance ? { appearance: item.appearance } : {}, position },
+    ...item.ref ? { ref: item.ref } : {},
+    ...copies > 1 ? { copies } : {},
+    ...opts.copy !== void 0 ? { instances: [opts.copy] } : {},
+    ...parts.length ? { parts } : {}
+  };
+}
+function addRemoval(edits, item, items, sector, opts = {}) {
+  const at = { sector, entry: item.index, ...opts.copy !== void 0 ? { copy: opts.copy } : {} };
+  const refuse = (code, why) => ({ done: [], refused: [{ ...at, code, why }] });
+  const rule = ruleFor(item.kind);
+  if (!rule.remove) return refuse("kind-refused", rule.why);
+  const copies = item.instances?.length ?? 1;
+  if (opts.copy !== void 0 && copies < 2) return refuse("not-instanced", "This entry places one object: there is no copy to choose. Leave --copy out.");
+  if (opts.copy !== void 0 && (opts.copy < 0 || opts.copy >= copies)) return refuse("no-such-copy", `This entry places ${copies} copies, numbered 0 to ${copies - 1}.`);
+  const hash = sectorHash(sector);
+  const already = editFor(edits, { sectorHash: hash, entry: item.index });
+  if (!already) {
+    const edit = removalOf(item, items, sector, edits, opts);
+    edits.push(edit);
+    return { done: [{ did: "added", id: edit.id, ...at, ...edit.parts?.length ? { parts: edit.parts.length } : {} }], refused: [] };
+  }
+  if (!already.instances?.length) return { done: [], refused: [] };
+  const fresh = removalOf(item, items, sector, edits, opts);
+  if (opts.copy === void 0) {
+    already.instances = void 0;
+    const added2 = mergeParts(already, fresh.parts ?? []);
+    return { done: [{ did: "all copies", id: already.id, ...at, ...added2.length ? { parts: added2.length } : {} }], refused: [] };
+  }
+  if (already.instances.includes(opts.copy)) return { done: [], refused: [] };
+  already.instances = [...already.instances, opts.copy].sort((a, b) => a - b);
+  const added = mergeParts(already, fresh.parts ?? []);
+  return { done: [{ did: "joined", id: already.id, ...at, ...added.length ? { parts: added.length } : {} }], refused: [] };
+}
+function dropRemoval(edits, sector, entry, copy) {
+  const at = { sector, entry, ...copy !== void 0 ? { copy } : {} };
+  const edit = editFor(edits, { sectorHash: sectorHash(sector), entry });
+  if (!edit) return { done: [], refused: [] };
+  const drop = () => edits.splice(edits.indexOf(edit), 1);
+  if (copy === void 0) {
+    drop();
+    return { done: [{ did: "dropped", id: edit.id, ...at }], refused: [] };
+  }
+  if (!edit.instances?.length) {
+    if (!edit.copies || edit.copies < 2) return { done: [], refused: [{ ...at, code: "whole-entry", why: "This removal takes the whole entry, and how many copies it has is not known: drop the whole removal." }] };
+    if (copy < 0 || copy >= edit.copies) return { done: [], refused: [{ ...at, code: "no-such-copy", why: `This entry places ${edit.copies} copies, numbered 0 to ${edit.copies - 1}.` }] };
+    edit.instances = Array.from({ length: edit.copies }, (_, i) => i).filter((i) => i !== copy);
+    return { done: [{ did: "copy dropped", id: edit.id, ...at }], refused: [] };
+  }
+  if (!edit.instances.includes(copy)) return { done: [], refused: [] };
+  edit.instances = edit.instances.filter((i) => i !== copy);
+  if (!edit.instances.length) {
+    drop();
+    return { done: [{ did: "dropped", id: edit.id, ...at }], refused: [] };
+  }
+  return { done: [{ did: "copy dropped", id: edit.id, ...at }], refused: [] };
+}
+function listRemovals(edits, sector) {
+  const hash = sector ? sectorHash(sector) : void 0;
+  return edits.filter((e) => e.action === "remove" && (!sector || e.node.sector.toLowerCase() === sector.toLowerCase() || e.node.sectorHash.toLowerCase() === hash)).map((e) => ({
+    id: e.id,
+    label: e.label,
+    sector: e.node.sector,
+    sectorHash: e.node.sectorHash,
+    entry: e.node.entry,
+    kind: e.node.type,
+    ...e.copies ? { copies: e.copies } : {},
+    ...e.instances?.length ? { instances: e.instances } : {},
+    parts: (e.parts ?? []).map((p) => ({ sector: p.node.sector, entry: p.node.entry, kind: p.node.type, ...p.actors?.length ? { actors: p.actors } : {} })),
+    far: ruleFor(e.node.type).far
+  }));
+}
+function replacedSectors(project, edits) {
+  const sectors = [...new Set(edits.filter((e) => e.action === "remove" && e.node.sector).map((e) => e.node.sector))];
+  return sectors.filter((p) => fs2.existsSync(path2.join(project.archive, ...p.split(/[\\/]/))));
+}
+
+// src/scene.ts
+import { randomBytes } from "node:crypto";
+function formatOf(objects, worldEdits) {
+  if (worldEdits?.length || objects.some((o) => o.kind === "path")) return 3;
+  return objects.some((o) => o.kind === "npc") ? 2 : 1;
+}
+function newSceneId() {
+  return randomBytes(8).toString("hex");
+}
+
+// src/bridge.ts
+import { spawn } from "node:child_process";
+import * as fs3 from "node:fs";
+import * as path3 from "node:path";
 var BridgeError = class extends Error {
 };
 var BridgeClient = class {
@@ -297,9 +533,9 @@ var BridgeClient = class {
   }
 };
 function defaultDotnetRoot() {
-  const root = path2.join(process.env.LOCALAPPDATA ?? "", "Microsoft", "dotnet");
+  const root = path3.join(process.env.LOCALAPPDATA ?? "", "Microsoft", "dotnet");
   try {
-    const has10 = fs2.readdirSync(path2.join(root, "shared", "Microsoft.NETCore.App")).some((v) => v.startsWith("10."));
+    const has10 = fs3.readdirSync(path3.join(root, "shared", "Microsoft.NETCore.App")).some((v) => v.startsWith("10."));
     return has10 ? root : void 0;
   } catch {
     return void 0;
@@ -312,21 +548,21 @@ function compareTags(a, b) {
   return 0;
 }
 function findBridge(setting) {
-  if (setting && fs2.existsSync(setting)) return setting;
+  if (setting && fs3.existsSync(setting)) return setting;
   const appData = process.env.APPDATA ?? "";
   for (const code of ["Code", "Code - Insiders", "VSCodium"]) {
-    const dir = path2.join(appData, code, "User", "globalStorage", "edgemodders.edgedeck", "bridge");
+    const dir = path3.join(appData, code, "User", "globalStorage", "edgemodders.edgedeck", "bridge");
     try {
-      const tags = fs2.readdirSync(dir).filter((t) => fs2.existsSync(path2.join(dir, t, "REDbridge.exe")));
+      const tags = fs3.readdirSync(dir).filter((t) => fs3.existsSync(path3.join(dir, t, "REDbridge.exe")));
       tags.sort(compareTags);
-      if (tags.length) return path2.join(dir, tags[0], "REDbridge.exe");
+      if (tags.length) return path3.join(dir, tags[0], "REDbridge.exe");
     } catch {
     }
   }
   return void 0;
 }
 function isGameFolder(dir) {
-  return !!dir && fs2.existsSync(path2.join(dir, "bin", "x64", "Cyberpunk2077.exe"));
+  return !!dir && fs3.existsSync(path3.join(dir, "bin", "x64", "Cyberpunk2077.exe"));
 }
 
 // src/schema.ts
@@ -566,8 +802,8 @@ function checkSceneData(data) {
     return done();
   }
   const objects = Array.isArray(d.objects) ? d.objects : [];
-  const idAt = (path4) => {
-    const m = /^objects\[(\d+)\]/.exec(path4);
+  const idAt = (path5) => {
+    const m = /^objects\[(\d+)\]/.exec(path5);
     const id = m ? objects[Number(m[1])]?.id : void 0;
     return typeof id === "string" ? id : void 0;
   };
@@ -703,6 +939,15 @@ var Usage = `EDGEbuilder ${"0.14.2"}: check and bake a scene file with the game 
   check <scene>                    Checks the file and says what a bake would leave out. Writes nothing.
   bake <scene> --out <folder>      Bakes into a plain folder laid out like a project (source/archive/...).
   bake <scene> --project <path>    Bakes into a REDcode or WolvenKit project (its folder or .cpmodproj).
+  removals list --scene <file> [--sector <path>]
+                                   The scene's removals of the game's own objects (all, or in one sector),
+                                   and what Remove takes, kind by kind. Needs no REDbridge.
+  removals add --scene <file> --sector <path> --entry <n> [--copy <n>] [--alone]
+                                   Removes a sector's entry (one copy of an instanced entry with --copy) in
+                                   the scene, with what lies at its place (a lid, its collision pieces)
+                                   unless --alone. Makes the scene (format 3) when it is not there.
+  removals drop --scene <file> --sector <path> --entry <n> [--copy <n>]
+                                   Takes the removal (or one copy of it) out of the scene.
 
 Options:
   --pack             With --out: also packs the folder's bakes into packed/archive/pc/mod/, with the .xl.
@@ -716,13 +961,17 @@ Options:
   --offline          check: only the file itself, without REDbridge and the game's files.
   --bridge <exe>     REDbridge.exe. Else EDGEBUILDER_BRIDGE, else the one EDGEdeck fetched.
   --game <folder>    The game's folder. Else EDGEBUILDER_GAME, else Steam's default folder.
+  --sector <path>    removals: the .streamingsector's game path (base\\worlds\\...).
+  --entry <n>        removals: the sector's node data entry, as REDbridge's sector.nodes numbers it.
+  --copy <n>         removals: one copy of an instanced entry, from 0. Baked only, with REDbridge 0.25.0 or later.
+  --alone            removals add: the entry alone, without what lies at its place.
 
-Exit code: 0 when nothing stops a bake, 1 for errors in the scene or the bake, 2 for a command that cannot be read.`;
+Exit code: 0 when nothing stops a bake or the removals were done, 1 for errors or refusals, 2 for a command that cannot be read.`;
 var UsageError = class extends Error {
 };
 function readArgs(argv) {
   const [command, ...rest] = argv;
-  if (command !== "check" && command !== "bake") throw new UsageError(command ? `${command} is not a command: check or bake.` : "Name a command: check or bake.");
+  if (command !== "check" && command !== "bake") throw new UsageError(command ? `${command} is not a command: check, bake or removals.` : "Name a command: check, bake or removals.");
   const o = { command, scene: "", pack: false, dryRun: false, json: false, overlap: 0.98, offline: false };
   const flags = { "--pack": "pack", "--dry-run": "dryRun", "--json": "json", "--offline": "offline" };
   const values = { "--out": "out", "--project": "project", "--name": "name", "--archive": "archive", "--root": "root", "--bridge": "bridge", "--game": "game" };
@@ -753,14 +1002,14 @@ function readArgs(argv) {
   return o;
 }
 function projectOf(given) {
-  const full = path3.resolve(given);
-  const dir = /\.cpmodproj$/i.test(full) ? path3.dirname(full) : full;
-  const source = path3.join(dir, "source");
-  return { name: path3.basename(dir), dir, archive: path3.join(source, "archive"), raw: path3.join(source, "raw"), resources: path3.join(source, "resources") };
+  const full = path4.resolve(given);
+  const dir = /\.cpmodproj$/i.test(full) ? path4.dirname(full) : full;
+  const source = path4.join(dir, "source");
+  return { name: path4.basename(dir), dir, archive: path4.join(source, "archive"), raw: path4.join(source, "raw"), resources: path4.join(source, "resources") };
 }
 async function run(o) {
   const started = Date.now();
-  const file = path3.resolve(o.scene);
+  const file = path4.resolve(o.scene);
   const report = { edgebuilder: "0.14.2", command: o.command, ok: false, scene: { file }, counts: {}, errors: [], warnings: [], dropped: [], needs: [], checked: "file", written: [], ms: {} };
   const stop = (code, text) => {
     report.errors.push({ code, text });
@@ -768,7 +1017,7 @@ async function run(o) {
   };
   let data;
   try {
-    data = JSON.parse(fs3.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    data = JSON.parse(fs4.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   } catch (err) {
     return stop("unreadable", `The scene file could not be read: ${err.message}`);
   }
@@ -798,11 +1047,11 @@ async function run(o) {
   const named = o.game ?? (process.env.EDGEBUILDER_GAME || void 0);
   const game = named ?? findGame();
   if (!isGameFolder(game)) return stop("no-game", `The game was not found${named ? ` in ${named}` : " in Steam's libraries or GOG's folders"}: name its folder with --game or EDGEBUILDER_GAME.`);
-  const from = { ...o.archive ? { archive: path3.resolve(o.archive) } : {}, ...o.root ? { root: path3.resolve(o.root) } : {} };
-  for (const [what, p] of Object.entries(from)) if (!fs3.existsSync(p)) return stop("usage", `--${what}: ${p} is not there.`);
+  const from = { ...o.archive ? { archive: path4.resolve(o.archive) } : {}, ...o.root ? { root: path4.resolve(o.root) } : {} };
+  for (const [what, p] of Object.entries(from)) if (!fs4.existsSync(p)) return stop("usage", `--${what}: ${p} is not there.`);
   const target = o.project ? projectOf(o.project) : o.out ? projectOf(o.out) : void 0;
-  if (o.project && !fs3.existsSync(target.dir)) return stop("usage", `--project: ${target.dir} is not there.`);
-  if (o.project && !from.root && fs3.existsSync(target.archive)) from.root = target.archive;
+  if (o.project && !fs4.existsSync(target.dir)) return stop("usage", `--project: ${target.dir} is not there.`);
+  if (o.project && !from.root && fs4.existsSync(target.archive)) from.root = target.archive;
   const bridge = new BridgeClient(exe, game);
   bridge.start();
   try {
@@ -821,7 +1070,7 @@ async function run(o) {
     }
     report.ms.files = Date.now() - t;
     report.checked = "files";
-    const where = [from.archive ? path3.basename(from.archive) : "", from.root ? from.root : "", "the game's archives"].filter(Boolean).join(", nor in ");
+    const where = [from.archive ? path4.basename(from.archive) : "", from.root ? from.root : "", "the game's archives"].filter(Boolean).join(", nor in ");
     const files = checkFiles(objects, infos, where);
     report.errors.push(...files.errors);
     report.warnings.push(...files.warnings);
@@ -831,6 +1080,8 @@ async function run(o) {
       report.warnings.push(...overlapFindings(pairs, objects, o.overlap));
     }
     if (removals.length && !atLeast(info.version, [0, 16, 0])) report.errors.push({ code: "redbridge-old", text: `REDbridge ${info.version} cannot bake removals: it needs 0.16.0 or later.` });
+    else if (needsPartRemovals(removals) && !atLeast(info.version, [0, 25, 0])) report.errors.push({ code: "redbridge-old", text: `REDbridge ${info.version} would remove whole entries where one copy or one collision piece is asked: it needs 0.25.0 or later.` });
+    if (o.project) for (const p of replacedSectors(target, edits)) report.warnings.push({ code: "sector-replaced", text: `The project has its own ${path4.win32.basename(p)}, which replaces the game's: ArchiveXL refuses the removals in it and removes nothing there.` });
     if (report.errors.length) return report;
     if (o.command === "check") {
       report.ok = true;
@@ -838,7 +1089,7 @@ async function run(o) {
     }
     const slug = report.scene.slug;
     const { scene: input } = bakeInput(data.name, data.game, data.groups ?? [], solidForBake(objects, files.noCollision));
-    const wouldWrite = (input.objects.length ? bakeFilesOf(slug) : bakeFilesOf(slug).slice(2)).map((rel) => path3.join(target.dir, ...rel.split("/")));
+    const wouldWrite = (input.objects.length ? bakeFilesOf(slug) : bakeFilesOf(slug).slice(2)).map((rel) => path4.join(target.dir, ...rel.split("/")));
     if (o.dryRun) {
       report.dryRun = true;
       report.written = wouldWrite;
@@ -850,7 +1101,7 @@ async function run(o) {
     t = Date.now();
     let built;
     try {
-      fs3.mkdirSync(target.dir, { recursive: true });
+      fs4.mkdirSync(target.dir, { recursive: true });
       built = await bridge.sectorBuild({ project: target.dir, scene: input, ...from, ...removals.length ? { removals } : {} });
     } catch (err) {
       return stop("redbridge", `REDbridge refused the bake: ${err.message}`);
@@ -858,7 +1109,7 @@ async function run(o) {
     report.ms.bake = Date.now() - t;
     const said = /the scene's bounds are used|has no collision data|solid is for a mesh/;
     report.warnings.push(...groupBridgeWarnings(built.warnings.filter((w) => !said.test(w))));
-    for (const r of built.refused ?? []) report.warnings.push({ code: "removal-refused", text: `A removal was not written (${path3.win32.basename(r.sector)} entry ${r.index}): ${r.why}` });
+    for (const r of built.refused ?? []) report.warnings.push({ code: "removal-refused", text: `A removal was not written (${path4.win32.basename(r.sector)} entry ${r.index}): ${r.why}` });
     if (!built.xl) return stop("redbridge", "Nothing was written.");
     const xl = built.blockPath ? settleXl(built.xl, built.name, built.blockPath) : built.xl;
     const gone = (built.removed ?? []).filter((r) => !r.proxyOf).length;
@@ -876,26 +1127,26 @@ async function run(o) {
     };
     writeRecord(target, record);
     if (o.project) forgetInNote(target.dir, built.name);
-    report.written = [built.sector, built.block, xl, path3.join(target.raw, "edgebuilder", `${built.name}.bake.json`)].filter((f) => !!f);
+    report.written = [built.sector, built.block, xl, path4.join(target.raw, "edgebuilder", `${built.name}.bake.json`)].filter((f) => !!f);
     report.nodes = built.nodes;
     report.removals = gone;
     report.streamingBox = built.streamingBox;
     if (o.pack) {
       t = Date.now();
-      const outDir = path3.join(target.dir, "packed", "archive", "pc", "mod");
-      if (fs3.existsSync(target.archive)) {
+      const outDir = path4.join(target.dir, "packed", "archive", "pc", "mod");
+      if (fs4.existsSync(target.archive)) {
         try {
           report.packed = await bridge.call("project.pack", { dir: target.archive, outDir, modName: slugOf(o.name ?? data.name) });
         } catch (err) {
           return stop("redbridge", `REDbridge could not pack the bake: ${err.message}`);
         }
         report.written.push(report.packed.archive);
-      } else fs3.mkdirSync(outDir, { recursive: true });
-      const xlDir = path3.join(target.resources, "archive", "pc", "mod");
-      for (const name of fs3.existsSync(xlDir) ? fs3.readdirSync(xlDir) : []) {
+      } else fs4.mkdirSync(outDir, { recursive: true });
+      const xlDir = path4.join(target.resources, "archive", "pc", "mod");
+      for (const name of fs4.existsSync(xlDir) ? fs4.readdirSync(xlDir) : []) {
         if (!name.toLowerCase().endsWith(".xl")) continue;
-        fs3.copyFileSync(path3.join(xlDir, name), path3.join(outDir, name));
-        report.written.push(path3.join(outDir, name));
+        fs4.copyFileSync(path4.join(xlDir, name), path4.join(outDir, name));
+        report.written.push(path4.join(outDir, name));
       }
       report.ms.pack = Date.now() - t;
     }
@@ -909,13 +1160,160 @@ async function run(o) {
     report.ms.total = Date.now() - started;
   }
 }
+function readRemovalArgs(rest) {
+  const [sub2, ...args] = rest;
+  if (sub2 !== "list" && sub2 !== "add" && sub2 !== "drop") throw new UsageError(sub2 ? `removals ${sub2} is not a command: list, add or drop.` : "removals needs list, add or drop.");
+  const o = { sub: sub2, scene: "", alone: false, json: false };
+  const seen = /* @__PURE__ */ new Set();
+  const whole = (a, v) => {
+    if (!/^\d+$/.test(v)) throw new UsageError(`${a} takes a whole number from 0.`);
+    return Number(v);
+  };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--json") o.json = true;
+    else if (a === "--alone") o.alone = true;
+    else if (["--scene", "--sector", "--entry", "--copy", "--archive", "--root", "--bridge", "--game"].includes(a)) {
+      const v = args[++i];
+      if (v === void 0 || v.startsWith("--")) throw new UsageError(`${a} needs a value.`);
+      if (seen.has(a)) throw new UsageError(`${a} was given twice.`);
+      seen.add(a);
+      if (a === "--entry") o.entry = whole(a, v);
+      else if (a === "--copy") o.copy = whole(a, v);
+      else o[a.slice(2)] = v;
+    } else throw new UsageError(a.startsWith("--") ? `${a} is not an option of removals.` : `${a}: removals takes its scene as --scene <file>.`);
+  }
+  if (!o.scene) throw new UsageError("removals needs --scene <file>.");
+  if (sub2 !== "list" && (!o.sector || o.entry === void 0)) throw new UsageError(`removals ${sub2} needs --sector <path> and --entry <n>.`);
+  if (sub2 === "list" && (o.entry !== void 0 || o.copy !== void 0)) throw new UsageError("removals list takes --sector alone, not --entry or --copy.");
+  if (o.alone && sub2 !== "add") throw new UsageError("--alone goes with removals add.");
+  if ((o.archive || o.root || o.bridge || o.game) && sub2 !== "add") throw new UsageError("--archive, --root, --bridge and --game go with removals add: list and drop need no REDbridge.");
+  if (o.sector) o.sector = o.sector.replace(/\//g, "\\");
+  return o;
+}
+function nameFromFile(file) {
+  const base = path4.basename(file).replace(/\.scene\.json$/i, "").replace(/\.json$/i, "").replace(/[_-]+/g, " ").trim() || "Removals";
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+function keepUnread(data, edits) {
+  const read = new Set(editsOf(data));
+  const unread = (Array.isArray(data.worldEdits) ? data.worldEdits : []).filter((e) => !read.has(e));
+  return [...edits, ...unread];
+}
+function writeScene(file, data) {
+  data.format = formatOf(data.objects ?? [], data.worldEdits);
+  if (!data.worldEdits?.length) delete data.worldEdits;
+  const temp = `${file}.${process.pid}.tmp`;
+  fs4.writeFileSync(temp, `${JSON.stringify(data, null, 2)}
+`, "utf8");
+  fs4.renameSync(temp, file);
+}
+async function runRemovals(o) {
+  const file = path4.resolve(o.scene);
+  const report = { edgebuilder: "0.14.2", command: `removals ${o.sub}`, ok: false, scene: { file }, done: [], refused: [], errors: [], warnings: [] };
+  const stop = (code, text) => {
+    report.errors.push({ code, text });
+    return report;
+  };
+  let data;
+  if (fs4.existsSync(file)) {
+    try {
+      data = JSON.parse(fs4.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+    } catch (err) {
+      return stop("unreadable", `The scene file could not be read: ${err.message}`);
+    }
+    const first = checkSceneData(data);
+    if (first.errors.length) {
+      report.errors.push(...first.errors);
+      return report;
+    }
+  } else if (o.sub === "add") {
+    if (!fs4.existsSync(path4.dirname(file))) return stop("usage", `--scene: its folder ${path4.dirname(file)} is not there.`);
+    data = { format: 3, name: nameFromFile(file), id: newSceneId(), groups: [], objects: [], worldEdits: [] };
+    report.scene.created = true;
+  } else return stop("no-scene", `${file} is not there.`);
+  report.scene.name = data.name;
+  if (data.id) report.scene.id = data.id;
+  const edits = editsOf(data);
+  if (o.sub === "list") {
+    report.removals = listRemovals(edits, o.sector);
+    report.kinds = removeRules();
+    report.perCopy = true;
+    report.ok = true;
+    return report;
+  }
+  if (o.sub === "drop") {
+    const r = dropRemoval(edits, o.sector, o.entry, o.copy);
+    report.done = r.done;
+    report.refused = r.refused;
+    if (r.done.length) {
+      data.worldEdits = keepUnread(data, edits);
+      writeScene(file, data);
+    }
+    report.ok = !r.refused.length;
+    return report;
+  }
+  const exe = findBridge(o.bridge ?? process.env.EDGEBUILDER_BRIDGE);
+  if (o.bridge && exe !== o.bridge) return stop("no-redbridge", `${o.bridge} is not there.`);
+  if (!exe) return stop("no-redbridge", "REDbridge was not found: name it with --bridge or EDGEBUILDER_BRIDGE, or fetch it with EDGEdeck (Get REDbridge).");
+  const named = o.game ?? (process.env.EDGEBUILDER_GAME || void 0);
+  const game = named ?? findGame();
+  if (!isGameFolder(game)) return stop("no-game", `The game was not found${named ? ` in ${named}` : " in Steam's libraries or GOG's folders"}: name its folder with --game or EDGEBUILDER_GAME.`);
+  const from = { ...o.archive ? { archive: path4.resolve(o.archive) } : {}, ...o.root ? { root: path4.resolve(o.root) } : {} };
+  for (const [what, p] of Object.entries(from)) if (!fs4.existsSync(p)) return stop("usage", `--${what}: ${p} is not there.`);
+  const bridge = new BridgeClient(exe, game);
+  bridge.start();
+  try {
+    const info = await bridge.info();
+    report.redbridge = { version: info.version, exe, game: info.gameDir };
+    if (!info.gameLoaded) return stop("no-game", `REDbridge did not load the game from ${game}.`);
+    let items;
+    try {
+      items = (await bridge.call("sector.nodes", { path: o.sector, bounds: true, ...from })).items ?? [];
+    } catch (err) {
+      return stop("no-sector", `REDbridge could not read ${o.sector}: ${err.message}`);
+    }
+    const item = items.find((i) => i.index === o.entry);
+    if (!item) return stop("no-entry", `${path4.win32.basename(o.sector)} has no entry ${o.entry} (it has ${items.length}, from 0).`);
+    const r = addRemoval(edits, item, items, o.sector, { copy: o.copy, alone: o.alone });
+    report.done = r.done;
+    report.refused = r.refused;
+    if (r.done.length) {
+      data.worldEdits = keepUnread(data, edits);
+      writeScene(file, data);
+      const touched = edits.find((e) => e.id === r.done[0].id);
+      if (touched && needsPartRemovals(bakeRemovals([touched]).removals) && !atLeast(info.version, [0, 25, 0]))
+        report.warnings.push({ code: "redbridge-old", text: `A bake of this removal needs REDbridge 0.25.0 or later (one copy or collision pieces); this one is ${info.version}.` });
+    }
+    report.ok = !r.refused.length;
+    return report;
+  } catch (err) {
+    return stop("redbridge", `REDbridge failed: ${err.message}`);
+  } finally {
+    bridge.stop();
+  }
+}
+function removalText(r) {
+  const lines = [`${r.scene.name ?? path4.basename(r.scene.file)}${r.scene.created ? " (made now)" : ""}`];
+  if (r.redbridge) lines.push(`REDbridge ${r.redbridge.version}, game in ${r.redbridge.game}`);
+  for (const e of r.errors) lines.push(`  [${e.code}] ${e.text}`);
+  for (const d of r.done) lines.push(`  ${d.did}: ${d.id} (${path4.win32.basename(d.sector)} entry ${d.entry}${d.copy !== void 0 ? `, copy ${d.copy}` : ""}${d.parts ? `, with ${d.parts} part${d.parts === 1 ? "" : "s"}` : ""})`);
+  for (const x of r.refused) lines.push(`  refused [${x.code}]: ${path4.win32.basename(x.sector)} entry ${x.entry}${x.copy !== void 0 ? `, copy ${x.copy}` : ""}: ${x.why}`);
+  for (const w of r.warnings) lines.push(`  [${w.code}] ${w.text}`);
+  if (r.removals) {
+    lines.push(`${r.removals.length} removal${r.removals.length === 1 ? "" : "s"}:`);
+    for (const x of r.removals) lines.push(`  ${x.id}: ${x.label}, ${path4.win32.basename(x.sector) || x.sectorHash} entry ${x.entry}${x.instances ? `, copies ${x.instances.join(", ")} of ${x.copies ?? "?"}` : x.copies ? `, all ${x.copies} copies` : ""}${x.parts.length ? `, ${x.parts.length} part${x.parts.length === 1 ? "" : "s"}` : ""}`);
+  }
+  if (r.ok && !r.done.length && !r.removals) lines.push("  Nothing to do.");
+  return lines.join("\n");
+}
 function findGame() {
   const dirs = [];
-  for (const steam of [path3.join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Steam"), path3.join(process.env.ProgramFiles ?? "C:\\Program Files", "Steam")]) {
-    dirs.push(path3.join(steam, "steamapps", "common", "Cyberpunk 2077"));
+  for (const steam of [path4.join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Steam"), path4.join(process.env.ProgramFiles ?? "C:\\Program Files", "Steam")]) {
+    dirs.push(path4.join(steam, "steamapps", "common", "Cyberpunk 2077"));
     try {
-      const vdf = fs3.readFileSync(path3.join(steam, "steamapps", "libraryfolders.vdf"), "utf8");
-      for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) dirs.push(path3.join(m[1].replace(/\\\\/g, "\\"), "steamapps", "common", "Cyberpunk 2077"));
+      const vdf = fs4.readFileSync(path4.join(steam, "steamapps", "libraryfolders.vdf"), "utf8");
+      for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) dirs.push(path4.join(m[1].replace(/\\\\/g, "\\"), "steamapps", "common", "Cyberpunk 2077"));
     } catch {
     }
   }
@@ -932,7 +1330,7 @@ function textOf(r) {
   const many = (n, one, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
   const s = r.scene;
   const counts = Object.entries(r.counts).map(([k, n]) => `${n.toLocaleString("en-US")} ${k}`).join(", ");
-  lines.push(`${s.name ?? path3.basename(s.file)}${s.format ? ` (format ${s.format})` : ""}${counts ? `: ${counts}` : ""}`);
+  lines.push(`${s.name ?? path4.basename(s.file)}${s.format ? ` (format ${s.format})` : ""}${counts ? `: ${counts}` : ""}`);
   if (r.redbridge) lines.push(`REDbridge ${r.redbridge.version}, game in ${r.redbridge.game}`);
   const show = (title, list) => {
     if (!list.length) return;
@@ -974,6 +1372,22 @@ async function main() {
   if (argv.includes("--version")) {
     console.log("0.14.2");
     return 0;
+  }
+  if (argv[0] === "removals") {
+    let ro;
+    try {
+      ro = readRemovalArgs(argv.slice(1));
+    } catch (err) {
+      if (!(err instanceof UsageError)) throw err;
+      if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: "0.14.2", ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
+      else console.error(`${err.message}
+
+${Usage}`);
+      return 2;
+    }
+    const r = await runRemovals(ro);
+    console.log(ro.json ? JSON.stringify(r, null, 2) : removalText(r));
+    return r.ok ? 0 : r.errors.some((e) => e.code === "usage") ? 2 : 1;
   }
   let options;
   try {
