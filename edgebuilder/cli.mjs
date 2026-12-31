@@ -96,6 +96,7 @@ var MeshNodeKinds = [
 ];
 var CollisionNodeKinds = ["worldCookedCollisionNode", "worldCollisionNode"];
 var PartReach = 0.05;
+var StandArea = 9;
 function gatherParts(picked, items) {
   const out = [];
   const b = picked.box;
@@ -113,7 +114,42 @@ function gatherParts(picked, items) {
       if (actors.length) out.push({ kind: "actors", index: it.index, nodeKind: it.kind, position: it.transform?.position ?? [0, 0, 0], actors });
     }
   }
+  const area = (o) => (o.max[0] - o.min[0]) * (o.max[1] - o.min[1]);
+  const taken = /* @__PURE__ */ new Set([picked.index, ...out.map((g) => g.index)]);
+  let bases = area(b) > StandArea ? [] : [b, ...out.flatMap((g) => g.kind === "entry" ? [items.find((i) => i.index === g.index)?.bounds].filter((x) => !!x) : [])];
+  for (let layer = 0; layer < 2 && bases.length; layer++) {
+    const next = [];
+    const standsOn = (o) => {
+      const mid = [(o.min[0] + o.max[0]) / 2, (o.min[1] + o.max[1]) / 2];
+      return bases.some((base) => Math.abs(o.min[2] - base.max[2]) <= PartReach && mid[0] >= base.min[0] && mid[0] <= base.max[0] && mid[1] >= base.min[1] && mid[1] <= base.max[1] && area(o) <= area(base) + 0.01);
+    };
+    for (const it of items) {
+      if (taken.has(it.index) || !MeshNodeKinds.includes(it.kind) || !it.transform || !it.bounds) continue;
+      const copies = it.instanceBounds && it.instanceBounds.length > 1 ? it.instanceBounds : void 0;
+      const on = copies ? copies.map((o, i) => standsOn(o) ? i : -1).filter((i) => i >= 0) : standsOn(it.bounds) ? [0] : [];
+      if (!on.length) continue;
+      taken.add(it.index);
+      next.push(...copies ? on.map((i) => copies[i]) : [it.bounds]);
+      const some = copies && on.length < copies.length ? on : void 0;
+      const position = some && it.instances?.[some[0]] ? it.instances[some[0]].position : it.transform.position;
+      out.push({ kind: "entry", index: it.index, nodeKind: it.kind, resource: it.resource ?? void 0, position, why: "stands on it", ...some ? { instances: some } : {} });
+    }
+    bases = next;
+  }
   return out;
+}
+function collisionSectors(picked, box) {
+  const m = /^(.*\\)exterior_-?\d+_-?\d+_-?\d+_\d+\.streamingsector$/i.exec(picked);
+  if (!m) return [];
+  const out = /* @__PURE__ */ new Set();
+  for (let level = 0; level <= 6; level++) {
+    const c = 64 * 2 ** level;
+    const lo = box.min.map((v) => Math.floor(v / c));
+    const hi = box.max.map((v) => Math.floor(v / c));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) out.add(`${m[1]}exterior_${x}_${y}_${z}_${level}.streamingsector`);
+  }
+  out.forEach((s) => s.toLowerCase() === picked.toLowerCase() && out.delete(s));
+  return [...out].slice(0, 32);
 }
 var DecalNodeKinds = ["worldCookedStaticDecalNode", "worldStaticDecalNode"];
 function editId(label, edits, prefix = "remove") {
@@ -174,7 +210,7 @@ function bakeRemovals(edits = []) {
     removals.push({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...e.node.globalId ? { hash: e.node.globalId } : {}, ...e.instances?.length ? { instances: [...e.instances] } : {} });
     for (const p of e.parts ?? []) {
       if (!p.node.sector) continue;
-      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...p.node.globalId ? { hash: p.node.globalId } : {}, ...p.actors?.length ? { actors: [...p.actors] } : {} });
+      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...p.node.globalId ? { hash: p.node.globalId } : {}, ...p.actors?.length ? { actors: [...p.actors] } : {}, ...p.instances?.length ? { instances: [...p.instances] } : {} });
     }
   }
   return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
@@ -184,7 +220,7 @@ function needsPartRemovals(removals) {
 }
 function bakeHash(objects, edits = []) {
   const parts = objects.filter((o) => Bakeable.has(o.kind)).map((o) => [o.id, o.kind, o.resource ?? "", o.appearance ?? "", o.transform, o.streaming ?? null, o.ref ?? "", o.props ?? null, ...o.kind === "mesh" && o.solid ? ["solid"] : []]);
-  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...e.instances?.length ? [{ i: e.instances }] : [], ...e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null]) }] : []]);
+  const removals = edits.filter((e) => e.action === "remove").map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...e.instances?.length ? [{ i: e.instances }] : [], ...e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null, ...p.instances?.length ? [p.instances] : []]) }] : []]);
   return createHash("sha256").update(JSON.stringify(removals.length ? [parts, removals] : parts)).digest("hex").slice(0, 16);
 }
 function settleXl(xlFile, slug, blockPath) {
@@ -283,26 +319,48 @@ function ruleFor(kind) {
 function removeRules() {
   return [...MeshNodeKinds, ...DecalNodeKinds, ...EntityNodeKinds, ...Object.keys(Refused)].map(ruleFor);
 }
-function partsFor(item, items, sector, hash, copy) {
+function boxesOf(item, copy) {
   const copies = item.instances && item.instances.length > 1 ? item.instances.map((c, i) => ({ position: c.position, box: item.instanceBounds?.[i] })) : [];
   const around = copy !== void 0 ? [copies[copy]].filter(Boolean) : copies.length ? copies : [{ position: item.transform?.position, box: item.bounds }];
-  const merged = /* @__PURE__ */ new Map();
-  for (const a of around) {
-    if (!a.box || !a.position) continue;
-    for (const g of gatherParts({ index: item.index, position: a.position, box: a.box }, items)) {
-      const had = merged.get(g.index);
-      if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
-      else if (!had) merged.set(g.index, g);
-    }
-  }
-  return [...merged.values()].map((g) => {
-    const of = items.find((i) => i.index === g.index);
-    const node = { sector, sectorHash: hash, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
-    if (g.kind === "actors") return { node, label: `collision, ${g.actors.length} piece${g.actors.length === 1 ? "" : "s"}`, fingerprint: { position: g.position }, actors: g.actors, why: "its collision", on: true };
-    return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path2.win32.basename(g.resource) : `#${g.index}`}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true };
-  });
+  return around.filter((a) => !!a.box && !!a.position);
 }
-var keptPart = ({ node, label, fingerprint, actors }) => ({ node, label, fingerprint, ...actors?.length ? { actors } : {} });
+var pieces = (n) => `collision, ${n} piece${n === 1 ? "" : "s"}`;
+function offerOf(g, items, sector, hash, elsewhere = false) {
+  const of = items.find((i) => i.index === g.index);
+  const node = { sector, sectorHash: hash, entry: g.index, node: of?.node ?? -1, type: g.nodeKind };
+  const level = elsewhere ? `, level ${/_(\d+)\.streamingsector$/i.exec(sector)?.[1] ?? "?"}` : "";
+  if (g.kind === "actors") return { node, label: `${pieces(g.actors.length)}${level}`, fingerprint: { position: g.position }, actors: g.actors, why: elsewhere ? "its collision, kept in another sector" : "its collision", on: true };
+  const copies = g.instances?.length ? `, cop${g.instances.length === 1 ? "y" : "ies"} ${g.instances.map((i) => i + 1).join(", ")}` : "";
+  return { node, label: `${shortKind(g.nodeKind)} ${g.resource ? path2.win32.basename(g.resource) : `#${g.index}`}${copies}`, fingerprint: { resource: g.resource, position: g.position }, why: g.why, on: true, ...g.instances?.length ? { instances: g.instances } : {} };
+}
+function mergeGathered(lists) {
+  const merged = /* @__PURE__ */ new Map();
+  for (const g of lists.flat()) {
+    const had = merged.get(g.index);
+    if (had?.kind === "actors" && g.kind === "actors") had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...g.actors])].sort((x, y) => x - y);
+    else if (had?.kind === "entry" && g.kind === "entry") {
+      if (!had.instances?.length || !g.instances?.length) had.instances = void 0;
+      else had.instances = [.../* @__PURE__ */ new Set([...had.instances, ...g.instances])].sort((x, y) => x - y);
+    } else if (!had) merged.set(g.index, { ...g, ...g.kind === "entry" && g.instances ? { instances: [...g.instances] } : {} });
+  }
+  return [...merged.values()];
+}
+function partsFor(item, items, sector, hash, copy) {
+  return mergeGathered(boxesOf(item, copy).map((a) => gatherParts({ index: item.index, position: a.position, box: a.box }, items))).map((g) => offerOf(g, items, sector, hash));
+}
+function collisionPartsIn(boxes, items, sector) {
+  const collision = items.filter((i) => CollisionNodeKinds.includes(i.kind) && i.actors?.length);
+  if (!collision.length) return [];
+  const hash = sectorHash(sector);
+  return mergeGathered(boxes.map((a) => gatherParts({ index: -1, position: a.position, box: a.box }, collision))).map((g) => offerOf(g, items, sector, hash, true));
+}
+function boxAround(boxes) {
+  if (!boxes.length) return void 0;
+  const min = [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.box.min[i])));
+  const max = [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.box.max[i])));
+  return { min, max };
+}
+var keptPart = ({ node, label, fingerprint, actors, instances }) => ({ node, label, fingerprint, ...actors?.length ? { actors } : {}, ...instances?.length ? { instances } : {} });
 function mergeParts(into, parts) {
   const added = [];
   const kept = into.parts ?? [];
@@ -312,6 +370,10 @@ function mergeParts(into, parts) {
       kept.push(keptPart(x));
       added.push(x);
     } else if (had.actors && x.actors) had.actors = [.../* @__PURE__ */ new Set([...had.actors, ...x.actors])].sort((a, b) => a - b);
+    else if (had.instances?.length) {
+      if (!x.instances?.length) had.instances = void 0;
+      else had.instances = [.../* @__PURE__ */ new Set([...had.instances, ...x.instances])].sort((a, b) => a - b);
+    }
   }
   into.parts = kept.length ? kept : void 0;
   return added;
@@ -321,7 +383,8 @@ function removalOf(item, items, sector, edits, opts = {}) {
   const label = `${shortKind(item.kind)} ${item.resource ? path2.win32.basename(item.resource) : `#${item.index}`}`;
   const copies = item.instances?.length ?? 1;
   const position = opts.copy !== void 0 && item.instances?.[opts.copy] ? item.instances[opts.copy].position : placeOf({ transform: { position: item.transform?.position ?? [0, 0, 0], rotation: [], scale: [] }, instances: item.instances });
-  const parts = opts.alone ? [] : partsFor(item, items, sector, hash, opts.copy).map(keptPart);
+  const boxes = boxesOf(item, opts.copy);
+  const parts = opts.alone ? [] : [...partsFor(item, items, sector, hash, opts.copy), ...(opts.others ?? []).flatMap((o) => collisionPartsIn(boxes, o.items, o.sector))].map(keptPart);
   return {
     id: editId(label, edits),
     action: "remove",
@@ -671,7 +734,8 @@ function sceneSchema(format) {
             node: { $ref: "#/$defs/nodeRef" },
             label: { type: "string" },
             fingerprint: { type: "object", properties: { resource: { type: "string" }, position: vec(3, "Where the part is") } },
-            actors: { type: "array", items: { type: "integer", minimum: 0 } }
+            actors: { type: "array", items: { type: "integer", minimum: 0 } },
+            instances: { type: "array", items: { type: "integer", minimum: 0 } }
           }
         }
       },
@@ -1277,7 +1341,15 @@ async function runRemovals(o) {
     }
     const item = items.find((i) => i.index === o.entry);
     if (!item) return stop("no-entry", `${path4.win32.basename(o.sector)} has no entry ${o.entry} (it has ${items.length}, from 0).`);
-    const r = addRemoval(edits, item, items, o.sector, { copy: o.copy, alone: o.alone });
+    const others = [];
+    const around = o.alone ? void 0 : boxAround(boxesOf(item, o.copy));
+    for (const s of around ? collisionSectors(o.sector, around) : []) {
+      try {
+        others.push({ sector: s, items: (await bridge.call("sector.nodes", { path: s, bounds: true })).items ?? [] });
+      } catch {
+      }
+    }
+    const r = addRemoval(edits, item, items, o.sector, { copy: o.copy, alone: o.alone, others });
     report.done = r.done;
     report.refused = r.refused;
     if (r.done.length) {

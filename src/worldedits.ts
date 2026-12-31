@@ -44,11 +44,14 @@ export interface RecordItem {
   transform?: { position: V3 };
   bounds?: { min: V3; max: V3 } | null;
   actors?: { position: V3 }[] | null;
+  /** An instanced entry's copies and each copy's box. */
+  instances?: { position: V3 }[] | null;
+  instanceBounds?: { min: V3; max: V3 }[] | null;
 }
 
 /** What a removal can take along with a picked entry, found in its sector's record (R1 point 1). */
 export type Gathered =
-  | { kind: "entry"; index: number; nodeKind: string; resource?: string; position: V3; why: "on it" | "in it" | "same place" }
+  | { kind: "entry"; index: number; nodeKind: string; resource?: string; position: V3; why: "on it" | "in it" | "same place" | "stands on it"; instances?: number[] }
   | { kind: "actors"; index: number; nodeKind: string; position: V3; actors: number[] };
 
 /** Collision node classes whose actors a removal can take along (ArchiveXL's `actorDeletions`). */
@@ -56,6 +59,9 @@ export const CollisionNodeKinds = ["worldCookedCollisionNode", "worldCollisionNo
 
 /** How near two entries' places are for one object, in metres: R0's crate and its lid share x and y exactly. */
 export const PartReach = 0.05;
+
+/** The largest footprint, in m², whose standing things a removal takes along: a prop, not a pavement (3 x 3 m). */
+export const StandArea = 9;
 
 /**
  * The entries that belong with a picked one, from its sector's record (R1 point 1, from R0 in the game): entries of the
@@ -87,7 +93,53 @@ export function gatherParts(picked: { index: number; position: V3; box: { min: V
       if (actors.length) out.push({ kind: "actors", index: it.index, nodeKind: it.kind, position: it.transform?.position ?? [0, 0, 0], actors });
     }
   }
+  // Things standing on it, or on what it takes along, at another x and y: their bottom at its top, their middle over
+  // it (a milk crate on a crate's lid hung in the air after the bake, EDGEweb's R1 run, 2026-12-31). Two layers up.
+  // Only for a prop (up to StandArea m² across): a pavement or a floor would take everything standing on it.
+  const area = (o: { min: V3; max: V3 }) => (o.max[0] - o.min[0]) * (o.max[1] - o.min[1]);
+  const taken = new Set([picked.index, ...out.map((g) => g.index)]);
+  let bases = area(b) > StandArea ? [] : [b, ...out.flatMap((g) => (g.kind === "entry" ? [items.find((i) => i.index === g.index)?.bounds].filter((x): x is { min: V3; max: V3 } => !!x) : []))];
+  for (let layer = 0; layer < 2 && bases.length; layer++) {
+    const next: { min: V3; max: V3 }[] = [];
+    const standsOn = (o: { min: V3; max: V3 }) => {
+      const mid = [(o.min[0] + o.max[0]) / 2, (o.min[1] + o.max[1]) / 2];
+      return bases.some((base) => Math.abs(o.min[2] - base.max[2]) <= PartReach && mid[0] >= base.min[0] && mid[0] <= base.max[0] && mid[1] >= base.min[1] && mid[1] <= base.max[1] && area(o) <= area(base) + 0.01);
+    };
+    for (const it of items) {
+      if (taken.has(it.index) || !MeshNodeKinds.includes(it.kind) || !it.transform || !it.bounds) continue;
+      // An instanced entry's copies stand each on their own: its box holds them all (a milk crate on the lid, its
+      // other copy on the ground beside the crate; the bottles in each).
+      const copies = it.instanceBounds && it.instanceBounds.length > 1 ? it.instanceBounds : undefined;
+      const on = copies ? copies.map((o, i) => (standsOn(o) ? i : -1)).filter((i) => i >= 0) : standsOn(it.bounds) ? [0] : [];
+      if (!on.length) continue;
+      taken.add(it.index);
+      next.push(...(copies ? on.map((i) => copies[i]) : [it.bounds]));
+      const some = copies && on.length < copies.length ? on : undefined;
+      const position = some && it.instances?.[some[0]] ? it.instances[some[0]].position : it.transform.position;
+      out.push({ kind: "entry", index: it.index, nodeKind: it.kind, resource: it.resource ?? undefined, position, why: "stands on it", ...(some ? { instances: some } : {}) });
+    }
+    bases = next;
+  }
   return out;
+}
+
+/**
+ * The exterior sectors whose grid cells a box touches, at levels 0 to 6, beside the picked one: an object's collision
+ * can be kept at several levels (R1, 2026-12-31: the crate's at levels 0, 1 and 2). A level L cell is 64 x 2^L m, and
+ * the sector is named for its cell: `exterior_<x>_<y>_<z>_<L>`. Empty when the picked sector is not an exterior one.
+ */
+export function collisionSectors(picked: string, box: { min: V3; max: V3 }): string[] {
+  const m = /^(.*\\)exterior_-?\d+_-?\d+_-?\d+_\d+\.streamingsector$/i.exec(picked);
+  if (!m) return [];
+  const out = new Set<string>();
+  for (let level = 0; level <= 6; level++) {
+    const c = 64 * 2 ** level;
+    const lo = box.min.map((v) => Math.floor(v / c));
+    const hi = box.max.map((v) => Math.floor(v / c));
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) out.add(`${m[1]}exterior_${x}_${y}_${z}_${level}.streamingsector`);
+  }
+  out.forEach((s) => s.toLowerCase() === picked.toLowerCase() && out.delete(s));
+  return [...out].slice(0, 32);
 }
 
 /**

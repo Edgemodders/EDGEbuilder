@@ -207,6 +207,8 @@ export interface WorldEditPart {
   fingerprint: { resource?: string; position: [number, number, number] };
   /** For a collision entry: only these actors, by index. */
   actors?: number[];
+  /** For an instanced entry: only these copies, by index (a milk crate on the lid, its other copy elsewhere). */
+  instances?: number[];
 }
 
 /** R1: what Selected Node offers to take along with a picked node, each ticked or not. */

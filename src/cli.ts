@@ -7,7 +7,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { bakeFilesOf, bakeHash, bakeInput, bakeRemovals, forgetInNote, needsPartRemovals, settleXl, solidForBake, writeRecord, type BakeProject } from "./bake";
-import { addRemoval, dropRemoval, listRemovals, removeRules, replacedSectors, type RemovalDone, type RemovalRefused, type SectorRecordItem } from "./removals";
+import { addRemoval, boxAround, boxesOf, dropRemoval, listRemovals, removeRules, replacedSectors, type RemovalDone, type RemovalRefused, type SectorRecordItem } from "./removals";
+import { collisionSectors } from "./worldedits";
 import { formatOf, newSceneId } from "./scene";
 import { BridgeClient, findBridge, isGameFolder, type InfoFrom, type MeshInfoResult, type SectorBuilt } from "./bridge";
 import { checkFiles, checkSceneData, editsOf, findOverlaps, groupBridgeWarnings, overlapFindings, type Dropped, type Finding } from "./check";
@@ -462,7 +463,17 @@ async function runRemovals(o: RemovalOptions): Promise<RemovalReport> {
     }
     const item = items.find((i) => i.index === o.entry);
     if (!item) return stop("no-entry", `${path.win32.basename(o.sector!)} has no entry ${o.entry} (it has ${items.length}, from 0).`);
-    const r = addRemoval(edits, item, items, o.sector!, { copy: o.copy, alone: o.alone });
+    // The collision other sectors keep for it (levels 1 and up of its grid): a sector not there is skipped.
+    const others: { sector: string; items: SectorRecordItem[] }[] = [];
+    const around = o.alone ? undefined : boxAround(boxesOf(item, o.copy));
+    for (const s of around ? collisionSectors(o.sector!, around) : []) {
+      try {
+        others.push({ sector: s, items: (await bridge.call<{ items?: SectorRecordItem[] }>("sector.nodes", { path: s, bounds: true })).items ?? [] });
+      } catch {
+        // No such sector at that level: nothing kept there.
+      }
+    }
+    const r = addRemoval(edits, item, items, o.sector!, { copy: o.copy, alone: o.alone, others });
     report.done = r.done;
     report.refused = r.refused;
     if (r.done.length) {

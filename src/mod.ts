@@ -45,9 +45,9 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placeOf, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, hidesLive, isNodeKind, meshUnderRay, placePart, type RecordItem, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
+import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, collisionSectors, decalUnderRay, hidesLive, isNodeKind, meshUnderRay, placePart, type RecordItem, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
-import { keptPart, mergeParts, partsFor, replacedSectors, type SectorRecordItem } from "./removals";
+import { boxAround, boxesOf, collisionPartsIn, keptPart, mergeParts, partsFor, replacedSectors, type SectorRecordItem } from "./removals";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
 import { findTools } from "./tools";
 import { isWikiUrl } from "./wikiPages";
@@ -1713,9 +1713,15 @@ async function lookNear(): Promise<WorldThing[]> {
 async function outlineThing(key: string, colour: number): Promise<void> {
   try {
     if (key.includes(":")) {
-      // A kind REDnode cannot outline (an instanced mesh on 2.51, REDnode #74) is asked once, not at every pick:
-      // each refusal was an ERROR line in REDnode's log (EDGEweb's R1 run, 2026-12-31).
-      if (typeof world.highlight === "function" && !cannotOutline.has(key)) await world.highlight(key, colour ? { outline: colour, fill: 1 } : null);
+      // A kind REDnode cannot outline (an instanced mesh on 2.51, REDnode #74) is not asked: REDnode answers false and
+      // logs a warning each time, one or two lines a pick (EDGEweb's R1 runs, 2026-12-31). Its pin marks it instead.
+      const kind = kindOfKey.get(key) ?? [state.worldObjects.picked, ...state.worldObjects.things].find((t) => t?.key === key)?.className;
+      if (kind && !hidesLive(kind)) {
+        if (colour && !cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for ${kind}; Add Pin marks it instead`);
+        cannotOutline.add(key);
+        return;
+      }
+      if (typeof world.highlight === "function") await world.highlight(key, colour ? { outline: colour, fill: 1 } : null);
       return;
     }
     const entity = liveThings.get(key) ?? (await world.entity(key));
@@ -1724,18 +1730,15 @@ async function outlineThing(key: string, colour: number): Promise<void> {
     await entity.QueueEvent(event);
   } catch (err) {
     const message = (err as Error).message;
-    if (/no render proxy/i.test(message)) {
-      if (!cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for this kind; the pin (Add Pin) marks it instead`);
-      cannotOutline.add(key);
-      return;
-    }
     // A door from before a save loaded is gone: nothing to outline, nothing to say.
     if (!/no longer exists/.test(message)) console.log(`Outline ${key}: ${message}`);
   }
 }
 
-/** Nodes REDnode said it cannot outline, by registry id, for this session. */
+/** Nodes of a kind REDnode cannot outline, by registry id, for this session: said once in the log. */
 const cannotOutline = new Set<string>();
+/** The node class of each thing hovered, by key, for outlines of things not picked or listed. */
+const kindOfKey = new Map<string, string>();
 
 /** The outlines on the game's own things as last sent to the game, by key. */
 const outlined = new Map<string, number>();
@@ -1861,6 +1864,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
         if (item && isNodeKind(p.what)) {
           pickRecord = { key: p.key, sector, sectorHash: found.sector, items, position: p.position };
           p.parts = partsFor(item, items, sector, found.sector);
+          void addOtherCollision(p, item, sector, seq);
         }
         // REDnode's registry names no file for some kinds (a worldCookedStaticMeshNode, found in game on
         // 2026-11-27): the sector's own record does, so the drawer can draw it and Drop a copy has a file.
@@ -1895,7 +1899,7 @@ async function findNode(p: WorldPicked, seq: number): Promise<void> {
 
 const recordCache = new Map<string, SectorRecordItem[]>();
 /** The sector record of the picked node, kept for choosing a copy without asking REDbridge again. */
-let pickRecord: { key: string; sector: string; sectorHash: string; items: SectorRecordItem[]; position?: V3 } | undefined;
+let pickRecord: { key: string; sector: string; sectorHash: string; items: SectorRecordItem[]; position?: V3; others?: { sector: string; items: SectorRecordItem[] }[] } | undefined;
 
 /** A sector's record with its entries' boxes, through REDbridge (the game's, a mod's or the project's), once per sector. */
 async function sectorRecord(sector: string): Promise<SectorRecordItem[]> {
@@ -1908,6 +1912,40 @@ async function sectorRecord(sector: string): Promise<SectorRecordItem[]> {
   return items;
 }
 
+/**
+ * The records of the sectors that may keep collision for a box beside the picked one (levels 0 to 6 of its grid,
+ * `collisionSectors`): R1, 2026-12-31, the crate's collision at levels 1 and 2 kept V stopping after the bake.
+ * A sector that is not there is remembered as empty.
+ */
+async function otherCollisionRecords(sector: string, box: { min: V3; max: V3 }): Promise<{ sector: string; items: SectorRecordItem[] }[]> {
+  const out: { sector: string; items: SectorRecordItem[] }[] = [];
+  for (const s of collisionSectors(sector, box)) {
+    if (!bridge?.running) break;
+    let items: SectorRecordItem[];
+    try {
+      items = await sectorRecord(s);
+    } catch {
+      recordCache.set(s.toLowerCase(), []);
+      continue;
+    }
+    if (items.some((i) => i.actors?.length)) out.push({ sector: s, items });
+  }
+  return out;
+}
+
+/** Adds the collision other sectors keep for the picked thing to Selected Node's list, once read; publishes. */
+async function addOtherCollision(p: WorldPicked, item: SectorRecordItem, sector: string, seq: number): Promise<void> {
+  const around = boxAround(boxesOf(item));
+  if (!around) return;
+  const others = await otherCollisionRecords(sector, around).catch(() => []);
+  if (seq !== pickSeq || !pickRecord || pickRecord.key !== p.key) return;
+  pickRecord.others = others;
+  const more = others.flatMap((o) => collisionPartsIn(boxesOf(item, p.copy), o.items, o.sector));
+  if (!more.length) return;
+  p.parts = [...(p.parts ?? []), ...more];
+  publish();
+}
+
 /** Selected Node's copy chooser: one copy (an index) or all (null); the parts are gathered again for that copy. */
 function chooseCopy(copy: number | null): void {
   const p = state.worldObjects.picked;
@@ -1918,7 +1956,8 @@ function chooseCopy(copy: number | null): void {
   p.copy = copy !== null && copy >= 0 && copy < n ? copy : undefined;
   if (p.copy !== undefined && item.instances?.[p.copy]) p.position = item.instances[p.copy].position;
   else if (pickRecord.position) p.position = pickRecord.position;
-  p.parts = partsFor(item, pickRecord.items, pickRecord.sector, pickRecord.sectorHash, p.copy);
+  const boxes = boxesOf(item, p.copy);
+  p.parts = [...partsFor(item, pickRecord.items, pickRecord.sector, pickRecord.sectorHash, p.copy), ...(pickRecord.others ?? []).flatMap((o) => collisionPartsIn(boxes, o.items, o.sector))];
 }
 
 /** A part ticked or not on Selected Node. */
@@ -2091,6 +2130,7 @@ async function tellHover(t: { door?: WorldThing; node?: WorldNode } | undefined 
       removedBy: editFor(scene.worldEdits, { sectorHash: n.sector, entry: n.instance })?.id,
     };
   }
+  if (thing) kindOfKey.set(thing.key, thing.className);
   channel.post({ type: "hover", thing });
   // Its collision data not read yet: told again once REDbridge has read the mesh, if the cursor is still on it.
   if (thing && thing.what === "mesh" && thing.collision === undefined) {
@@ -2298,6 +2338,9 @@ async function hideNode(id: string, what: string): Promise<boolean> {
  * Hides what an edit removes, and an entity's proxy mesh with it. False while the game has not taken all
  * of it (a sector not in yet, a proxy not found yet): tried again while the world is in.
  */
+/** Whether a removal's part is hidden live with it: not collision pieces nor some copies of an entry, which go only in the bake. */
+const hidesWith = (p: { actors?: number[]; instances?: number[] }): boolean => !p.actors?.length && !p.instances?.length;
+
 async function hideEdit(e: WorldEdit): Promise<boolean> {
   if (typeof world.setVisible !== "function" || state.world !== "ready") return false;
   // R1: the node at its number checked first, or found again (a game patch renumbers entries).
@@ -2322,7 +2365,7 @@ async function hideEdit(e: WorldEdit): Promise<boolean> {
   // R1: one copy of an entry is removed in a bake only; a live hide would take every copy (or none, for an
   // instanced mesh on 2.51). Its parts at the same place still hide; collision actors cannot live.
   let done = e.instances?.length ? true : await hideNode(id, e.id);
-  for (const part of e.parts ?? []) if (!part.actors?.length && !(await hideNode(registryId(part.node), `${part.label} with ${e.id}`))) done = false;
+  for (const part of e.parts ?? []) if (hidesWith(part) && !(await hideNode(registryId(part.node), `${part.label} with ${e.id}`))) done = false;
   await findProxies(e);
   for (const p of e.proxies ?? []) if (!(await hideNode(registryId(p), `the proxy of ${e.id}`))) done = false;
   const proxyMissing = (!isNodeKind(e.what) || placesEntity(e.node.type)) && !e.proxies?.length && (proxyLooks.get(id) ?? 0) < ProxyLooks;
@@ -2343,7 +2386,7 @@ async function showEdit(e: WorldEdit): Promise<boolean> {
   const id = registryId(e.node);
   pendingHides.delete(id);
   // R1: the nodes a removal hides live: its own (not for some copies only), its parts (not collision pieces), its proxies.
-  const hiddenBy = (x: WorldEdit) => [...(x.instances?.length ? [] : [x.node]), ...(x.parts ?? []).filter((p) => !p.actors?.length).map((p) => p.node), ...(x.proxies ?? [])];
+  const hiddenBy = (x: WorldEdit) => [...(x.instances?.length ? [] : [x.node]), ...(x.parts ?? []).filter(hidesWith).map((p) => p.node), ...(x.proxies ?? [])];
   // Another removal still hiding a node keeps it hidden (Undo of a copy joining a removal shows only what it added).
   const stillHidden = new Set([...scene.worldEdits, ...[...onEdits.values()].flat()].filter((x) => x.action === "remove").flatMap(hiddenBy).map((n) => registryId(n).toLowerCase()));
   if (stillHidden.has(id.toLowerCase()) && !e.parts?.length) return true;
@@ -2474,7 +2517,7 @@ async function removePicked(): Promise<void> {
     step();
     already.instances = [...already.instances, p.copy].sort((a, b) => a - b);
     // Its ticked parts join too: a new entry is added (and hidden), a collision entry's actors are merged.
-    for (const x of mergeParts(already, (p.parts ?? []).filter((x) => x.on))) if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
+    for (const x of mergeParts(already, (p.parts ?? []).filter((x) => x.on))) if (hidesWith(x)) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
     p.removedBy = already.id;
     // Every copy taken: the whole entry, which the game can also hide live (REDbridge said so on EDGEweb's run, 2026-12-31).
     if (already.copies && already.instances.length >= already.copies) {

@@ -112,6 +112,7 @@ export function sceneSchema(format: 1 | 2 | 3): Schema {
             label: { type: "string" },
             fingerprint: { type: "object", properties: { resource: { type: "string" }, position: vec(3, "Where the part is") } },
             actors: { type: "array", items: { type: "integer", minimum: 0 } },
+            instances: { type: "array", items: { type: "integer", minimum: 0 } },
           },
         },
       },

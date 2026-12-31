@@ -78,7 +78,7 @@ export function bakeRemovals(edits: WorldEdit[] = []): {
     removals.push({ sector: e.node.sector, index: e.node.entry, kind: e.node.type, ...(e.node.globalId ? { hash: e.node.globalId } : {}), ...(e.instances?.length ? { instances: [...e.instances] } : {}) });
     for (const p of e.parts ?? []) {
       if (!p.node.sector) continue;
-      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...(p.node.globalId ? { hash: p.node.globalId } : {}), ...(p.actors?.length ? { actors: [...p.actors] } : {}) });
+      removals.push({ sector: p.node.sector, index: p.node.entry, kind: p.node.type, ...(p.node.globalId ? { hash: p.node.globalId } : {}), ...(p.actors?.length ? { actors: [...p.actors] } : {}), ...(p.instances?.length ? { instances: [...p.instances] } : {}) });
     }
   }
   return { removals, unnamed: removalsAsked.filter((e) => !named.includes(e)) };
@@ -98,7 +98,7 @@ export function bakeHash(objects: SceneObject[], edits: WorldEdit[] = []): strin
   // R1's copies and parts join only when set, so a bake from before them does not read as changed.
   const removals = edits
     .filter((e) => e.action === "remove")
-    .map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...(e.instances?.length ? [{ i: e.instances }] : []), ...(e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null]) }] : [])]);
+    .map((e) => [e.action, e.node.sector.toLowerCase(), e.node.entry, e.node.type, ...(e.instances?.length ? [{ i: e.instances }] : []), ...(e.parts?.length ? [{ p: e.parts.map((p) => [p.node.sector.toLowerCase(), p.node.entry, p.actors ?? null, ...(p.instances?.length ? [p.instances] : [])]) }] : [])]);
   return createHash("sha256").update(JSON.stringify(removals.length ? [parts, removals] : parts)).digest("hex").slice(0, 16);
 }
 
