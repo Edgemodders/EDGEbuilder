@@ -1645,6 +1645,8 @@ The second bake, `r1_removal_test_2`, made with `removals add` (crate, ad stand,
 | C9 | Scene tab: New path (before any point) | No gizmo, no line across the screen |
 | C10 | Shift+P on the floor two or three times; select the path | The gizmo stands at the middle of the points; X, Y and Z show the first point. Type a Z 1 m higher and Apply: the whole path rises 1 m. Turn it with the ring: it turns round the gizmo |
 
+**Test 53 and the second bake deployed on 2026-12-31 at 15:28 and 15:29** (the first bake taken out), by EDGEweb on the owner's yes: step 13 again and C7 to C10 wait for EDGEweb's next test session.
+
 C6's two points, fixed after (test 53): a path's X, Y and Z fields show its first point, and a typed value moves the whole path by the difference (`fieldPlace`); its gizmo stands at the middle of its points and a turn goes round it; a path with no point has no gizmo.
 
 ### Remember camera position (0.14.1)
