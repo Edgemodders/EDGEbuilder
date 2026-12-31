@@ -12,9 +12,14 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **New**
 
-- Remove from world takes along what belongs to the picked object: Selected Node lists, ticked, the entries at its place (a lid on a crate, the sand and rubbish in a bin, a player blocker under an ad stand) and the collision pieces kept apart for it. Untick any to leave it.
+- Remove from world takes along what belongs to the picked object: Selected Node lists, ticked, the entries at its place (a lid on a crate, the sand and rubbish in a bin, a player blocker under an ad stand), the things standing on it (bottles on a lid), and the collision pieces kept apart for it, also those the game keeps in its coarser sectors. Untick any to leave it.
 - The command line has `removals list`, `add` and `drop`: a scene's removals of the game's own objects, edited from outside the game by the same rules as Selected Node (for REDcode's sector view, https://github.com/Edgemodders/EDGEbuilder/issues/15). `bake` stops when its REDbridge is too old for one copy or collision pieces, and warns when the project replaces a sector the scene removes from.
 - One copy of an instanced mesh can be removed: Selected Node's **Copies** row picks it, and another copy picked later joins the same removal. One copy and collision pieces go only in a bake (REDbridge 0.25.0 or later; an older one is refused, since it would remove the whole entry).
+
+**Fixed**
+
+- A path's X, Y and Z fields show its first point, and its gizmo stands at the middle of its points (it stood where the camera was when the path was made); a path with no point yet has no gizmo.
+- A path's row in the Objects drawer no longer shows "undefined" in its tooltip.
 
 ## 0.14.1 (2026-12-30)
 
