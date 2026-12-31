@@ -10,6 +10,18 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+## 0.14.2 (2026-12-31)
+
+<!-- nexus
+New: Remove takes along what belongs to an object: a lid, a bin's contents, things standing on it, its collision
+New: Remove finds an object's collision in the game's coarser sectors too, so V can walk where it stood after a bake
+New: One copy of a mesh the game places as several can be removed; it goes in the bake
+New: The command line can list, add and drop a scene's removals, for REDcode's sector view
+Fixed: A path's fields and gizmo show its points, not where the camera was when it was made
+Fixed: Fewer log lines for objects the game cannot outline; a path's tooltip in the Objects drawer
+Needs: REDnode 0.81.0 or later (on game 2.51, REDnode 0.97.0 or later); REDbridge 0.25.0 to bake single copies
+-->
+
 **New**
 
 - Remove from world takes along what belongs to the picked object: Selected Node lists, ticked, the entries at its place (a lid on a crate, the sand and rubbish in a bin, a player blocker under an ad stand), the things standing on it (bottles on a lid), and the collision pieces kept apart for it, also those the game keeps in its coarser sectors. Untick any to leave it.
