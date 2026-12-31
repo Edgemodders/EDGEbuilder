@@ -1578,13 +1578,13 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 
 R1 points 1 to 3, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-30. After a pick, the sector's record is read once (REDbridge's `sector.nodes` with boxes) and Selected Node lists, ticked, what belongs at the picked place: entries at the same x and y whose boxes touch it (**on it**: a lid; **in it**: a bin's sand and rubbish; **same place**: a player blocker), and the collision pieces (actors) lying in its box (**its collision**). An instanced entry gets **Copies: All N, 1, 2, ...**: one copy chosen is removed in a bake only, and another copy chosen later joins the same removal. Collision pieces are baked only. Before a bake the parts are found again as the removal is. A bake with one copy or collision pieces needs REDbridge 0.25.0 or later and is refused on an older one. Checked outside the game on R0's sector with REDbridge 0.25.0 (`gatherParts` on the real record: the crate takes its lid and actor 24 of entry 3579; the ad stand's destruction node takes the stand and actor 4 of 3581; trash-can entry 3229's copy 2 takes the sand and the rubbish in it, copy 1 nothing) and in the smoke test.
 
-**Deployed on 2026-12-31 at 07:03** as 0.14.2 test 48 (with #15's `removals` command), REDnode 0.107.1, by EDGEweb on the owner's yes. Waits for EDGEweb's next test session.
+**Deployed on 2026-12-31 at 07:03** as 0.14.2 test 48 (with #15's `removals` command), REDnode 0.107.1, by EDGEweb on the owner's yes.
 
 Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport V), a scene open, Edit on, World tab, **Pick under the cursor** on. REDbridge 0.25.0 or later.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Click the cargo crate (x −1457.4, y 1204.8) | Selected Node: under its lines, **Takes along:** "StaticMesh cargo_crate_b_lid_a.mesh (on it)" and "collision, 1 piece (its collision; only in a bake, V may still bump into it until then)", both ticked |
+| 1 | Click the cargo crate (x −1457.4, y 1204.8) | Selected Node: under its lines, **Takes along:** "CookedStaticMesh cargo_crate_b_lid_a.mesh (on it)" and "collision, 1 piece (its collision; only in a bake, V may still bump into it until then)", both ticked |
 | 2 | **Remove from world** | The message says it was removed with 1 part at its place and that its collision goes only in the bake. Look: are the crate and its lid both gone? |
 | 3 | Walk V into where the crate stood | V still stops there (the collision piece, live) |
 | 4 | Ctrl+Z | Look: are the crate and its lid both back? |
@@ -1593,11 +1593,27 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 | 7 | With 2 pressed, untick the sand; **Remove from world** | The message: copy 2 is in the scene's removals with 1 part, and stays in view until you bake. Look: is the rubbish in the second bin gone, both bins still there? |
 | 8 | Pick entry 3229 again from the drawer | The Copies row shows 2 struck through, no All button; Restore is shown. Press **1**: Remove is shown |
 | 9 | **Remove from world** | "Copy 1 of ... joins ...: the bake removes copies 1, 2" |
-| 10 | Click the ad stand's screen (x −1456.6, y 1211.5) | Selected Node lists the stand mesh `ad_digital_stand_frame_a.mesh` "(same place)" and "collision, 1 piece", or, when the click meets the stand itself, the destruction node `ad_digital_stand_frame_a_screen_d_dst.mesh` "(same place)" with the collision; **Remove from world** |
+| 10 | Click the ad stand's screen (x −1456.6, y 1211.5) | Selected Node lists the stand mesh `ad_digital_stand_frame_a.mesh` "(same place)" and "collision, 1 piece", or, when the click meets the stand itself, the destruction node `ad_digital_stand_frame_a_screen_d_dst.mesh` "(in it)" with the collision; **Remove from world** |
 | 11 | Bake tab | Lines: "1 removal takes only some copies of an entry (2 of 2)", and "Taken along: 2 parts at the same place (a lid, a player blocker) and 2 collision pieces, which go only in the bake" (the numbers as picked). No error |
 | 12 | Bake to project, pack and deploy as in B4-1, game restarted, the save loaded | Look: are the crate, its lid, both trash cans and the rubbish in the second one gone, and the ad stand gone? |
 | 13 | Walk V through where the crate and the ad stand stood | V walks through both |
 | R | Optional: Settings, REDbridge path set to a 0.24.0 copy; Bake tab | An error names REDbridge 0.25.0, and Bake is refused |
+
+**Steps 1 to 11 passed by EDGEweb's run on 2026-12-31** (0.14.2 test 48, REDnode 0.107.1, REDbridge 0.25.0, game 2.51, 09:18 to 09:23; every Look looked at): 1, entry 2614, Takes along the lid (on it) and collision, 1 piece, both ticked, some seconds after the pick; 2, the message as written, crate and lid gone; 3, V held W for 5 s and stopped at the crate's edge (−1456.32, 1206.28); 4, "Undo: 1 back in the world.", both back; 5 and 6 as written; 7, the packaging went, the sand, a bag and both bins stayed; 8 and 9 as written; 10, the click met the frame (entry 2578), which takes the screen `ad_digital_stand_frame_a_screen_d_dst.mesh` "(in it)" and collision, 1 piece, both gone; 11, "1 removal takes only some copies of an entry (2 of 2)" and "Taken along: 3 parts ... and 2 collision pieces" (three: the crate was removed again after step 4). The page's words differ from the steps in two places, both the steps' to correct: a kind reads "CookedStaticMesh", not "StaticMesh", and a part inside the picked box reads "(in it)". **Steps 12 and 13 are left**: EDGEweb's scene `r1_removal_test` was baked by the command line into a folder of this session's own and packed (its `.xl` alone, since only removals: eight entries, `instanceDeletions: [0, 1]` on 3229, `actorDeletions` `[24]` on 3579 and `[4]` on 3581), to deploy at the owner's yes.
+
+Found in the run, fixed after it (not in test 48):
+1. After Undo, Selected Node and the drawer still said "Removed by this scene" with Restore in place of Remove until the next pick: Undo and Redo now work out each listed and picked thing's removal again (`refreshRemovedBy`).
+2. With only copy 2 removed, pressing 1 still said "Removed by this scene": the line now says "Copy 2 of 2 removed by this scene (...), in the bake."
+3. With one copy pressed, Remove's tooltip said "Hidden now": it now says one copy stays in view until the bake.
+4. REDbridge warned on the bake that every copy of 3229 was removed one by one: the last copy joining a removal now makes it the whole entry (the game hides it live where it can), in the panel and in `removals add`.
+
+Checks for the next deploy:
+
+| # | Do | Expect |
+|---|---|---|
+| C1 | Remove the crate; Ctrl+Z | Selected Node no longer says "Removed by this scene"; Remove is shown, not Restore |
+| C2 | Entry 3229 from the drawer: press 2, Remove; pick it again, press 1 | The line says "Copy 2 of 2 removed by this scene (...), in the bake."; Remove's tooltip says the copy stays in view until the bake |
+| C3 | **Remove from world** | "Copy 1 of ... joins ...: that is all 2 copies, so it removes the whole entry now"; the Bake tab says "1 removal takes several copies of a mesh at once (2 in all)" |
 
 ### Remember camera position (0.14.1)
 

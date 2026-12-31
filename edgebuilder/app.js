@@ -3533,6 +3533,9 @@ function renderWorld(s) {
   const d = picked2.door;
   const kept = picked2.stateBy ? s.scene.worldEdits.find((e) => e.id === picked2.stateBy) : void 0;
   const where = node ? `${node.type}, entry ${node.entry} (node ${node.node}) in ${node.sector ? shortName(node.sector) : node.sectorHash}` : "";
+  const removedEdit = picked2.removedBy ? s.scene.worldEdits.find((e) => e.id === picked2.removedBy) : void 0;
+  const gone = removedEdit?.instances?.length && (picked2.copyPlaces?.length ?? 0) > removedEdit.instances.length ? removedEdit.instances : void 0;
+  const removedLine = !picked2.removedBy ? "" : gone ? `Cop${gone.length === 1 ? "y" : "ies"} ${gone.map((i) => i + 1).join(", ")} of ${picked2.copyPlaces.length} removed by this scene (${picked2.removedBy}), in the bake.` : `Removed by this scene (${picked2.removedBy}).`;
   $2("worldPicked").textContent = [
     picked2.label,
     picked2.resource ?? "",
@@ -3544,18 +3547,16 @@ function renderWorld(s) {
     where || picked2.note || "",
     picked2.ref ? `reference ${picked2.ref}` : "",
     picked2.proxies?.length ? `and its proxy mesh: ${picked2.proxies.map((p) => `entry ${p.entry} in ${p.sector ? shortName(p.sector) : p.sectorHash}`).join(", ")}` : "",
-    picked2.removedBy ? `Removed by this scene (${picked2.removedBy}).` : "",
+    removedLine,
     kept ? `Kept ${doorStateText(kept.door)} by this scene (${kept.id}).` : ""
   ].filter(Boolean).join("\n");
   $2("worldWarnings").textContent = picked2.warnings.join("\n");
   $2("worldWarnings").hidden = !picked2.warnings.length;
-  const removedEdit = picked2.removedBy ? s.scene.worldEdits.find((e) => e.id === picked2.removedBy) : void 0;
-  const gone = removedEdit?.instances?.length && (picked2.copyPlaces?.length ?? 0) > removedEdit.instances.length ? removedEdit.instances : void 0;
   renderCopiesAndParts(picked2, gone);
   const removed = !!picked2.removedBy && !(gone && picked2.copy !== void 0 && !gone.includes(picked2.copy));
   $2("worldRemove").hidden = removed;
   $2("worldRemove").toggleAttribute("disabled", removed || !s.scene.file || wo.status === "unavailable" || !node && !!picked2.note && !picked2.note.startsWith("Looking"));
-  $2("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
+  $2("worldRemove").title = !s.scene.file ? "Open a scene first: a removal is kept in the open scene" : picked2.copy !== void 0 ? "Delete this copy. Kept in the scene and removed in the bake: the game cannot hide one copy, so it stays in view until then. Restore or Undo takes the removal back" : "Delete. Hidden now, kept in the scene; Restore or Undo brings it back";
   $2("worldRestore").hidden = !picked2.removedBy;
   const canSet = picked2.what === "door" && !!d && (d.open !== void 0 || d.locked !== void 0) && !removed;
   const off = !s.scene.file || s.world !== "ready" || !node && !!picked2.note && !picked2.note.startsWith("Looking");

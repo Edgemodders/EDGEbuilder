@@ -3134,6 +3134,16 @@ async function setTransforms(items, merge = false) {
   scene.save();
   publish();
 }
+function refreshRemovedBy() {
+  const by = (t) => {
+    const node = t.node;
+    if (node) return editFor(scene.worldEdits, node)?.id;
+    return scene.worldEdits.find((x) => x.action === "remove" && (sameId(x.node.globalId, t.key) || registryId(x.node).toLowerCase() === t.key.toLowerCase()))?.id;
+  };
+  for (const t of state.worldObjects.things) t.removedBy = by(t);
+  const p = state.worldObjects.picked;
+  if (p) p.removedBy = by(p);
+}
 function step(before = scene.state()) {
   past.push({ ...before, selected: before.selected ?? [...state.selected] });
   if (past.length > HistoryLength) past.shift();
@@ -3145,6 +3155,7 @@ async function travel(from, to, word) {
   to.push({ ...scene.state(), selected: [...state.selected] });
   const ch = scene.restore(s);
   const standIns = await changeEdits(ch.show, ch.hide);
+  refreshRemovedBy();
   const count = (edits, action) => edits.filter((e) => e.action === action).length;
   const doorsChanged = new Set([...ch.show, ...ch.hide].filter((e) => e.action === "door").map((e) => registryId(e.node))).size;
   for (const o of ch.gone) await removePreview(o);
@@ -4213,8 +4224,14 @@ async function removePicked() {
     step();
     already.instances = [...already.instances, p.copy].sort((a, b) => a - b);
     for (const x of mergeParts(already, (p.parts ?? []).filter((x2) => x2.on))) if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
-    scene.save();
     p.removedBy = already.id;
+    if (already.copies && already.instances.length >= already.copies) {
+      already.instances = void 0;
+      scene.save();
+      await hideEdit(already);
+      return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.`, "ok");
+    }
+    scene.save();
     return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
   }
   if (already) return say(`${p.label} is removed already (${already.id}). Restore on the Scene tab brings it back.`, "info");

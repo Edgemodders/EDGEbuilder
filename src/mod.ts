@@ -1037,6 +1037,21 @@ async function setTransforms(items: { id: string; transform: SceneTransform }[],
 // The scene as it was before each change (`past`, `future`, at the top). Undo puts one back and
 // changes only the previews that differ; Redo the other way. Selecting and previews are not steps.
 
+/**
+ * Which removal takes each listed world thing and the picked one, from the scene as it is now: after an Undo or Redo
+ * Selected Node said "Removed by this scene" until the next pick (EDGEweb's R1 run, 2026-12-31).
+ */
+function refreshRemovedBy(): void {
+  const by = (t: WorldThing): string | undefined => {
+    const node = (t as WorldPicked).node;
+    if (node) return editFor(scene.worldEdits, node)?.id;
+    return scene.worldEdits.find((x) => x.action === "remove" && (sameId(x.node.globalId, t.key) || registryId(x.node).toLowerCase() === t.key.toLowerCase()))?.id;
+  };
+  for (const t of state.worldObjects.things) t.removedBy = by(t);
+  const p = state.worldObjects.picked;
+  if (p) p.removedBy = by(p);
+}
+
 /** Call before a change: remembers the scene as it is, and forgets what Redo had. */
 function step(before: SceneState = scene.state()): void {
   past.push({ ...before, selected: before.selected ?? [...state.selected] });
@@ -1050,6 +1065,7 @@ async function travel(from: SceneState[], to: SceneState[], word: "Undo" | "Redo
   to.push({ ...scene.state(), selected: [...state.selected] });
   const ch = scene.restore(s);
   const standIns = await changeEdits(ch.show, ch.hide);
+  refreshRemovedBy();
   const count = (edits: WorldEdit[], action: WorldEdit["action"]) => edits.filter((e) => e.action === action).length;
   const doorsChanged = new Set([...ch.show, ...ch.hide].filter((e) => e.action === "door").map((e) => registryId(e.node))).size;
   for (const o of ch.gone) await removePreview(o);
@@ -2448,8 +2464,15 @@ async function removePicked(): Promise<void> {
     already.instances = [...already.instances, p.copy].sort((a, b) => a - b);
     // Its ticked parts join too: a new entry is added (and hidden), a collision entry's actors are merged.
     for (const x of mergeParts(already, (p.parts ?? []).filter((x) => x.on))) if (!x.actors?.length) await hideNode(registryId(x.node), `${x.label} with ${already.id}`);
-    scene.save();
     p.removedBy = already.id;
+    // Every copy taken: the whole entry, which the game can also hide live (REDbridge said so on EDGEweb's run, 2026-12-31).
+    if (already.copies && already.instances.length >= already.copies) {
+      already.instances = undefined;
+      scene.save();
+      await hideEdit(already);
+      return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.`, "ok");
+    }
+    scene.save();
     return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
   }
   if (already) return say(`${p.label} is removed already (${already.id}). Restore on the Scene tab brings it back.`, "info");

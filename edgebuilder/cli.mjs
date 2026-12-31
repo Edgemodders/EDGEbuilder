@@ -360,7 +360,9 @@ function addRemoval(edits, item, items, sector, opts = {}) {
   if (already.instances.includes(opts.copy)) return { done: [], refused: [] };
   already.instances = [...already.instances, opts.copy].sort((a, b) => a - b);
   const added = mergeParts(already, fresh.parts ?? []);
-  return { done: [{ did: "joined", id: already.id, ...at, ...added.length ? { parts: added.length } : {} }], refused: [] };
+  const all = already.instances.length >= copies;
+  if (all) already.instances = void 0;
+  return { done: [{ did: all ? "all copies" : "joined", id: already.id, ...at, ...added.length ? { parts: added.length } : {} }], refused: [] };
 }
 function dropRemoval(edits, sector, entry, copy) {
   const at = { sector, entry, ...copy !== void 0 ? { copy } : {} };

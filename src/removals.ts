@@ -166,7 +166,10 @@ export function addRemoval(
   if (already.instances.includes(opts.copy)) return { done: [], refused: [] };
   already.instances = [...already.instances, opts.copy].sort((a, b) => a - b);
   const added = mergeParts(already, fresh.parts ?? []);
-  return { done: [{ did: "joined", id: already.id, ...at, ...(added.length ? { parts: added.length } : {}) }], refused: [] };
+  // Every copy taken: the whole entry (REDbridge says as much when it bakes all of an entry's copies one by one).
+  const all = already.instances.length >= copies;
+  if (all) already.instances = undefined;
+  return { done: [{ did: all ? "all copies" : "joined", id: already.id, ...at, ...(added.length ? { parts: added.length } : {}) }], refused: [] };
 }
 
 /** Drops the removal of a sector's entry (one copy with `copy`) from `edits`. Changes `edits` in place. */
