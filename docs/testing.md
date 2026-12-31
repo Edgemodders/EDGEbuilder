@@ -1614,6 +1614,7 @@ Checks for the next deploy:
 | C1 | Remove the crate; Ctrl+Z | Selected Node no longer says "Removed by this scene"; Remove is shown, not Restore |
 | C2 | Entry 3229 from the drawer: press 2, Remove; pick it again, press 1 | The line says "Copy 2 of 2 removed by this scene (...), in the bake."; Remove's tooltip says the copy stays in view until the bake |
 | C3 | **Remove from world** | "Copy 1 of ... joins ...: that is all 2 copies, so it removes the whole entry now"; the Bake tab says "1 removal takes several copies of a mesh at once (2 in all)" |
+| C4 | In a scene with a path, open the Objects drawer and hover the path's row | The tooltip says "A path" above its position, not "undefined" (seen by EDGEweb in the same run, fixed after) |
 
 ### Remember camera position (0.14.1)
 

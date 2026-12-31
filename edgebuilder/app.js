@@ -3386,7 +3386,8 @@ function renderDrawer(s) {
   const html = shown.objects.map((o) => {
     const end = confirming === o.id ? `<span slot="end" class="confirm">${isOpen ? "Delete?" : "Delete for good?"}<button data-act="yes" data-id="${esc(o.id)}">Yes</button><button data-act="no">No</button></span>` : `<span slot="end">${o.group ? `<span class="grouptag">${esc(groupName(o.group) ?? "")}</span>` : ""}${o.resource || o.record ? `<button class="icon" data-act="eye" data-id="${esc(o.id)}" aria-pressed="${objectPreview && objectLike?.id === o.id}" title="Its preview beside this drawer, with Drop a copy">${EyeIcon}</button>` : ""}<button class="act" data-act="trash" data-id="${esc(o.id)}" title="Delete">${TrashIcon}</button></span>`;
     const [x, y, z] = o.transform.position.map((v2) => v2.toFixed(1));
-    return `<rn-item value="${esc(o.id)}" title="${esc(`${o.resource}
+    const what = o.resource ?? o.record ?? (o.kind === "path" ? "A path" : o.kind);
+    return `<rn-item value="${esc(o.id)}" title="${esc(`${what}
 ${x}, ${y}, ${z}`)}"${isOpen && s.selected.includes(o.id) ? " selected" : ""}>${esc(o.id)}${end}</rn-item>`;
   }).join("");
   if (html !== drawerHtml) $2("drawerList").innerHTML = drawerHtml = html;
