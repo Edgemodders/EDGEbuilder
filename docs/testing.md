@@ -1578,6 +1578,8 @@ Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport
 
 R1 points 1 to 3, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-30. After a pick, the sector's record is read once (REDbridge's `sector.nodes` with boxes) and Selected Node lists, ticked, what belongs at the picked place: entries at the same x and y whose boxes touch it (**on it**: a lid; **in it**: a bin's sand and rubbish; **same place**: a player blocker), and the collision pieces (actors) lying in its box (**its collision**). An instanced entry gets **Copies: All N, 1, 2, ...**: one copy chosen is removed in a bake only, and another copy chosen later joins the same removal. Collision pieces are baked only. Before a bake the parts are found again as the removal is. A bake with one copy or collision pieces needs REDbridge 0.25.0 or later and is refused on an older one. Checked outside the game on R0's sector with REDbridge 0.25.0 (`gatherParts` on the real record: the crate takes its lid and actor 24 of entry 3579; the ad stand's destruction node takes the stand and actor 4 of 3581; trash-can entry 3229's copy 2 takes the sand and the rubbish in it, copy 1 nothing) and in the smoke test.
 
+**Deployed on 2026-12-31 at 07:03** as 0.14.2 test 48 (with #15's `removals` command), REDnode 0.107.1, by EDGEweb on the owner's yes. Waits for EDGEweb's next test session.
+
 Before: on R0's Watson street (x −1440, y 1208, z 19; the session can teleport V), a scene open, Edit on, World tab, **Pick under the cursor** on. REDbridge 0.25.0 or later.
 
 | # | Do | Expect |
