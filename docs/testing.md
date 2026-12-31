@@ -1616,6 +1616,18 @@ Checks for the next deploy:
 | C3 | **Remove from world** | "Copy 1 of ... joins ...: that is all 2 copies, so it removes the whole entry now"; the Bake tab says "1 removal takes several copies of a mesh at once (2 in all)" |
 | C4 | In a scene with a path, open the Objects drawer and hover the path's row | The tooltip says "A path" above its position, not "undefined" (seen by EDGEweb in the same run, fixed after) |
 
+**C1 to C4 passed by EDGEweb's run on 2026-12-31** (0.14.2 test 50, REDnode 0.107.2, REDbridge 0.25.0, 14:01 to 14:05): C1, after Ctrl+Z the line gone, Takes along back, Remove shown, crate and lid back; C2, the copies line and the tooltip as written; C3, the message as written, the Bake tab's "several copies ... (2 in all)" and "Taken along: 2 parts at the same place"; C4, "A path".
+
+Found in that run, fixed after (not in test 50):
+5. After C3, "it removes the whole entry now", but both bins were still drawn (REDnode marks an instanced mesh hidden, the game keeps drawing it): a removal of an instanced mesh now says it stays in view until the bake (`hidesLive` in worldedits.ts).
+6. Picking entry 3229 put five "no render proxy" ERROR lines in REDnode's log: a node REDnode cannot outline is asked once a session (`cannotOutline`).
+7. A path's Selected Object line named the path's own place (where the camera was), not its first point: it now says "starts at" its first point in the world and how many points it has.
+
+| # | Do | Expect |
+|---|---|---|
+| C5 | Entry 3229 from the drawer, All pressed, **Remove from world** | The message says it is in the scene's removals and stays in view until you bake; REDnode's log has at most one line about outlining it |
+| C6 | Scene tab: New path, Shift+P on the floor away from the camera; look at Selected Object | "starts at" gives that point's place (near the floor), and "1 point" |
+
 ### Remember camera position (0.14.1)
 
 Asked by the owner on 2026-12-17. Settings, While Edit is on: **Remember camera position**, off by default (`#rememberCamera`, localStorage). The viewport keeps the editor camera's place and heading whenever its camera goes (Edit off, a save loading), in localStorage, and with the switch on, the next Edit session starts the camera there instead of at V's view (`keepCameraPose`, `setRememberCamera` in viewport.ts). Go to from the Objects drawer still wins when it turns Edit on.

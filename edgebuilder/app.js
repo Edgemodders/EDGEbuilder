@@ -2507,9 +2507,12 @@ ${sel.length - shown} not in the world` : ""}`;
   }
   const [x, y, z] = o.transform.position;
   if (o.kind === "path") {
+    const pts = o.path?.points.length ? pathInWorld(o.path, o.transform).points : [];
+    const first = pts[0]?.position;
+    const where = first ? `starts at ${first.map((v2) => v2.toFixed(2)).join(", ")}, ${pts.length} point${pts.length === 1 ? "" : "s"}` : `no points yet, made at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`;
     $2("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.name ?? o.id}
 path ${o.id}${o.path?.closed ? ", closed" : ""}
-starts at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}
+${where}
 drawn over the game, not baked`;
     return;
   }

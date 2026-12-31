@@ -112,6 +112,17 @@ export function placePart(
   return moved ? { at: "moved", entry: moved.index, node: moved.node } : { at: "lost" };
 }
 
+/**
+ * Kinds the game keeps drawing when REDnode hides them: an instanced mesh on 2.51 (R0; REDnode marks it hidden, the
+ * game has no render proxy for it, REDnode #74). A removal of one goes only in the bake, and the messages say so.
+ */
+export const NotHiddenLive = ["worldInstancedMeshNode"];
+
+/** Whether hiding a node of this kind live takes it out of view. */
+export function hidesLive(kind: string): boolean {
+  return !NotHiddenLive.includes(kind);
+}
+
 /** Bent meshes (roads, curbs, long walls): their boxes are far bigger than their shapes. */
 export const BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
 

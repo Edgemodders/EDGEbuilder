@@ -423,7 +423,11 @@ function renderSelected(sel: SceneObject[], s: Snapshot): void {
   }
   const [x, y, z] = o.transform.position;
   if (o.kind === "path") {
-    $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.name ?? o.id}\npath ${o.id}${o.path?.closed ? ", closed" : ""}\nstarts at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}\ndrawn over the game, not baked`;
+    // Its first point in the world: the path's own place is where the camera was when it was made (EDGEweb, 2026-12-31).
+    const pts = o.path?.points.length ? pathInWorld(o.path, o.transform).points : [];
+    const first = pts[0]?.position;
+    const where = first ? `starts at ${first.map((v) => v.toFixed(2)).join(", ")}, ${pts.length} point${pts.length === 1 ? "" : "s"}` : `no points yet, made at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`;
+    $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.name ?? o.id}\npath ${o.id}${o.path?.closed ? ", closed" : ""}\n${where}\ndrawn over the game, not baked`;
     return;
   }
   $("selected").textContent = `${oneGroup ? `${oneGroup.name}: ` : ""}${o.id}\n${o.resource ?? o.record ?? o.kind}\n${o.appearance ? `appearance ${o.appearance}\n` : ""}at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}${o.entityId ? `\nentity ${o.entityId}` : "\nnot in the world"}`;

@@ -45,7 +45,7 @@ import {
 } from "./bake";
 import { Scene, forReader, readSceneFile, yawToQuaternion, type SceneFile, type SceneState } from "./scene";
 import { SectorKinds, bridgeKinds, editsInSector, levelsOf, nodeRows, placeOf, placesEntity, sectorHash, sectorMatches, sectorName, sectorRows, shortKind, type FoundSector, type SectorItem } from "./sectors";
-import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, isNodeKind, meshUnderRay, placePart, type RecordItem, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
+import { DecalNodeKinds, DefaultKinds, KindLabels, LostText, MeshNodeKinds, decalUnderRay, hidesLive, isNodeKind, meshUnderRay, placePart, type RecordItem, doorActions, doorAfter, doorStateText, doorUnderRay, editFor, editId, idText, kindOfClass, looksLike, placeAgain, questWarnings, readableEdits, registryId, removeNotes, sameId, type NodeLook } from "./worldedits";
 import { movePreview, sameTransform } from "./move";
 import { keptPart, mergeParts, partsFor, replacedSectors, type SectorRecordItem } from "./removals";
 import { checkModelPath, deskDir, filePlaces, listFolder, scanModels } from "./models";
@@ -1713,7 +1713,9 @@ async function lookNear(): Promise<WorldThing[]> {
 async function outlineThing(key: string, colour: number): Promise<void> {
   try {
     if (key.includes(":")) {
-      if (typeof world.highlight === "function") await world.highlight(key, colour ? { outline: colour, fill: 1 } : null);
+      // A kind REDnode cannot outline (an instanced mesh on 2.51, REDnode #74) is asked once, not at every pick:
+      // each refusal was an ERROR line in REDnode's log (EDGEweb's R1 run, 2026-12-31).
+      if (typeof world.highlight === "function" && !cannotOutline.has(key)) await world.highlight(key, colour ? { outline: colour, fill: 1 } : null);
       return;
     }
     const entity = liveThings.get(key) ?? (await world.entity(key));
@@ -1721,10 +1723,19 @@ async function outlineThing(key: string, colour: number): Promise<void> {
     const event = await api.$new("entRenderHighlightEvent", { seeThroughWalls: false, opacity: colour ? 1 : 0, outlineIndex: colour, fillIndex: 0 });
     await entity.QueueEvent(event);
   } catch (err) {
+    const message = (err as Error).message;
+    if (/no render proxy/i.test(message)) {
+      if (!cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for this kind; the pin (Add Pin) marks it instead`);
+      cannotOutline.add(key);
+      return;
+    }
     // A door from before a save loaded is gone: nothing to outline, nothing to say.
-    if (!/no longer exists/.test((err as Error).message)) console.log(`Outline ${key}: ${(err as Error).message}`);
+    if (!/no longer exists/.test(message)) console.log(`Outline ${key}: ${message}`);
   }
 }
+
+/** Nodes REDnode said it cannot outline, by registry id, for this session. */
+const cannotOutline = new Set<string>();
 
 /** The outlines on the game's own things as last sent to the game, by key. */
 const outlined = new Map<string, number>();
@@ -2470,7 +2481,10 @@ async function removePicked(): Promise<void> {
       already.instances = undefined;
       scene.save();
       await hideEdit(already);
-      return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.`, "ok");
+      return say(
+        `Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.${hidesLive(already.node.type) ? "" : " The game cannot hide this kind of mesh live, so they stay in view until you bake."}`,
+        "ok",
+      );
     }
     scene.save();
     return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
@@ -2505,10 +2519,12 @@ async function removePicked(): Promise<void> {
   say(
     edit.instances
       ? `Copy ${edit.instances[0] + 1} of ${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}: ${bakeOnly}. Restore on the Scene tab, or Undo, brings it back.`
-      : hidden
+      : !hidesLive(edit.node.type)
+        ? `${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place (hidden now)` : ""}: the game cannot hide this kind of mesh live, so it stays in view until you bake${actors ? `, and so does its collision` : ""}. Restore on the Scene tab, or Undo, brings it back.`
+        : hidden
         ? `Removed ${p.label} from the world${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}. It stays gone while this scene is open in EDGEbuilder${bakeOnly ? `; ${bakeOnly}` : ""}. Restore on the Scene tab, or Undo, brings it back.`
         : `${p.label} is in the scene's removals, but the game did not hide it yet (the log says why); it is tried again while you play.`,
-    hidden || edit.instances ? "ok" : "warn",
+    hidden || edit.instances || !hidesLive(edit.node.type) ? "ok" : "warn",
   );
 }
 

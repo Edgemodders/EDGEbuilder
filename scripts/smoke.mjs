@@ -646,6 +646,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
       const joined = { ...cans, instances: [0, 1], parts: [{ node: ref(1909, "worldInstancedDestructibleMeshNode"), label: "bag", fingerprint: { position: [0, 0, 0] } }] };
       const undo = m.editsDiff([joined], [cans]);
       assert.deepEqual([undo.show.map((e) => e.instances.join()), undo.hide.map((e) => e.instances.join())], [["0,1"], ["1"]]);
+      assert.ok(!m.hidesLive("worldInstancedMeshNode") && m.hidesLive("worldInstancedDestructibleMeshNode") && m.hidesLive("worldCookedStaticMeshNode"), "only an instanced mesh stays in view when hidden live (R0)");
       // #15's removals command: the rules as data, and add, join, drop and list on a scene's edits.
       const rule = (k) => m.ruleFor(k);
       assert.ok(rule("worldInstancedMeshNode").remove && rule("worldInstancedMeshNode").far === "stays", "an instanced mesh is taken; far views still draw it");

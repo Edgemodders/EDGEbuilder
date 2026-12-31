@@ -1312,6 +1312,10 @@ function placePart(part, items) {
   const moved = fp ? items.find((i) => i.index !== part.node.entry && fits(i)) : void 0;
   return moved ? { at: "moved", entry: moved.index, node: moved.node } : { at: "lost" };
 }
+var NotHiddenLive = ["worldInstancedMeshNode"];
+function hidesLive(kind) {
+  return !NotHiddenLive.includes(kind);
+}
 var BentNodeKinds = ["worldBendedMeshNode", "worldCookedBendedMeshNode"];
 function meshUnderRay(hits, physicsHit) {
   const fits = (h) => !BentNodeKinds.includes(h.kind) || h.fromHit === true;
@@ -3653,7 +3657,7 @@ async function lookNear() {
 async function outlineThing(key, colour) {
   try {
     if (key.includes(":")) {
-      if (typeof world2.highlight === "function") await world2.highlight(key, colour ? { outline: colour, fill: 1 } : null);
+      if (typeof world2.highlight === "function" && !cannotOutline.has(key)) await world2.highlight(key, colour ? { outline: colour, fill: 1 } : null);
       return;
     }
     const entity = liveThings.get(key) ?? await world2.entity(key);
@@ -3661,9 +3665,16 @@ async function outlineThing(key, colour) {
     const event = await api.$new("entRenderHighlightEvent", { seeThroughWalls: false, opacity: colour ? 1 : 0, outlineIndex: colour, fillIndex: 0 });
     await entity.QueueEvent(event);
   } catch (err) {
-    if (!/no longer exists/.test(err.message)) console.log(`Outline ${key}: ${err.message}`);
+    const message = err.message;
+    if (/no render proxy/i.test(message)) {
+      if (!cannotOutline.has(key)) console.log(`Outline ${key}: the game gives REDnode nothing to outline for this kind; the pin (Add Pin) marks it instead`);
+      cannotOutline.add(key);
+      return;
+    }
+    if (!/no longer exists/.test(message)) console.log(`Outline ${key}: ${message}`);
   }
 }
+var cannotOutline = /* @__PURE__ */ new Set();
 var outlined = /* @__PURE__ */ new Map();
 var pickedOutlined = true;
 var outlineRun = Promise.resolve();
@@ -4229,7 +4240,10 @@ async function removePicked() {
       already.instances = void 0;
       scene.save();
       await hideEdit(already);
-      return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.`, "ok");
+      return say(
+        `Copy ${p.copy + 1} of ${p.label} joins ${already.id}: that is all ${already.copies} copies, so it removes the whole entry now.${hidesLive(already.node.type) ? "" : " The game cannot hide this kind of mesh live, so they stay in view until you bake."}`,
+        "ok"
+      );
     }
     scene.save();
     return say(`Copy ${p.copy + 1} of ${p.label} joins ${already.id}: the bake removes copies ${already.instances.map((i) => i + 1).join(", ")}. The game keeps them in view until then.`, "ok");
@@ -4261,8 +4275,8 @@ async function removePicked() {
   const bakeOnly = [edit.instances ? `copy ${edit.instances[0] + 1} stays in view until you bake` : "", actors ? `its collision (${actors} piece${actors === 1 ? "" : "s"}) goes only in the bake, so V may still bump into it` : ""].filter(Boolean).join("; ");
   const along = parts.length - parts.filter((x) => x.actors?.length).length;
   say(
-    edit.instances ? `Copy ${edit.instances[0] + 1} of ${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}: ${bakeOnly}. Restore on the Scene tab, or Undo, brings it back.` : hidden ? `Removed ${p.label} from the world${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}. It stays gone while this scene is open in EDGEbuilder${bakeOnly ? `; ${bakeOnly}` : ""}. Restore on the Scene tab, or Undo, brings it back.` : `${p.label} is in the scene's removals, but the game did not hide it yet (the log says why); it is tried again while you play.`,
-    hidden || edit.instances ? "ok" : "warn"
+    edit.instances ? `Copy ${edit.instances[0] + 1} of ${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}: ${bakeOnly}. Restore on the Scene tab, or Undo, brings it back.` : !hidesLive(edit.node.type) ? `${p.label} is in the scene's removals${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place (hidden now)` : ""}: the game cannot hide this kind of mesh live, so it stays in view until you bake${actors ? `, and so does its collision` : ""}. Restore on the Scene tab, or Undo, brings it back.` : hidden ? `Removed ${p.label} from the world${along ? `, with ${along} part${along === 1 ? "" : "s"} at its place` : ""}. It stays gone while this scene is open in EDGEbuilder${bakeOnly ? `; ${bakeOnly}` : ""}. Restore on the Scene tab, or Undo, brings it back.` : `${p.label} is in the scene's removals, but the game did not hide it yet (the log says why); it is tried again while you play.`,
+    hidden || edit.instances || !hidesLive(edit.node.type) ? "ok" : "warn"
   );
 }
 async function restoreEdit(id) {
