@@ -168,6 +168,29 @@ node edgebuilder/cli.mjs bake my_arena.scene.json --out build/arena --pack --jso
 | `overlap` | Warning | Two objects fill nearly the same box |
 | `unknown-field`, `unknown-group`, `rotation-length`, `solid-not-mesh` | Warning | A field EDGEbuilder does not read, a group that is not listed, a rotation that is not a unit quaternion, `solid` on something that is not a mesh |
 | `file-unread`, `removal-refused`, `not-checked`, `redbridge` | Warning | REDbridge could not read a file, did not write a removal, `--offline` skipped the file checks, or REDbridge said something else |
+| `sector-replaced` | Warning | With `--project`: the project has its own file of a sector the scene removes from, so ArchiveXL refuses those removals (added 2026-12-30, #15) |
+
+`redbridge-old` also stops a bake with one copy of an instanced entry or collision pieces on REDbridge before 0.25.0, which would remove whole entries (added 2026-12-30, R1).
+
+### `removals` (2026-12-30, [#15](https://github.com/Edgemodders/EDGEbuilder/issues/15), for REDcode's sector view)
+
+A scene's removals of the game's own objects, edited from outside the game, by R1's rules: the same table Selected Node follows (`src/removals.ts`). The shape was agreed with REDcode and the owner on #15.
+
+```
+node cli.mjs removals list --scene <file> [--sector <path>] --json
+node cli.mjs removals add  --scene <file> --sector <path> --entry <n> [--copy <n>] [--alone] --json
+node cli.mjs removals drop --scene <file> --sector <path> --entry <n> [--copy <n>] --json
+```
+
+| | Does | Needs |
+|---|---|---|
+| `list` | The removals (all, or in one sector by its path or hash), `kinds` (one row per node class R1 knows: `kind`, `remove`, `why` when refused, `far`: `gone`, or `stays` when far views still draw it), `perCopy: true` | Nothing |
+| `add` | Reads the entry from the sector's record (with boxes) and removes it as Selected Node does: with what lies at its place (a lid, a bin's contents, its collision pieces) unless `--alone`; `--copy` one copy of an instanced entry, which joins an earlier removal of other copies. Makes the scene (format 3, named from its file: `removals.scene.json` is "Removals") when it is not there | REDbridge; `--archive`, `--root`, `--bridge`, `--game` as for `bake` |
+| `drop` | Takes the removal out; `--copy` one copy of it (a whole removal of an entry with a known copy count keeps the other copies) | Nothing |
+
+The report: `edgebuilder` (the version), `command`, `ok`, `scene` (`file`, `name`, `id`, `created`), `done` (`did`: `added`, `joined`, `all copies`, `dropped`, `copy dropped`; `id`, `sector`, `entry`, `copy`, `parts`), `refused` (`sector`, `entry`, `copy`, `code`, `why`), `errors`, `warnings`, and for `list` `removals`, `kinds`, `perCopy`. `done` is empty when there was nothing to do, and `ok` is still true. Refusal codes: `kind-refused` (stand-ins, collision on its own, kinds not taken yet), `not-instanced`, `no-such-copy`, `whole-entry`. Errors: `no-scene`, `no-sector`, `no-entry`, and those of `bake`. The scene is written whole through a temporary file and a rename; edits a newer EDGEbuilder wrote are kept. If the same scene is open in EDGEbuilder in the game, its in-game changes win at its next save: REDcode asks `scenesEditing` first.
+
+Checked end to end on 2026-12-30 with REDbridge 0.25.0 on R0's street: copy 1 of trash can 3229 (with the sand and rubbish in it) and crate 2614 (with its lid and collision piece) added, collision entry 3581 refused, a copy dropped and added again, then `bake --out`: the `.xl` deletes six entries, with `instanceDeletions: [1]` on 3229 and `actorDeletions: [24]` on 3579.
 
 **Checked on the team's club map** (3,501 objects, REDbridge 0.17.0 from its checkout): the file checks take 1.3 s after REDbridge's 3.2 s start, and `bake --pack` 9.2 s in all. Two warnings instead of 912: 910 objects on 311 files that are not on this PC, and two pairs of objects in nearly the same box (a door lintel placed twice among them). The overlap measure was first "share of the smaller box" and found 6,288 pairs, since everything in the hall lies inside its outer shell; it is now the share of the space both boxes cover.
 
