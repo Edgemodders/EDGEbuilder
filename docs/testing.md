@@ -2000,7 +2000,7 @@ What the game's own sectors hold (the census, 2027-01-01, three sectors, 2,399 m
 | 9 i_quarter | `0x40404040` | Every byte 64 |
 | 10 j_one | `0x01010101` | Every byte 1 |
 
-Before: game 2.51 with the probe's mod deployed (built by `node scripts/lod-probe.mjs <new folder>`; add `<folder>\mod` to EDGEdeck as a mod). The row runs through the Badlands from (1840.9, -753.3, 51.8), pile 1, to (1868.3, -762.3, 52.9), pile 10, 3.2 m apart, east-south-east; the heights are a straight line from the solid probe's ground, so a pile may float or sink a little. EDGEbuilder is not needed; the game's own camera, or EDGEbuilder's with Edit on, to stand far off.
+Before: game 2.51 with the probe's mod deployed (built by `node scripts/lod-probe.mjs <new folder>`; add `<folder>\mod` to EDGEdeck as a mod). The row runs through the Badlands from (1840.9, -753.3, 51.8), pile 1, to (1868.3, -762.3, 52.9), pile 10, 3.2 m apart, east-south-east; the heights are a straight line from the solid probe's ground, so a pile may float or sink a little. EDGEbuilder is not needed; the game's own camera, or EDGEbuilder's with Edit on, to stand far off. **Deployed on 2027-01-01 at 18:14** by EDGEweb (the owner's standing yes for test builds); waits for EDGEweb's next test session, and comes out at the deploy after it.
 
 | # | Do | Expect |
 |---|---|---|
