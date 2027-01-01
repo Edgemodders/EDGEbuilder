@@ -1621,7 +1621,8 @@ function checkBake(input) {
   }
   const noData = meshes.filter((o) => o.solid && input.noCollision?.has(collisionKey(o.resource)));
   const solid = meshes.filter((o) => o.solid && !noData.includes(o));
-  const plain = meshes.length - solid.length - noData.length;
+  const drawOnly = meshes.filter((o) => !o.solid && input.noCollision?.has(collisionKey(o.resource))).length;
+  const plain = meshes.length - solid.length - noData.length - drawOnly;
   if (noData.length) {
     const names = [...new Set(noData.map((o) => path6.win32.basename(o.resource ?? o.id)))];
     say2("warn", `${noData.length === 1 ? "A mesh has" : `${noData.length} meshes have`} no collision data, so V walks through ${noData.length === 1 ? "it" : "them"}: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}. An entity with a collider can stand in.`);
@@ -1653,6 +1654,7 @@ function checkBake(input) {
   if (taken.length) say2("info", `Taken along: ${taken.join(" and ")}.`);
   if (removedEdits.some((e) => e.what === "mesh")) say2("info", `Removed meshes: ${FarText.charAt(0).toLowerCase()}${FarText.slice(1)}`);
   if (plain) say2("info", `${plain} mesh${plain === 1 ? " is" : "es are"} set not solid: V walks through ${plain === 1 ? "it" : "them"}. The Solid switch on the Scene tab changes that.`);
+  if (drawOnly) say2("info", `${drawOnly} mesh${drawOnly === 1 ? " has" : "es have"} no collision data, so ${drawOnly === 1 ? "it only draws" : "they only draw"}: V walks through ${drawOnly === 1 ? "it" : "them"}. A part asking for a collision box, or an entity with a collider, can stand in.`);
   if (solid.length) say2("info", `${solid.length} mesh${solid.length === 1 ? "" : "es"} will stop V, bullets and cars. Entities keep their own collision.`);
   return out;
 }

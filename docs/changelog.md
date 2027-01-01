@@ -12,7 +12,7 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 **Fixed**
 
-- A mesh whose scene asks for a collision box of its size (`props.collision: "box"`, as EDGEfab's buildings do) no longer reads "No collision data, so this mesh can't be solid" on the Scene tab: it says it gets one box of its size at the bake, and the Bake tab says so too (and warns when REDbridge is older than 0.25.0, which makes no such box).
+- A mesh whose scene asks for a collision box of its size (`props.collision: "box"`, as EDGEfab's buildings do) no longer reads "No collision data, so this mesh can't be solid" on the Scene tab: it says it gets one box of its size at the bake, and the Bake tab says so too (and warns when REDbridge is older than 0.25.0, which makes no such box). Meshes with no collision data are no longer sent to a Solid switch the Scene tab greys for them.
 
 ## 0.14.2 (2026-12-31)
 

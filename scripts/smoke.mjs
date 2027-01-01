@@ -692,6 +692,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
       assert.match(boxedText("0.25.0"), /info: A mesh gets one collision box of its size/);
       assert.doesNotMatch(boxedText("0.25.0"), /no collision data|set not solid/, "not counted as draw-only");
       assert.match(boxedText("0.24.0"), /warn: REDbridge 0\.24\.0 makes no fitted collision box/);
+      // Its other parts have no collision data: not sent to a Solid switch the Scene tab greys for them.
+      const drawn = { id: "wall", kind: "mesh", resource: "x\\plaza_block_wall.mesh", transform: boxedScene.objects[0].transform };
+      const mixed = m.checkBake({ ...boxedScene, bridgeVersion: "0.25.0", noCollision: new Set(["x\\plaza_block_solid.mesh", "x\\plaza_block_wall.mesh"]), objects: [...boxedScene.objects, drawn] }).map((c) => c.text).join("\n");
+      assert.match(mixed, /1 mesh has no collision data, so it only draws/);
+      assert.doesNotMatch(mixed, /The Solid switch on the Scene tab changes that/);
       // A bake's hash changes with the copies and parts, and not for a removal without them.
       assert.notEqual(m.bakeHash([], [cans]), m.bakeHash([], [{ ...cans, instances: undefined }]));
     }

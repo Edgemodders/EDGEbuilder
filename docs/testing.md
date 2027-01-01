@@ -1569,6 +1569,9 @@ Before: a scene with a building EDGEfab placed (its parts have `props.collision:
 | 1 | Select the building's unseen solid part (plaza_block_solid) in the Scene tab | Look: does the Solid row show Solid on (greyed) and "Solid: one box of the mesh's size, made at the bake."? |
 | 2 | Select the whole building group | The Solid line says how many of its meshes are solid and that the boxed part gets one box of its size at the bake |
 | 3 | Bake tab | A line: "A mesh gets one collision box of its size at the bake (props.collision "box")..."; it is not listed as having no collision data |
+| 4 | Bake tab, with the building's other parts (no collision data, not set solid) | "50 meshes have no collision data, so they only draw: V walks through them. A part asking for a collision box, or an entity with a collider, can stand in."; no line sends you to the Solid switch for them |
+
+**Steps 1 to 3 passed by EDGEweb's run on 2026-12-31** (23:15 to 23:18, 0.14.3 test 55, REDbridge 0.25.0, REDnode 0.107.4, EDGEfab's plaza_block scene): 1, "Solid when baked" on and greyed with "Solid: one box of the mesh's size, made at the bake." (looked at); 2, the group of 51: "50 of these have no collision data, so they can't be solid. 1 more gets one box of its size at the bake."; 3, as written. The game half of EDGEfab's FSd part C, step 6: the moved building stands where the editor put it, its collision node hit by a ray from the plaza. Found in the run: the Bake tab told the other 50 parts' player "The Solid switch on the Scene tab changes that", a switch the Scene tab greys for them. Fixed after (test 56): meshes with no collision data that are not set solid get their own line; step 4 added.
 
 ### R1 Destruction nodes in the picker (0.14.1)
 
