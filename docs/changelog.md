@@ -10,6 +10,14 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+## 0.14.3 (2027-01-01)
+
+<!-- nexus
+Fixed: A part that asks for a collision box (EDGEfab's buildings) shows as solid once baked, not "can't be solid"
+Fixed: The Bake tab no longer sends meshes without collision data to a Solid switch they cannot use
+Needs: REDnode 0.81.0 or later (on game 2.51, REDnode 0.97.0 or later); REDbridge 0.25.0 for collision boxes
+-->
+
 **Fixed**
 
 - A mesh whose scene asks for a collision box of its size (`props.collision: "box"`, as EDGEfab's buildings do) no longer reads "No collision data, so this mesh can't be solid" on the Scene tab: it says it gets one box of its size at the bake, and the Bake tab says so too (and warns when REDbridge is older than 0.25.0, which makes no such box). Meshes with no collision data are no longer sent to a Solid switch the Scene tab greys for them.
