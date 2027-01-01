@@ -1,6 +1,6 @@
 // The editor page: shows the mod's state and sends requests. No truth lives here.
 import { channel, ui } from "rednode";
-import { applyChange, boxOf, centreOf, collisionKey, membersOf, seenFromBySize, SeenFromRange, pickMany, pickSelection, selectionUnits } from "../arrange";
+import { applyChange, boxCollision, boxOf, centreOf, collisionKey, membersOf, seenFromBySize, SeenFromRange, pickMany, pickSelection, selectionUnits } from "../arrange";
 import { AXES, add, qAxisAngle, qMul, qNorm, qYaw, sub, type Q, type V3 } from "../math";
 import type { AssetEntry, AssetFrom, AssetKind, DropLike, ImportCollision, LibraryBake, ModelEntry, ExploreReply, ExploreRoot, FilesReply, ModMessage, PageMessage, Place, PreviewReply, SceneEntry, SceneObject, SceneTransform, Snapshot, WorldKind, WorldPicked, WorldThing } from "../protocol";
 import { Features } from "../protocol";
@@ -313,9 +313,20 @@ const field = (id: (typeof fields)[number]) => $<Field>(id);
 /** The Selected Object panel: one object's numbers, or for several their middle, a turn and a factor. */
 /** The Solid switch, for the meshes selected: on when all that can be solid are. */
 function renderSolid(sel: SceneObject[], s: Snapshot): void {
-  const meshes = sel.filter((o) => o.kind === "mesh");
-  $("solidRow").hidden = !meshes.length;
-  if (!meshes.length) return;
+  const all = sel.filter((o) => o.kind === "mesh");
+  $("solidRow").hidden = !all.length;
+  if (!all.length) return;
+  // A part whose scene asks for a fitted box (EDGEfab's buildings) is solid once baked, whatever its file holds:
+  // it read "No collision data, so this mesh can't be solid" (EDGEweb, 2026-12-31).
+  const boxed = all.filter(boxCollision);
+  const meshes = all.filter((o) => !boxCollision(o));
+  if (!meshes.length) {
+    const toggle = $("solid") as HTMLElement & { checked: boolean };
+    toggle.checked = true;
+    toggle.toggleAttribute("disabled", true);
+    $("solidNote").textContent = boxed.length === 1 ? "Solid: one box of the mesh's size, made at the bake." : `Solid: each gets one box of its size, made at the bake.`;
+    return;
+  }
   const none = new Set(s.noCollision);
   const able = meshes.filter((o) => !none.has(collisionKey(o.resource)));
   const solid = able.filter((o) => o.solid).length;
@@ -326,6 +337,7 @@ function renderSolid(sel: SceneObject[], s: Snapshot): void {
   const lines: string[] = [];
   if (meshes.length > 1 && solid && solid < able.length) lines.push(`${solid} of ${able.length} solid.`);
   if (cannot) lines.push(meshes.length === 1 ? "No collision data, so this mesh can't be solid." : cannot === 1 ? "1 of these has no collision data, so it can't be solid." : `${cannot} of these have no collision data, so they can't be solid.`);
+  if (boxed.length) lines.push(`${boxed.length} more ${boxed.length === 1 ? "gets" : "get"} one box of ${boxed.length === 1 ? "its" : "their"} size at the bake.`);
   $("solidNote").textContent = lines.join(" ");
 }
 

@@ -27,7 +27,7 @@ export {
   writeRecord,
 } from "./bake";
 export { BridgeClient, BridgeError, defaultDotnetRoot, findBridge, isGameFolder } from "./bridge";
-export { applyChange, collisionKey, boxOf, centreOf, copyOf, duplicate, makeGroup, membersOf, pasteOf, pickMany, pickSelection, pruneGroups, seenFromBySize, selectionUnits, standPoint, streamingFor, ungroup, upright } from "./arrange";
+export { applyChange, boxCollision, collisionKey, boxOf, centreOf, copyOf, duplicate, makeGroup, membersOf, pasteOf, pickMany, pickSelection, pruneGroups, seenFromBySize, selectionUnits, standPoint, streamingFor, ungroup, upright } from "./arrange";
 export { NpcList, PersonBounds, isRecord, npcEntry } from "./npcs";
 export { ToolApiVersion, ToolRole, ToolWidths, findTools, readTool } from "./tools";
 export { AssetIndex, IndexPrefixes, exploreSegments, kindOf } from "./index";

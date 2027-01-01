@@ -684,6 +684,14 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "edgebuilder-smoke-"));
       // A whole removal of a two-copy entry, one copy dropped: the other stays removed.
       const whole = [m.removalOf(can, rec, SR, [], { alone: true })];
       assert.deepEqual([m.dropRemoval(whole, SR, 3229, 0).done[0].did, whole[0].instances], ["copy dropped", [1]]);
+      // A mesh whose scene asks for a fitted box is solid once baked (EDGEfab's buildings; EDGEweb, 2026-12-31).
+      const boxedScene = { file: "f", name: "Plaza", project: { name: "P", dir: "d", modName: "p" }, bridgeReady: true, needs: [], noCollision: new Set(["x\\plaza_block_solid.mesh"]),
+        objects: [{ id: "solid_part", kind: "mesh", resource: "x\\plaza_block_solid.mesh", transform: { position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }, props: { collision: "box" } }] };
+      const boxedText = (v) => m.checkBake({ ...boxedScene, bridgeVersion: v }).map((c) => `${c.tone}: ${c.text}`).join("\n");
+      assert.ok(m.boxCollision(boxedScene.objects[0]) && !m.boxCollision({ props: { collision: "physical" } }));
+      assert.match(boxedText("0.25.0"), /info: A mesh gets one collision box of its size/);
+      assert.doesNotMatch(boxedText("0.25.0"), /no collision data|set not solid/, "not counted as draw-only");
+      assert.match(boxedText("0.24.0"), /warn: REDbridge 0\.24\.0 makes no fitted collision box/);
       // A bake's hash changes with the copies and parts, and not for a removal without them.
       assert.notEqual(m.bakeHash([], [cans]), m.bakeHash([], [{ ...cans, instances: undefined }]));
     }

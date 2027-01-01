@@ -309,6 +309,11 @@ export function collisionKey(resource: string | undefined): string {
   return (resource ?? "").replace(/\//g, "\\").toLowerCase();
 }
 
+/** Whether a scene object asks the bake for one collision box of its size (`props.collision: "box"`, REDbridge 0.25.0 and later; EDGEfab's buildings). */
+export function boxCollision(o: { props?: Record<string, unknown> }): boolean {
+  return o.props?.collision === "box";
+}
+
 /**
  * How far off a baked object is seen when the scene gives no distance: REDbridge's own rule (sector.build),
  * its largest side in the world times 11 metres, kept between 40 and 400. Undefined when the scene has no

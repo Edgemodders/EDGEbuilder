@@ -1103,6 +1103,9 @@ function boxOf(objects) {
 function collisionKey(resource) {
   return (resource ?? "").replace(/\//g, "\\").toLowerCase();
 }
+function boxCollision(o) {
+  return o.props?.collision === "box";
+}
 var SeenFromRange = [5, 2e3];
 function streamingFor(metres) {
   if (metres === null) return void 0;
@@ -1610,7 +1613,12 @@ function checkBake(input) {
   if (others.length) say2("warn", `Left out, since a bake cannot make them yet: ${others.map((s) => s.id).join(", ")}.`);
   if (input.sameNameFrom) say2("warn", `This project has a bake with this name, from ${input.sameNameFrom}. Baking replaces it. A different name keeps both.`);
   if (input.needs.length) say2("warn", `Anyone playing this bake needs: ${input.needs.join(", ")}.`);
-  const meshes = scene2.objects.filter((o) => o.kind === "mesh");
+  const boxed = scene2.objects.filter((o) => o.kind === "mesh" && boxCollision(o));
+  const meshes = scene2.objects.filter((o) => o.kind === "mesh" && !boxCollision(o));
+  if (boxed.length) {
+    say2("info", `${boxed.length === 1 ? "A mesh gets" : `${boxed.length} meshes get`} one collision box of ${boxed.length === 1 ? "its" : "their"} size at the bake (props.collision "box"): V, bullets and cars stop at the box.`);
+    if (input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 25, 0])) say2("warn", `REDbridge ${input.bridgeVersion} makes no fitted collision box: V walks through ${boxed.length === 1 ? "that mesh" : "those meshes"}. Update it to 0.25.0 or later (EDGEdeck: Get REDbridge).`);
+  }
   const noData = meshes.filter((o) => o.solid && input.noCollision?.has(collisionKey(o.resource)));
   const solid = meshes.filter((o) => o.solid && !noData.includes(o));
   const plain = meshes.length - solid.length - noData.length;
@@ -6271,7 +6279,7 @@ async function importModel(m) {
     return say(`Import is not available: ${err.message}`, "error");
   }
   const target = project;
-  const version = `EDGEbuilder ${"0.14.2"}`;
+  const version = `EDGEbuilder ${"0.14.3"}`;
   const call = (method, params) => stopAsked ? Promise.reject(new Error(ImportStopped)) : b.call(method, params);
   const began = Date.now();
   const step2 = (text2) => {
@@ -6435,7 +6443,7 @@ if (typeof ui?.onSolo === "function") {
     }
   });
 }
-console.log(`EDGEbuilder ${"0.14.2"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
+console.log(`EDGEbuilder ${"0.14.3"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
 if (!fs11.existsSync(scene.file) && !scene.loadError) scene.save();
 scanLibrary();
 if (lastGone) {

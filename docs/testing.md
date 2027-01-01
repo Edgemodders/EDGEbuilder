@@ -1558,6 +1558,18 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 
 **Run by EDGEweb in the game on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51, an empty scene of its own): step 1 as expected; **steps 2 and 3 failed**: with Decals on, graffiti was neither outlined nor picked. Cause: game 2.51 cooks its decals, `worldCookedStaticDecalNode` (REDnode's registry has 44,925 and no `worldStaticDecalNode`), and the picker asked only for the latter. REDnode's registry gives a cooked decal no file; the sector's record names it (`graffiti_common_j_censored.mi` for entry 1101, read with REDbridge 0.25.0). Fixed the same day (to deploy): `DecalNodeKinds` takes both classes; step 3 above names the cooked class. Steps 4 to 8, and EB5 step 4, wait on the fix in the game. Found in the same run: the walls by R0's bench are `worldCookedBendedMeshNode`, which the mesh pick did not take (2.51 has none of `worldBendedMeshNode`): added to `MeshNodeKinds` with it.
 
+### A fitted collision box's Solid line (Unreleased)
+
+Found by EDGEweb on 2026-12-31 in EDGEfab's FSd part C, step 6, on 0.14.2: a building EDGEfab placed (plaza_block) has an unseen part, plaza_block_solid, whose scene marks it `props.collision: "box"`; REDbridge 0.25.0 bakes one collision box of the mesh's size for it (`BridgeApi.SectorCollision.cs`), but the Scene tab said "No collision data, so this mesh can't be solid", with Solid off. Fixed the same day (`boxCollision` in arrange.ts): the Solid switch shows on and greyed, with "Solid: one box of the mesh's size, made at the bake."; the Bake tab says the mesh gets one collision box of its size, and warns when REDbridge is older than 0.25.0. Smoke test only.
+
+Before: a scene with a building EDGEfab placed (its parts have `props.collision: "box"`), the Scene tab.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Select the building's unseen solid part (plaza_block_solid) in the Scene tab | Look: does the Solid row show Solid on (greyed) and "Solid: one box of the mesh's size, made at the bake."? |
+| 2 | Select the whole building group | The Solid line says how many of its meshes are solid and that the boxed part gets one box of its size at the bake |
+| 3 | Bake tab | A line: "A mesh gets one collision box of its size at the bake (props.collision "box")..."; it is not listed as having no collision data |
+
 ### R1 Destruction nodes in the picker (0.14.1)
 
 R1 point 4, agreed with the owner on 2026-12-22 (world-objects.md, "R0 results in the game"), built on 2026-12-24 in EDGEweb's nightly run with the game closed: a mesh pick also takes `worldBakedDestructionNode` and `worldPhysicalDestructionNode` (`MeshNodeKinds` in worldedits.ts). R0 found the trash cans' concrete frame (a baked destruction node) hides live but could not be picked, and the ad stand's physical destruction node (PlayerBlocker collision, entry 2356) still stopped V after its collision actor was baked away. Smoke test only; it needs the game.

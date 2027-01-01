@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BakeCheck, BakeRecord, SceneGroup, SceneObject, WorldEdit } from "./protocol";
-import { collisionKey } from "./arrange";
+import { boxCollision, collisionKey } from "./arrange";
 import { slugOf } from "./scenes";
 import { FarText } from "./worldedits";
 
@@ -156,7 +156,14 @@ export function checkBake(input: {
   if (others.length) say("warn", `Left out, since a bake cannot make them yet: ${others.map((s) => s.id).join(", ")}.`);
   if (input.sameNameFrom) say("warn", `This project has a bake with this name, from ${input.sameNameFrom}. Baking replaces it. A different name keeps both.`);
   if (input.needs.length) say("warn", `Anyone playing this bake needs: ${input.needs.join(", ")}.`);
-  const meshes = scene.objects.filter((o) => o.kind === "mesh");
+  // A mesh whose scene asks for a fitted box (props.collision "box", as EDGEfab's buildings do) gets a collision
+  // node of its size from REDbridge 0.25.0 on, whatever its file holds (EDGEweb, 2026-12-31).
+  const boxed = scene.objects.filter((o) => o.kind === "mesh" && boxCollision(o));
+  const meshes = scene.objects.filter((o) => o.kind === "mesh" && !boxCollision(o));
+  if (boxed.length) {
+    say("info", `${boxed.length === 1 ? "A mesh gets" : `${boxed.length} meshes get`} one collision box of ${boxed.length === 1 ? "its" : "their"} size at the bake (props.collision "box"): V, bullets and cars stop at the box.`);
+    if (input.bridgeVersion && !atLeast(input.bridgeVersion, [0, 25, 0])) say("warn", `REDbridge ${input.bridgeVersion} makes no fitted collision box: V walks through ${boxed.length === 1 ? "that mesh" : "those meshes"}. Update it to 0.25.0 or later (EDGEdeck: Get REDbridge).`);
+  }
   const noData = meshes.filter((o) => o.solid && input.noCollision?.has(collisionKey(o.resource)));
   const solid = meshes.filter((o) => o.solid && !noData.includes(o));
   const plain = meshes.length - solid.length - noData.length;
