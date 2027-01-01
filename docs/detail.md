@@ -59,6 +59,12 @@ A script like the solid probe: one mesh with clear LODs, baked a dozen times in 
 | **L-4** Do previews in the editor show the setting, or only the bake? | Whether the Selected panel says "after the bake", as Solid does |
 | **L-5** Does a decal's `forcedAutoHideDistance` and a light's `autoHideDistance` behave as the mesh's does? | Carried into B5's decals and lights, not built in B4-4 |
 
+### Round 1, built 2027-01-01 (the owner moved B4-4 ahead of B4c the same day)
+
+**Outside the game.** A mesh names where it changes level in `lodLevelInfo` (metres: the crate `cargo_crate_a` 0, 5, 15; `cardboard_pile_a` 0, 6, 12, 18), and each render chunk says which levels it belongs to (`lodMask`). `lodLevelScales` is four bytes, as many as a mesh's level changes can be. The game's own sectors hold `0xFFFFFFFF` all but always: of 2,399 mesh fields in three sectors (two exterior, one interior), eight inner nodes of an instanced mesh hold `0x00000000` and one instanced destructible `0x00FF0000`. The guess to test: one byte per change, scaling its distance.
+
+**The probe.** `scripts/lod-probe.mjs` bakes ten cardboard piles, each with one value (all bytes 0, the game's other value, each byte cleared in turn, all 127, all 64, all 1), rewriting the field after REDbridge's `sector.build`, as the solid probe did. Its steps are on [Tests, "B4-4 Level-of-detail probe, round 1"](testing.md#b4-4-level-of-detail-probe-round-1). If no value holds a pile at its finest, round 2 tries L-2, an entity with a mesh component.
+
 ## Proposal
 
 | Part | Detail |

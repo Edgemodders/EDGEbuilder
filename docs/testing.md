@@ -1981,6 +1981,35 @@ For R1, from this: one copy of an instanced entry can only be removed by a bake 
 
 Step 7's bake also removes the crate's lid (2580), so that only the crate's kept-apart collision actor stands in its place: step 8 then answers R-2 for a bake. **Step 7 done on 2026-12-22**, with the game closed: `scripts/remove-probe-bake.mjs` with REDbridge's main (built 2026-12-14; the released 0.24.0 has no single copies or actors yet) wrote the `.xl` (`expectedNodes` 3712; 1410 and 3232 copy 0; 2580 and 2614 whole; 3581 actor 4), added to EDGEdeck as "EDGEbuilder R0 remove probe bake" and deployed with test 40. For R1, from step 2: the panel warns that a removed object's collision may stay, and a removal takes its collision actor along where one is found by place (ArchiveXL's `actorDeletions` in a bake; live it would need REDnode); a thin part lying on another object cannot be picked with a click.
 
+### B4-4 Level-of-detail probe, round 1
+
+Round 1 of the probe for [Detail settings](detail.md) (agreed with the owner on 2026-11-22; moved ahead of B4c on 2027-01-01 at the owner's word). It answers L-1: what a baked mesh node's `lodLevelScales` does, and which value keeps a mesh at its finest level at any distance. Built on 2027-01-01 as `scripts/lod-probe.mjs`, checked outside the game: REDbridge 0.25.0 bakes ten cardboard piles (`cardboard_pile_a.mesh`: four levels of 2,520, 512, 144 and 14 triangles, switching at 6, 12 and 18 m), the probe rewrites each node's `lodLevelScales` through CR2W JSON, and every value reads back as written. The mod folder is `<out>\mod` (archive and `.xl`). Seen from about 20 m, a pile the game draws at its roughest level is a block of 14 triangles; a pile held at its finest keeps its folds.
+
+What the game's own sectors hold (the census, 2027-01-01, three sectors, 2,399 mesh fields): `0xFFFFFFFF` all but always; `0x00000000` on eight inner nodes of an instanced mesh node; `0x00FF0000` on one instanced destructible node (grooming products). So the data alone does not say what the field does.
+
+| Pile | Value | What it tries |
+|---|---|---|
+| 1 a_default | `0xFFFFFFFF` | The default every bake writes: the reference |
+| 2 b_zero | `0x00000000` | All bytes 0 |
+| 3 c_game | `0x00FF0000` | The one other value the game holds |
+| 4 d_byte0 | `0xFFFFFF00` | Byte 0 cleared: the first change (6 m) |
+| 5 e_byte1 | `0xFFFF00FF` | Byte 1 cleared: the second change (12 m) |
+| 6 f_byte2 | `0xFF00FFFF` | Byte 2 cleared: the third change (18 m) |
+| 7 g_byte3 | `0x00FFFFFF` | Byte 3 cleared: a change this mesh does not have |
+| 8 h_half | `0x7F7F7F7F` | Every byte 127 |
+| 9 i_quarter | `0x40404040` | Every byte 64 |
+| 10 j_one | `0x01010101` | Every byte 1 |
+
+Before: game 2.51 with the probe's mod deployed (built by `node scripts/lod-probe.mjs <new folder>`; add `<folder>\mod` to EDGEdeck as a mod). The row runs through the Badlands from (1840.9, -753.3, 51.8), pile 1, to (1868.3, -762.3, 52.9), pile 10, 3.2 m apart, east-south-east; the heights are a straight line from the solid probe's ground, so a pile may float or sink a little. EDGEbuilder is not needed; the game's own camera, or EDGEbuilder's with Edit on, to stand far off.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Teleport V to (1859.0, -744.5, 54), 14 m from the row's middle at a right angle (north-north-east of it), facing the row | All ten piles in view. Look: which piles show folded cardboard, and which a rough block? (Each is 14 to 20 m away) |
+| 2 | Go to (1864.0, -729.3, 54), 30 m from the row's middle the same way | Look: which piles show folded cardboard, and which a rough block? (Each is 30 to 33 m away; pile 1 is at its roughest) |
+| 3 | From step 2, walk towards pile 1 until its shape changes, and again at each change | The distances where pile 1 changes shape (about 18, 12 and 6 m, the mesh's own) |
+| 4 | Do the same towards each pile that looked different from pile 1 in steps 1 and 2 | The distances where that pile changes shape, or "never" |
+| 5 | Report any pile missing, floating or sunk, or any game warning | None; if one, which |
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:
