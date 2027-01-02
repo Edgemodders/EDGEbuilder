@@ -75,7 +75,7 @@ A script like the solid probe: one mesh with clear LODs, baked a dozen times in 
 |---|---|
 | The bake | An entity template per mesh and setting (as the probe's, made from the game's own), written into the project, and an entity node instead of a mesh node. REDbridge's `sector.build` does not write either: a `request` to REDbridge once the shape below is agreed |
 | Solid | A mesh node is made solid as an instanced destructible (B4-2). An entity's mesh component can be physical (`entPhysicalMeshComponent`, as the probe's crate was), so a solid full-detail object is one entity; to check in the next round |
-| L-3, the cost | An entity per object is heavier than a node, and the finest level costs more triangles. Next: a round of 200, 1,000 and 5,000 such entities, read with REDnode's `perf` |
+| L-3, the cost | An entity per object is heavier than a node, and the finest level costs more triangles. Round 3, built 2027-01-02 (`scripts/lod-probe-3.mjs`; [its steps](testing.md#b4-4-level-of-detail-probe-round-3-the-cost)): 200, 1,000 and 5,000 piles as plain nodes, as entities and as entities at full detail, read with REDnode's `perf` |
 | L-4, previews | Previews are REDnode's spawns, drawn as the game decides; the Detail row says "after the bake", as Solid does, unless a preview can set the level too |
 | L-5, decals and lights | Carried into B5, not built here |
 

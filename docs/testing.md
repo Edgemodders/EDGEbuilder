@@ -2062,6 +2062,25 @@ Before: game 2.51 with the probe's mod deployed (`node scripts/lod-probe-2.mjs <
 
 Step 4: none missing, no warning; objects 4 to 6 float, as expected from the straight-line heights. The crate's own pallet under each pile followed its setting (detailed on 3 at 30 m, a plain slab on 2, 4, 5 and 6). **L-2 answered: a baked entity whose mesh component has `forceLODLevel` 0 keeps its finest level at any distance, and 3 its roughest; `forcedLodDistance` changed nothing visible.** So a Detail setting works through an entity with a mesh component, not through a mesh node.
 
+### B4-4 Level-of-detail probe, round 3: the cost
+
+Round 3 answers L-3: what full detail costs at scale, now that round 2 showed it takes an entity with `forceLODLevel` 0. Built on 2027-01-02 as `scripts/lod-probe-3.mjs`, checked outside the game: nine groups of the cardboard pile, 200, 1,000 and 5,000 of them, each as plain mesh nodes (a bake today), as entities with no setting and as entities with `forceLODLevel` 0, every group a square grid 1.6 m apart in a sector of its own, 700 m from the next and **400 m up in the sky over the Badlands** (clear of any hill; the probe does not know the ground there), streaming to 300 m. The entities are round 2's copy of `crate_red.ent` with the pile as their main mesh and the crate's lid and decal parts switched off (`isEnabled` 0). REDbridge 0.25.0 baked the nine in 0.7 to 46 s each (12,400 objects).
+
+| Group | What | Middle of the grid | Width |
+|---|---|---|---|
+| node 200 / entity 200 / full 200 | 200 of each | (1852.1, -763.7) / (2552.1, -763.7) / (3252.1, -763.7), all at z 400 | 22 m |
+| node 1000 / entity 1000 / full 1000 | 1,000 of each | (1865.7, -1478.1) / (2565.7, -1478.1) / (3265.7, -1478.1) | 50 m |
+| node 5000 / entity 5000 / full 5000 | 5,000 of each | (1896.9, -2209.3) / (2596.9, -2209.3) / (3296.9, -2209.3) | 112 m |
+
+Before: game 2.51 with the probe's mod deployed (`node scripts/lod-probe-3.mjs <new folder>`; add `<folder>\mod` to EDGEdeck), EDGEbuilder open with its own camera (Edit on): the groups float in the sky, so V cannot stand near them. Read the frame rate with REDnode's `perf` (three readings a second apart, after 10 s in place).
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Edit camera at (2200, -1100, 402), between the groups, facing east into empty sky | The baseline frame rate, with nothing of the probe in view |
+| 2 | For each of the nine groups: the camera 20 m west of the grid's west edge, at its middle's y and z 402 (node: x 1820.9, entity: 2520.9, full: 3220.9), facing east across the grid | Each group's frame rate, and how long after arriving the whole grid stood there |
+| 3 | At the full 1000 group, and at the entity 1000 group | Look: do the far piles of the full group keep their folds, where the entity group's far piles are blocks? |
+| 4 | Report any hitch, a group missing or half there, or any game warning or crash | None; if one, where |
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:
