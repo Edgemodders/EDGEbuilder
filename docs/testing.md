@@ -2027,6 +2027,28 @@ Before: game 2.51 with the probe's mod deployed (built by `node scripts/lod-prob
 
 **L-1 answered: `lodLevelScales` only brings a mesh's level changes closer; no value holds the finest level.** With all bytes equal it scales the mesh's own switch distances by about value/255 (pile 8 about half, pile 9 about a quarter, pile 10 the roughest level at any distance); the default, all bits set, is the farthest. Clearing byte 3 (piles 3 and 7) brought the change to the roughest level closer; clearing byte 0, 1 or 2 alone showed nothing at these distances. So a Detail setting that keeps more detail than the game does cannot be this field: round 2 tries L-2, an entity with a mesh component (`forceLODLevel`, `forcedLodDistance`). Checked by this session in EDGEweb's picture at about 14 m: piles 1 and 4 to 6 show their straps, 8 to 10 are plain blocks.
 
+### B4-4 Level-of-detail probe, round 2
+
+Round 2 answers L-2, since round 1 found a mesh node cannot hold its finest level: does a baked **entity** whose mesh component forces a level keep it? Built on 2027-01-01 as `scripts/lod-probe-2.mjs`, checked outside the game: five entities of our own, each a copy of the game's `crate_red.ent` (no appearances: its components are what the game draws) whose main mesh (the component named Mesh) is round 1's cardboard pile, with one setting on every mesh component, beside a plain mesh node of the pile. The settings read back as written; REDbridge 0.25.0 bakes the five as entity nodes. The crate's own lid and decal parts stay on each entity: judge the pile only.
+
+| Object | What it is |
+|---|---|
+| 1 a_node | A plain mesh node, as round 1's pile 1: the reference |
+| 2 b_entity | The entity with no setting: the entity's own reference |
+| 3 c_force0 | `forceLODLevel` 0: the finest level |
+| 4 d_force3 | `forceLODLevel` 3: the roughest, to see the field is read at all |
+| 5 e_cinematic | `forcedLodDistance` Cinematic |
+| 6 f_background | `forcedLodDistance` Background |
+
+Before: game 2.51 with the probe's mod deployed (`node scripts/lod-probe-2.mjs <new folder>`; add `<folder>\mod` to EDGEdeck). The row runs 6 m north-north-east of round 1's, from (1842.8, -747.6, 51.8), object 1, to (1858.0, -752.6, 52.4), object 6, 3.2 m apart, east-south-east; the heights are round 1's straight line, so small floats are expected.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | From 30 m off the row's middle at a right angle, (1859.8, -721.6, 54), facing it | Look: which piles show folded cardboard, and which a rough block? (Object 1 should be a block) |
+| 2 | The same from 14 m, (1854.8, -736.8, 54) | Look: which piles show folded cardboard, and which a rough block? |
+| 3 | The same from about 4 m beside each pile | Look: is object 4 a block even this close? |
+| 4 | Report any object missing, or any game warning | None; if one, which |
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:

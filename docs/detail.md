@@ -67,6 +67,8 @@ A script like the solid probe: one mesh with clear LODs, baked a dozen times in 
 
 **Round 1's answer (run by EDGEweb in game 2.51 on 2027-01-01): no value holds the finest level.** `lodLevelScales` only brings the level changes closer: with all bytes equal, about value/255 of the mesh's own distances, and the default (all bits set) is the farthest. Clearing the top byte alone brought the change to the roughest level closer; clearing one of the other three alone showed nothing. So L-1's field can make a baked mesh rougher, never finer, and a "keep full detail" setting needs L-2. What the entity's mesh component offers, read from the game's type data: `forceLODLevel` (default -1, the game decides) and `forcedLodDistance` (Default, Background, Regular, Cinematic, Vehicle and others). Round 2 bakes entities whose mesh component sets each, beside one that sets neither. Cost (L-3) follows: an entity per object is heavier than a mesh node.
 
+**Round 2, built 2027-01-01** (`scripts/lod-probe-2.mjs`; [Tests, "B4-4 Level-of-detail probe, round 2"](testing.md#b4-4-level-of-detail-probe-round-2)): five entities of our own, copies of the game's `crate_red.ent` with the cardboard pile as their main mesh, one setting each (none, `forceLODLevel` 0 and 3, `forcedLodDistance` Cinematic and Background), beside a plain mesh node of the pile.
+
 ## Proposal
 
 | Part | Detail |
