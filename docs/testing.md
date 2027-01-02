@@ -2010,6 +2010,23 @@ Before: game 2.51 with the probe's mod deployed (built by `node scripts/lod-prob
 | 4 | Do the same towards each pile that looked different from pile 1 in steps 1 and 2 | The distances where that pile changes shape, or "never" |
 | 5 | Report any pile missing, floating or sunk, or any game warning | None; if one, which |
 
+**Run by EDGEweb on 2027-01-01, about 20:00** (game 2.51, REDnode 0.107.6, clear midday; V beside each pile, the camera raised and zoomed; zoom does not change the level: pile 1 is a plain block at 20 and 30 m at every zoom). Steps 3 and 4 were read at five distances instead of a slow walk; step 5: no pile missing, no warning, the piles float 0.1 m at pile 1 rising to about 0.5 m at piles 8 to 10 (the straight-line heights).
+
+| Pile | Value | 30 m | 20 m | 13.6 m | 9 m | about 4 m |
+|---|---|---|---|---|---|---|
+| 1 | `FFFFFFFF` | block | block | straps | layered | folds, full |
+| 2 | `00000000` | block | block | block | (hidden by a bush) | block |
+| 3 | `00FF0000` | block | block | block | layered, straps | full or near it |
+| 4 | `FFFFFF00` | block | block | straps | layered, straps | full |
+| 5 | `FFFF00FF` | block | block | straps | layered, straps | full |
+| 6 | `FF00FFFF` | block | block | straps | layered | full |
+| 7 | `00FFFFFF` | block | block | block | straps | full |
+| 8 | `7F7F7F7F` | block | block | block | block | full |
+| 9 | `40404040` | block | block | block | block | straps, flat sides |
+| 10 | `01010101` | block | block | block | block | block |
+
+**L-1 answered: `lodLevelScales` only brings a mesh's level changes closer; no value holds the finest level.** With all bytes equal it scales the mesh's own switch distances by about value/255 (pile 8 about half, pile 9 about a quarter, pile 10 the roughest level at any distance); the default, all bits set, is the farthest. Clearing byte 3 (piles 3 and 7) brought the change to the roughest level closer; clearing byte 0, 1 or 2 alone showed nothing at these distances. So a Detail setting that keeps more detail than the game does cannot be this field: round 2 tries L-2, an entity with a mesh component (`forceLODLevel`, `forcedLodDistance`). Checked by this session in EDGEweb's picture at about 14 m: piles 1 and 4 to 6 show their straps, 8 to 10 are plain blocks.
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:
