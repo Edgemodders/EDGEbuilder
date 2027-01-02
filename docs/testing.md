@@ -1560,7 +1560,7 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 
 ### A new path's message (Unreleased)
 
-Found by EDGEweb on 2026-12-31 on 0.14.2 (17:22 to 17:24): after **New path**, the message "Path 1 is new and selected. With Edit on, fly the camera to each place and press P..." stayed through two points added with Shift+P, Edit switched off, a point picked, the path picked from the Objects list and another scene picked in the Library. Fixed on 2027-01-02: each point added says "Path 1: point 2 added, 2 points. P adds another; click a point to move it.", and a selection away from the new path takes the instruction off the line (`newPathHint` in the mod). Smoke test only.
+Found by EDGEweb on 2026-12-31 on 0.14.2 (17:22 to 17:24): after **New path**, the message "Path 1 is new and selected. With Edit on, fly the camera to each place and press P..." stayed through two points added with Shift+P, Edit switched off, a point picked, the path picked from the Objects list and another scene picked in the Library. Fixed on 2027-01-02: each point added says "Path 1: point 2 added, 2 points. P adds another; click a point to move it.", and a selection away from the new path takes the instruction off the line (`newPathHint` in the mod). Smoke test only. **Deployed on 2027-01-02 at 06:06** as 0.14.4 test 57 (library id `edgebuilder-0-14-4`) by EDGEweb, with the B4-4 round 3 mod still in; waits for EDGEweb's next test session.
 
 | # | Do | Expect |
 |---|---|---|
