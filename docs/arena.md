@@ -6,7 +6,9 @@ title: Arena maps
 
 For the team building generated arena maps: where each of your requests to EDGEbuilder stands, what the tests of your scene showed, what comes next, and what we need from you. This page is updated with every change in this line of work.
 
-Last updated 2026-12-13: **a change in order.** Quest places (spots, trigger areas and map markers for quests, asked for by the quest tool) now come first, starting with a probe. **B4-4 Detail and B5-4 Colliders follow them**, so your boxes in the bake come later than this page said before. Until then the maps are walked with your own collision sectors, as in the look.
+Last updated 2027-01-01: **the level-of-detail probe ran, and forced full detail works, as an entity.** B4-4 Detail now comes before quest places. Two rounds in the game: a baked mesh's only detail field (`lodLevelScales`) can make it rougher sooner but never finer, so it can't hold full detail. But a baked **entity** whose mesh component has `forceLODLevel` 0 keeps its finest shape at 30 m, where the same mesh baked plainly is already its roughest. So your forced LOD (E4) will be baked as an entity per object. That costs more than a plain mesh; how much at 200, 1,000 and 5,000 objects is the next thing we measure, before the Detail setting is built. See [Detail settings](detail.md).
+
+Earlier, 2026-12-13: **a change in order.** Quest places (spots, trigger areas and map markers for quests, asked for by the quest tool) now come first, starting with a probe. **B4-4 Detail and B5-4 Colliders follow them**, so your boxes in the bake come later than this page said before. Until then the maps are walked with your own collision sectors, as in the look.
 
 Earlier, 2026-12-04: the in-game look ran with your archives. V walks the club map on foot, with no hitch and no frame rate trouble, and the walls stop V. **A re-baked map swapped into the running game is used once it streams out and in again: no restart needed.** That answers the [arena generator](arena-generator.md)'s first check, R1. Opening the whole map in the editor took over 5 minutes, which is too slow. Nothing popped in, flying 200 m out and back. **All three maps in one sector (4,965 objects) behaved the same: no hitch, no frame rate trouble, no pop-in. The look is done.** Mod Organizer 2 (G-6) is the one question left for you.
 
@@ -18,7 +20,8 @@ Earlier, 2026-12-02: [Arena generator](arena-generator.md), on generating new ar
 |---|---|
 | **Released in 0.14.0** (2026-11-27) | The command line (`check`, `bake`, `--pack`, `--dry-run`, `--json`), a JSON Schema for each scene format, the rule for how the format may change, and `generator` and `meta` fields. [Its test](testing.md#g1-the-command-line-and-the-scene-contract-0140) passed, all 11 steps: it checks and bakes with the game closed, a command-line bake loads in the game, and the editor keeps `generator` and `meta` and leaves them out of the bake. Get it from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36627) or the [releases page](https://github.com/Edgemodders/EDGEbuilder/releases/tag/v0.14.0) |
 | **Done** (2026-12-04) | The in-game look at your maps, baked by the command line. **Your archives came on 2026-12-01, thank you**: every file matched your checksums, and every object finds its file in them or in the game's. With them, V walks the club map, all three maps in one sector load with no hitch and no pop-in, and a re-baked map swapped in is used after it streams out and in (R1) |
-| **Next** | Quest places (B4c, not yours; moved ahead on 2026-12-13), then **B4-4 Detail** (level of detail), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
+| **Now** | **B4-4 Detail** (level of detail), moved ahead of quest places on 2027-01-01: its probe ran, the cost is measured next |
+| **Next** | Quest places (B4c, not yours), then **B5-4 Colliders** (your boxes), then the [arena generator](arena-generator.md)'s other checks and its app |
 | **Needed from you** | Later: a check under Mod Organizer 2. For the arena generator: how your generator is written and started, how rooms join, how you make the collision and navmesh, two layouts with their collision files, and the settings you want ([its list](arena-generator.md#what-we-would-need-from-you)). See [What we need from you](#what-we-need-from-you) |
 
 ## Your requests
@@ -30,7 +33,7 @@ The numbers are the ones on [Requests](requests.md), where each is explained.
 | E1 | A versioned scene format with a schema and a changelog | **Released** in 0.14.0. Schemas `scene-1`, `scene-2`, `scene-3`, the rule for change and the format changelog are on [Scene format](scene.md) |
 | E2 | Check and bake from a command line, game closed, with a report | **Released** in 0.14.0. See [The command line](#the-command-line). `npx` comes later |
 | E3 | Decals and particles in the bake | Planned: B5-2 decals, B5-3 particles and effects. After the Sector Tools and world-object phases. Whether decals come earlier is still open |
-| E4 | Forced LOD and a hide distance per object | **Hide distance works today** for meshes: Seen from, since 0.8.1. LOD is **B4-4 Detail**, which starts with a probe. It comes after the in-game look |
+| E4 | Forced LOD and a hide distance per object | **Hide distance works today** for meshes: Seen from, since 0.8.1. LOD is **B4-4 Detail**: its probe showed on 2027-01-01 that full detail holds when the object is baked as an entity with `forceLODLevel` 0, not as a mesh node. The cost at scale is measured next, then the setting is built |
 | E5 | Collision from your boxes, or none | **None works today**: leave `solid` out. **Boxes are B5-4**. On 2026-11-27 it moved up to come right after B4-4 |
 | E6 | Hand edits back as a diff, by stable ids | Planned: G3, last. Ids are yours and stay stable today, and `meta` is kept on each object (built) |
 | E7 | Validation: missing appearance, overlaps, floating | **Released** (0.14.0) for appearance pairs and overlaps (`check`). Floating needs the game's collision and comes in G2, in the editor |
@@ -110,8 +113,8 @@ In order:
 |---|---|---|
 | ✓ | **0.14.0 released** on 2026-11-27 | The command line and the schemas |
 | ✓ | **The in-game look** (G-2 to G-5), done 2026-12-04 | One sector is enough at your size, and a re-baked map can be swapped in without a restart. Opening a big scene as previews is too slow, which shapes G2 | Whether a big scene must be baked as several sectors, and whether big scenes are edited in the game or in REDcode's sector view (G2) |
-| 1 | **Quest places** (B4c), moved ahead on 2026-12-13: a probe, then spots, trigger areas and map markers in the editor and the bake | Nothing for your maps directly; it delays steps 2 and 3 |
-| 2 | **B4-4 Detail**: a probe of what a baked mesh node can hold (it has no forced LOD field, and `lodLevelScales` is untried), then a Detail setting per object | Props that keep their finest shape at a distance (E4) |
+| 1 | **B4-4 Detail**, now first (2027-01-01): the probe's two rounds ran the same day (a mesh node can't hold full detail; an entity with `forceLODLevel` 0 can); next the cost at 200, 1,000 and 5,000 objects, then a Detail setting per object | Props that keep their finest shape at a distance (E4) |
+| 2 | **Quest places** (B4c): a probe, then spots, trigger areas and map markers in the editor and the bake. Its probe waits on a test quest from the quest tool | Nothing for your maps directly; it delays step 3 |
 | 3 | **B5-4 Colliders**: a probe of the nine fields where your `worldCollisionNode` differs from ours, then a `collider` kind in the scene and the bake | Your boxes baked by EDGEbuilder (E5), so the maps can be walked |
 | 4 | Sector Tools (the 3D view and previews), world objects, editing the world | EDGEbuilder's other planned work |
 | 5 | The rest of B5: lights, decals, particles and effects, sounds | E3, E8, E9 |
