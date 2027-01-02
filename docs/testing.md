@@ -2049,6 +2049,19 @@ Before: game 2.51 with the probe's mod deployed (`node scripts/lod-probe-2.mjs <
 | 3 | The same from about 4 m beside each pile | Look: is object 4 a block even this close? |
 | 4 | Report any object missing, or any game warning | None; if one, which |
 
+**Run by EDGEweb on 2027-01-01, all 4 steps** (game 2.51, sunny noon; zoomed pictures, which do not change the level; objects 1 and 6 seen from 30 m along the row, from (1813, -747.6) and (1888, -752.6), since bushes hid them from the north):
+
+| Object | 30 m | 14 m | 4 m |
+|---|---|---|---|
+| 1 plain node | block | folded, straps | folded, straps |
+| 2 entity, no setting | block | folded, straps | folded |
+| 3 `forceLODLevel` 0 | **folded, straps, rounded corners** | folded, straps | folded |
+| 4 `forceLODLevel` 3 | block | block | block |
+| 5 `forcedLodDistance` Cinematic | block | folded, no straps on the side seen (likely the middle level) | folded |
+| 6 `forcedLodDistance` Background | block | folded, straps | folded |
+
+Step 4: none missing, no warning; objects 4 to 6 float, as expected from the straight-line heights. The crate's own pallet under each pile followed its setting (detailed on 3 at 30 m, a plain slab on 2, 4, 5 and 6). **L-2 answered: a baked entity whose mesh component has `forceLODLevel` 0 keeps its finest level at any distance, and 3 its roughest; `forcedLodDistance` changed nothing visible.** So a Detail setting works through an entity with a mesh component, not through a mesh node.
+
 ### B4c-0 Quest places probe
 
 Round 1 of the probe for [Quest places](quest-places.md) (agreed with the owner on 2026-12-13). It answers Q-1 to Q-5, and Q-6 if the test quest can send a person to a spot. Round 2 (a community, an empty crowd area, a prefab variant: Q-7 to Q-9) follows it. No EDGEbuilder code: `scripts/quest-places-probe.mjs` writes two sectors through REDbridge, each place first as a stand-in crate with the place's reference (so its global id is the bake's own), then rewritten as the place's own node:

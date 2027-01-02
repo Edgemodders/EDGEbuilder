@@ -69,6 +69,16 @@ A script like the solid probe: one mesh with clear LODs, baked a dozen times in 
 
 **Round 2, built 2027-01-01** (`scripts/lod-probe-2.mjs`; [Tests, "B4-4 Level-of-detail probe, round 2"](testing.md#b4-4-level-of-detail-probe-round-2)): five entities of our own, copies of the game's `crate_red.ent` with the cardboard pile as their main mesh, one setting each (none, `forceLODLevel` 0 and 3, `forcedLodDistance` Cinematic and Background), beside a plain mesh node of the pile.
 
+**Round 2's answer (run by EDGEweb in game 2.51 on 2027-01-01): `forceLODLevel` holds.** The entity with `forceLODLevel` 0 kept its folds, straps and rounded corners at 30 m, where the plain node and the entity without a setting were blocks; with 3 it stayed a block at 4 m. `forcedLodDistance` Cinematic and Background changed nothing visible. So **a Detail setting bakes the object as an entity whose mesh component forces the level**, not as a mesh node. What that needs and costs:
+
+| Question | Where it stands |
+|---|---|
+| The bake | An entity template per mesh and setting (as the probe's, made from the game's own), written into the project, and an entity node instead of a mesh node. REDbridge's `sector.build` does not write either: a `request` to REDbridge once the shape below is agreed |
+| Solid | A mesh node is made solid as an instanced destructible (B4-2). An entity's mesh component can be physical (`entPhysicalMeshComponent`, as the probe's crate was), so a solid full-detail object is one entity; to check in the next round |
+| L-3, the cost | An entity per object is heavier than a node, and the finest level costs more triangles. Next: a round of 200, 1,000 and 5,000 such entities, read with REDnode's `perf` |
+| L-4, previews | Previews are REDnode's spawns, drawn as the game decides; the Detail row says "after the bake", as Solid does, unless a preview can set the level too |
+| L-5, decals and lights | Carried into B5, not built here |
+
 ## Proposal
 
 | Part | Detail |
