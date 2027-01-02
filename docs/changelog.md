@@ -10,6 +10,10 @@ With each change a player or modder would notice, add a line under **Unreleased*
 
 ## Unreleased
 
+**Fixed**
+
+- A new path's message ("fly the camera to each place and press P") no longer stays once points are added: each point added says how many the path has, and picking something else takes the message away.
+
 ## 0.14.3 (2027-01-01)
 
 <!-- nexus

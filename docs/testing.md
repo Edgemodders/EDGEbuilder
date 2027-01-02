@@ -1558,6 +1558,16 @@ Before: a scene open, Edit on, World tab, **Pick under the cursor** on; a wall w
 
 **Run by EDGEweb in the game on 2026-12-28** (0.14.1 test 42, REDnode 0.105.3, game 2.51, an empty scene of its own): step 1 as expected; **steps 2 and 3 failed**: with Decals on, graffiti was neither outlined nor picked. Cause: game 2.51 cooks its decals, `worldCookedStaticDecalNode` (REDnode's registry has 44,925 and no `worldStaticDecalNode`), and the picker asked only for the latter. REDnode's registry gives a cooked decal no file; the sector's record names it (`graffiti_common_j_censored.mi` for entry 1101, read with REDbridge 0.25.0). Fixed the same day (to deploy): `DecalNodeKinds` takes both classes; step 3 above names the cooked class. Steps 4 to 8, and EB5 step 4, wait on the fix in the game. Found in the same run: the walls by R0's bench are `worldCookedBendedMeshNode`, which the mesh pick did not take (2.51 has none of `worldBendedMeshNode`): added to `MeshNodeKinds` with it.
 
+### A new path's message (Unreleased)
+
+Found by EDGEweb on 2026-12-31 on 0.14.2 (17:22 to 17:24): after **New path**, the message "Path 1 is new and selected. With Edit on, fly the camera to each place and press P..." stayed through two points added with Shift+P, Edit switched off, a point picked, the path picked from the Objects list and another scene picked in the Library. Fixed on 2027-01-02: each point added says "Path 1: point 2 added, 2 points. P adds another; click a point to move it.", and a selection away from the new path takes the instruction off the line (`newPathHint` in the mod). Smoke test only.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Scene tab: **New path** | The message says the path is new and selected, with the instruction |
+| 2 | Edit on, Shift+P on the floor twice | After each, the message says which point was added and how many the path has |
+| 3 | New path again; without adding a point, click another object in the Objects list | The instruction leaves the message line |
+
 ### A fitted collision box's Solid line (0.14.3)
 
 Found by EDGEweb on 2026-12-31 in EDGEfab's FSd part C, step 6, on 0.14.2: a building EDGEfab placed (plaza_block) has an unseen part, plaza_block_solid, whose scene marks it `props.collision: "box"`; REDbridge 0.25.0 bakes one collision box of the mesh's size for it (`BridgeApi.SectorCollision.cs`), but the Scene tab said "No collision data, so this mesh can't be solid", with Solid off. Fixed the same day (`boxCollision` in arrange.ts): the Solid switch shows on and greyed, with "Solid: one box of the mesh's size, made at the bake."; the Bake tab says the mesh gets one collision box of its size, and warns when REDbridge is older than 0.25.0. Smoke test only.

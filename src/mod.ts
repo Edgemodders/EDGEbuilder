@@ -3266,6 +3266,7 @@ async function newPath(at?: V3): Promise<void> {
   step(before);
   await select([o.id]);
   say(`${o.name} is new and selected. With Edit on, fly the camera to each place and press P for a point there (Shift+P: on the surface under the cursor).`, "ok");
+  newPathHint = { id: o.id, text: state.message?.text ?? "" };
 }
 
 /** One change to a path's points. One undo step. */
@@ -3287,6 +3288,8 @@ async function changePath(id: string, c: PathChange): Promise<void> {
     const local = toPathSpace(o.transform, world, facing);
     const at = c.after !== undefined && valid(c.after) ? c.after + 1 : p.points.length;
     p.points.splice(at, 0, { position: local.position, ...(local.facing ? { facing: local.facing } : {}) });
+    // The new path's "fly the camera to each place" line stayed after points were added and Edit went off (EDGEweb, 2026-12-31).
+    say(`${o.name ?? o.id}: point ${at + 1} added, ${p.points.length} point${p.points.length === 1 ? "" : "s"}. P adds another; click a point to move it.`, "ok");
   } else if (c.op === "set") {
     if (!valid(c.index)) return;
     const local = toPathSpace(o.transform, c.at, c.facing);
@@ -3309,8 +3312,15 @@ async function changePath(id: string, c: PathChange): Promise<void> {
 }
 
 /** Selects these objects: the game's outline goes on them and off the others. */
+/** A new path's instruction, taken off the message line once the selection moves from that path. */
+let newPathHint: { id: string; text: string } | undefined;
+
 async function select(ids: string[]): Promise<void> {
   ids = ids.filter((id, i) => scene.get(id) && ids.indexOf(id) === i);
+  if (newPathHint && state.message?.text === newPathHint.text && !(ids.length === 1 && ids[0] === newPathHint.id)) {
+    state.message = { text: "", tone: "ok" };
+    newPathHint = undefined;
+  }
   if (ids.length) await clearPicked();
   const off = state.selected.filter((id) => !ids.includes(id));
   // After Edit went off the kept ones lost their outline too, so all of them get it back.

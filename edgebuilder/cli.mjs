@@ -1000,7 +1000,7 @@ function editsOf(data) {
 }
 
 // src/cli.ts
-var Usage = `EDGEbuilder ${"0.14.3"}: check and bake a scene file with the game closed.
+var Usage = `EDGEbuilder ${"0.14.4"}: check and bake a scene file with the game closed.
 
   check <scene>                    Checks the file and says what a bake would leave out. Writes nothing.
   bake <scene> --out <folder>      Bakes into a plain folder laid out like a project (source/archive/...).
@@ -1076,7 +1076,7 @@ function projectOf(given) {
 async function run(o) {
   const started = Date.now();
   const file = path4.resolve(o.scene);
-  const report = { edgebuilder: "0.14.3", command: o.command, ok: false, scene: { file }, counts: {}, errors: [], warnings: [], dropped: [], needs: [], checked: "file", written: [], ms: {} };
+  const report = { edgebuilder: "0.14.4", command: o.command, ok: false, scene: { file }, counts: {}, errors: [], warnings: [], dropped: [], needs: [], checked: "file", written: [], ms: {} };
   const stop = (code, text) => {
     report.errors.push({ code, text });
     return report;
@@ -1276,7 +1276,7 @@ function writeScene(file, data) {
 }
 async function runRemovals(o) {
   const file = path4.resolve(o.scene);
-  const report = { edgebuilder: "0.14.3", command: `removals ${o.sub}`, ok: false, scene: { file }, done: [], refused: [], errors: [], warnings: [] };
+  const report = { edgebuilder: "0.14.4", command: `removals ${o.sub}`, ok: false, scene: { file }, done: [], refused: [], errors: [], warnings: [] };
   const stop = (code, text) => {
     report.errors.push({ code, text });
     return report;
@@ -1444,7 +1444,7 @@ async function main() {
     return argv.length ? 0 : 2;
   }
   if (argv.includes("--version")) {
-    console.log("0.14.3");
+    console.log("0.14.4");
     return 0;
   }
   if (argv[0] === "removals") {
@@ -1453,7 +1453,7 @@ async function main() {
       ro = readRemovalArgs(argv.slice(1));
     } catch (err) {
       if (!(err instanceof UsageError)) throw err;
-      if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: "0.14.3", ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
+      if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: "0.14.4", ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
       else console.error(`${err.message}
 
 ${Usage}`);
@@ -1468,7 +1468,7 @@ ${Usage}`);
     options = readArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: "0.14.3", ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
+    if (argv.includes("--json")) console.log(JSON.stringify({ edgebuilder: "0.14.4", ok: false, errors: [{ code: "usage", text: err.message }] }, null, 2));
     else console.error(`${err.message}
 
 ${Usage}`);

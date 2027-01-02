@@ -4962,6 +4962,7 @@ async function newPath(at) {
   step(before);
   await select([o.id]);
   say(`${o.name} is new and selected. With Edit on, fly the camera to each place and press P for a point there (Shift+P: on the surface under the cursor).`, "ok");
+  newPathHint = { id: o.id, text: state.message?.text ?? "" };
 }
 async function changePath(id, c) {
   const o = scene.get(id);
@@ -4981,6 +4982,7 @@ async function changePath(id, c) {
     const local = toPathSpace(o.transform, world3, facing);
     const at = c.after !== void 0 && valid(c.after) ? c.after + 1 : p.points.length;
     p.points.splice(at, 0, { position: local.position, ...local.facing ? { facing: local.facing } : {} });
+    say(`${o.name ?? o.id}: point ${at + 1} added, ${p.points.length} point${p.points.length === 1 ? "" : "s"}. P adds another; click a point to move it.`, "ok");
   } else if (c.op === "set") {
     if (!valid(c.index)) return;
     const local = toPathSpace(o.transform, c.at, c.facing);
@@ -5001,8 +5003,13 @@ async function changePath(id, c) {
   scene.save();
   publish();
 }
+var newPathHint;
 async function select(ids) {
   ids = ids.filter((id, i) => scene.get(id) && ids.indexOf(id) === i);
+  if (newPathHint && state.message?.text === newPathHint.text && !(ids.length === 1 && ids[0] === newPathHint.id)) {
+    state.message = { text: "", tone: "ok" };
+    newPathHint = void 0;
+  }
   if (ids.length) await clearPicked();
   const off = state.selected.filter((id) => !ids.includes(id));
   const on = outlinesOff ? ids : ids.filter((id) => !state.selected.includes(id));
@@ -6281,7 +6288,7 @@ async function importModel(m) {
     return say(`Import is not available: ${err.message}`, "error");
   }
   const target = project;
-  const version = `EDGEbuilder ${"0.14.3"}`;
+  const version = `EDGEbuilder ${"0.14.4"}`;
   const call = (method, params) => stopAsked ? Promise.reject(new Error(ImportStopped)) : b.call(method, params);
   const began = Date.now();
   const step2 = (text2) => {
@@ -6445,7 +6452,7 @@ if (typeof ui?.onSolo === "function") {
     }
   });
 }
-console.log(`EDGEbuilder ${"0.14.3"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
+console.log(`EDGEbuilder ${"0.14.4"} starting; data folder ${pkg.dataDir}; ${scene.file ? `scene ${scene.name} (${scene.file}), ${scene.objects.length} objects` : "no scene open"}; ${onScenes.size} other scene${onScenes.size === 1 ? "" : "s"} on; Library ${libraryRoot ?? "not set"}`);
 if (!fs11.existsSync(scene.file) && !scene.loadError) scene.save();
 scanLibrary();
 if (lastGone) {
